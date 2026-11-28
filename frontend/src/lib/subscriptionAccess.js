@@ -1,6 +1,22 @@
 export const PREMIUM_LOCK_MESSAGE = "Choose a plan to use this feature";
 export const DEBUG_SUBSCRIPTION = false;
 
+export function entitlementDeadline(summary) {
+  const status = String(summary?.status || summary?.subscription_status || "").toLowerCase();
+  const value = status === "past_due" ? summary?.past_due_lock_after
+    : ["active", "trialing"].includes(status) ? (summary?.current_period_ends_at || summary?.current_period_end) : null;
+  return value ? Date.parse(value) : NaN;
+}
+
+export function applySubscriptionDeadline(summary, now = Date.now()) {
+  if (!summary || !Number.isFinite(entitlementDeadline(summary)) || now < entitlementDeadline(summary)) return summary;
+  const pastDue = String(summary.status || summary.subscription_status).toLowerCase() === "past_due";
+  return { ...summary, has_active_subscription: false, has_active_plan: false, can_upload: false,
+    trial_active: false, past_due_grace_active: false, redbubble: false, teepublic: false, platform_access: [],
+    daily_ai_tokens: 0, daily_ai_tokens_limit: 0, daily_ai_tokens_remaining: 0,
+    ...(pastDue ? { payment_recovery_required: true } : {}) };
+}
+
 export function debugSubscriptionLog(message, payload) {
   if (!DEBUG_SUBSCRIPTION) return;
   if (payload === undefined) {
@@ -14,6 +30,8 @@ export function debugSubscriptionLog(message, payload) {
 
 export function hasActiveSubscription(summary) {
   if (!summary) return false;
+  summary = applySubscriptionDeadline(summary);
+  if (["canceled", "cancelled", "inactive", "paused"].includes(String(summary.status).toLowerCase())) return false;
   if (summary.has_active_subscription === true) return true;
   if (summary.past_due_grace_active === true) return true;
   const status = String(summary.status || "").toLowerCase();
@@ -26,6 +44,7 @@ export function hasActiveSubscription(summary) {
 
 export function isTrialActive(summary) {
   if (!summary) return false;
+  summary = applySubscriptionDeadline(summary);
   if (summary.trial_active === true) return true;
   const status = String(summary.status || "").toLowerCase();
   if (status !== "trialing") return false;

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { applySubscriptionDeadline } from "../lib/subscriptionAccess";
 import { supabase } from "../lib/supabaseClient";
 import { trialDeviceHeaders } from "../lib/trialDevice";
 import {
@@ -533,19 +534,19 @@ export async function whoami() {
 // ── Billing / subscription ────────────────────────────────────────────────
 
 export async function getMySubscription({ force = false } = {}) {
-  return cachedProtectedGet("/api/me/subscription", {}, {
+  return applySubscriptionDeadline(await cachedProtectedGet("/api/me/subscription", {}, {
     cacheKey: "me:subscription",
     force,
     logLabel: "Access",
-  });
+  }));
 }
 
 export async function getMyPlatformAccess({ force = false } = {}) {
-  return cachedProtectedGet("/api/me/platform-access", {}, {
+  return applySubscriptionDeadline(await cachedProtectedGet("/api/me/platform-access", {}, {
     cacheKey: "me:platform-access",
     force,
     logLabel: "Access",
-  });
+  }));
 }
 
 export async function createBillingPortalSession() {

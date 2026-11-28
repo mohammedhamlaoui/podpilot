@@ -185,10 +185,12 @@ class AffiliateCommissionTests(unittest.TestCase):
     def test_ai_credit_purchase_is_excluded(self):
         create = MagicMock()
         data = self._subscription_data()
-        data["custom_data"] = {}
+        data["custom_data"] = {"user_id":"buyer", "checkout_intent_id":"intent_credit"}
         with (
-            patch.object(paddle_webhook.config, "paddle_plan_for_price_id", return_value="tokens_250"),
-            patch.object(paddle_webhook.config, "AI_TOKEN_PACKS", {"tokens_250": (250, "pri_subscription")}),
+            patch.object(paddle_webhook.config, "paddle_plan_for_price_id", return_value="tokens_1000"),
+            patch.object(paddle_webhook.config, "AI_TOKEN_PACKS", {"tokens_1000": (1000, "pri_subscription")}),
+            patch.object(paddle_webhook.subscription_service, "validate_checkout_intent_for_webhook", return_value=(True, {}, "valid")),
+            patch.object(paddle_webhook.supabase_service, "admin_client", return_value=MagicMock(), create=True),
             patch.object(paddle_webhook.affiliate_service, "create_commission_for_transaction", create),
         ):
             paddle_webhook._handle_transaction_event("evt_credit", "transaction.completed", data)
@@ -214,14 +216,16 @@ class AffiliateCommissionTests(unittest.TestCase):
 
     def test_refund_reversal(self):
         reverse = MagicMock(return_value={"id": "c1"})
-        with patch.object(paddle_webhook.affiliate_service, "reverse_commission", reverse):
-            paddle_webhook._handle_adjustment_event("adjustment.updated", {"status": "approved", "action": "refund", "transaction_id": "txn_1"})
+        with patch.object(paddle_webhook.affiliate_service, "reverse_commission", reverse), \
+             patch.object(paddle_webhook.supabase_service, "admin_client", return_value=MagicMock(), create=True):
+            paddle_webhook._handle_adjustment_event("adjustment.updated", {"id":"adj_refund_fixture", "status": "approved", "action": "refund", "transaction_id": "txn_1", "totals":{"total":"100"}})
         reverse.assert_called_once_with("txn_1", "refund")
 
     def test_chargeback_reversal(self):
         reverse = MagicMock(return_value={"id": "c1"})
-        with patch.object(paddle_webhook.affiliate_service, "reverse_commission", reverse):
-            paddle_webhook._handle_adjustment_event("adjustment.updated", {"status": "approved", "action": "chargeback", "transaction_id": "txn_1"})
+        with patch.object(paddle_webhook.affiliate_service, "reverse_commission", reverse), \
+             patch.object(paddle_webhook.supabase_service, "admin_client", return_value=MagicMock(), create=True):
+            paddle_webhook._handle_adjustment_event("adjustment.updated", {"id":"adj_chargeback_fixture", "status": "approved", "action": "chargeback", "transaction_id": "txn_1", "totals":{"total":"100"}})
         reverse.assert_called_once_with("txn_1", "chargeback")
 
 

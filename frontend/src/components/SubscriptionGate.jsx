@@ -17,6 +17,7 @@ import { useAuth } from "../auth/AuthContext";
 import { getMySubscription, createBillingPortalSession } from "../api/client";
 import { Spinner } from "./LoadingComponents";
 import Icon from "./Icon";
+import { applySubscriptionDeadline } from "../lib/subscriptionAccess";
 
 const POLL_INTERVAL_MS = 30000;
 const POLL_DURATION_MS = 60000;
@@ -87,6 +88,7 @@ function clearCheckoutFlagFromUrl() {
 
 function isAllowed(summary) {
   if (!summary) return false;
+  summary = applySubscriptionDeadline(summary);
   if (summary.can_upload === true) return true;
   if (summary.past_due_grace_active === true) return true;
   const status = String(summary.status || "").toLowerCase();

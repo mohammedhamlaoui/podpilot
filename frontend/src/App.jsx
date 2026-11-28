@@ -53,7 +53,7 @@ import {
   updateDesignStatus,
 } from "./api/client";
 import { getPendingCheckoutPlan, clearPendingCheckoutPlan } from "./lib/pendingCheckout";
-import { debugSubscriptionLog, getSubscriptionFlags, openPricing } from "./lib/subscriptionAccess";
+import { debugSubscriptionLog, getSubscriptionFlags, openPricing, entitlementDeadline, applySubscriptionDeadline } from "./lib/subscriptionAccess";
 import {
   DEVICE_SWITCH_MESSAGE,
   parseDeviceError,
@@ -1507,6 +1507,23 @@ export default function App() {
     const timer = window.setTimeout(() => setDashboardToast(null), 5000);
     return () => window.clearTimeout(timer);
   }, [dashboardToast]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return undefined;
+    const deadline = entitlementDeadline(subscriptionSummary);
+    const refresh = () => {
+      setSubscriptionSummary((value) => applySubscriptionDeadline(value));
+      setPlatformAccess((value) => applySubscriptionDeadline(value));
+      void fetchSubscriptionAndAccess({ reason: "entitlement deadline or focus", force: true, manageLoading: false });
+    };
+    const timer = Number.isFinite(deadline) && deadline > Date.now()
+      ? window.setTimeout(refresh, Math.min(deadline - Date.now() + 1, 2147483647)) : null;
+    window.addEventListener("focus", refresh);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [isAuthenticated, userId, subscriptionSummary, fetchSubscriptionAndAccess]);
 
   const refreshSubscriptionAfterCheckout = useCallback(async () => {
     if (!isAuthenticated || !userId) return false;

@@ -1189,7 +1189,7 @@ def get_user_monthly_usage(user_id: str) -> dict[str, Any]:
     }
 
 
-def _is_subscription_current(status: str, current_period_ends_at: Optional[str]) -> bool:
+def _is_subscription_current(status: str, current_period_ends_at: Optional[str], *, now: Optional[datetime] = None) -> bool:
     """Return true only for live Paddle access.
 
     A scheduled cancellation remains `active`/`trialing` until Paddle moves it
@@ -1204,7 +1204,7 @@ def _is_subscription_current(status: str, current_period_ends_at: Optional[str])
     period_end = _parse_datetime(current_period_ends_at)
     if period_end is None:
         return False
-    return period_end > datetime.now(timezone.utc)
+    return period_end > (now or datetime.now(timezone.utc))
 
 
 def _payment_access_fields(
@@ -1214,9 +1214,8 @@ def _payment_access_fields(
 ) -> dict[str, Any]:
     """Return payment recovery metadata and whether plan access is allowed.
 
-    Paddle moves a renewal to ``past_due`` at the billing-period boundary, so
-    ``current_period_ends_at`` is the preferred grace-period start. Older rows
-    without that value fall back to the webhook-maintained ``updated_at``.
+    The persisted transition timestamp pins grace across purchases and repeated
+    webhooks. Legacy rows fall back to their expired period or event timestamp.
     Past-due rows with no usable timestamp are locked instead of receiving an
     unbounded grace period.
     """
@@ -1245,6 +1244,7 @@ def _payment_access_fields(
     active_or_trialing = _is_subscription_current(
         status,
         _as_iso((subscription or {}).get("current_period_ends_at")),
+        now=current_time,
     )
     access_allowed = active_or_trialing or grace_active
     recovery_required = bool(is_past_due and not grace_active)

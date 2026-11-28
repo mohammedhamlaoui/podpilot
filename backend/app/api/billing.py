@@ -12,7 +12,7 @@ from typing import Optional
 
 import httpx
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 
 from app.core import config
 from app.core.auth import AuthUser, get_current_user
@@ -20,7 +20,11 @@ from app.services import affiliate_service, rate_limiter, subscription_service, 
 from app.services.logging_utils import error_type as safe_error_type, request_id, short_id, short_user_id
 
 
-router = APIRouter()
+def _private_billing_response(response: Response) -> None:
+    response.headers["Cache-Control"] = "private, no-store"
+
+
+router = APIRouter(dependencies=[Depends(_private_billing_response)])
 logger = logging.getLogger("podpilot.billing")
 
 

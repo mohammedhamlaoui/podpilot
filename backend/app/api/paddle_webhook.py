@@ -476,6 +476,11 @@ def _handle_subscription_event(event_type: str, data: dict[str, Any], *, event_i
         if bound.get("paddle_customer_id") and bound["paddle_customer_id"] != paddle_customer_id:
             raise HTTPException(status_code=422, detail="Paddle customer mismatch")
         user_id = str(bound["user_id"])
+        # Paddle cancellations are terminal for this subscription ID. A returning
+        # customer must receive a new subscription; never revive this old binding.
+        if str(bound.get("status") or "").lower() in {"canceled", "cancelled"} and status != "canceled":
+            logger.info("[Paddle] ignored nonterminal update for canceled subscription=%s", short_id(paddle_subscription_id))
+            return
         valid_intent, intent, intent_reason = False, None, "bound_subscription"
     else:
         valid_intent, intent, intent_reason = subscription_service.validate_checkout_intent_for_webhook(
