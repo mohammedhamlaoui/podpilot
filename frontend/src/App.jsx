@@ -831,11 +831,17 @@ export default function App() {
     if (!isAuthenticated || !userId) return null;
     const requestId = subscriptionRequestRef.current + 1;
     subscriptionRequestRef.current = requestId;
-    if (manageLoading) {
+    const snapshot = subscriptionSnapshotRef.current;
+    const needsInitialAccess = !snapshot.loaded || snapshot.userId !== userId;
+    if (manageLoading && needsInitialAccess) {
       setSubscriptionLoading(true);
     }
     setSubscriptionError("");
-    setIsLoadingPlatformAccess(true);
+    // A focus refresh (including closing the file picker) must not unmount
+    // the editor and its file input. Only initial/account-switch loads block it.
+    if (needsInitialAccess) {
+      setIsLoadingPlatformAccess(true);
+    }
     debugSubscriptionLog(`fetching subscription reason=${reason}`);
     try {
       const [nextSubscription, nextAccessRaw] = await Promise.all([
@@ -879,9 +885,7 @@ export default function App() {
       return null;
     } finally {
       if (subscriptionRequestRef.current !== requestId) return;
-      if (manageLoading) {
-        setSubscriptionLoading(false);
-      }
+      setSubscriptionLoading(false);
       setIsLoadingPlatformAccess(false);
     }
   }, [isAuthenticated, userId]);
@@ -2144,7 +2148,6 @@ export default function App() {
             platformAccess={platformAccess}
             subscriptionSummary={subscriptionSummary}
             isWorkspaceLocked={workspaceLocked}
-              onOpenRetentionNotice={() => setRetentionNoticeOpen(true)}
           />
         )}
 
