@@ -1,8 +1,8 @@
 import PlatformIndependenceNotice from "./PlatformIndependenceNotice";
 import UploadedDesignCleanup from "./UploadedDesignCleanup";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Icon from "./Icon";
-import { Sparkles, CircleArrowDown, Bell, CreditCard, Puzzle, UserRound, Download, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
+import { Sparkles, CreditCard, Puzzle, UserRound, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
 import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
 import ThemeToggle from "./ThemeToggle";
 import { getPricingUrl } from "../lib/subscriptionAccess";
@@ -73,53 +73,7 @@ function AiCreditsHeaderPill({ summary }) {
   );
 }
 
-function ExtensionUpdateGlyph({ className = "" }) {
-  return <CircleArrowDown className={className} strokeWidth={1.8} aria-hidden="true" />;
-}
-
-function ExtensionUpdateButton() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div className="pp-extension-update-wrap">
-      <button
-        type="button"
-        className={`pp-extension-update-btn${isOpen ? " is-open" : ""}`}
-        onClick={() => setIsOpen((current) => !current)}
-        aria-label="New extension update available"
-        aria-expanded={isOpen}
-        aria-controls="pp-extension-update-popover"
-        title="New extension update available"
-      >
-        <ExtensionUpdateGlyph className="pp-extension-update-glyph" />
-        <span className="pp-extension-update-pulse" aria-hidden="true" />
-      </button>
-
-      {isOpen && (
-        <div id="pp-extension-update-popover" className="pp-extension-update-popover" role="dialog" aria-label="Extension update">
-          <div className="pp-extension-update-head">
-            <span className="pp-extension-update-mark" aria-hidden="true">
-              <ExtensionUpdateGlyph className="pp-extension-update-glyph" />
-            </span>
-            <div>
-              <strong>New extension update available</strong>
-              <span>Update your browser extension</span>
-            </div>
-          </div>
-          <p>
-            A new PodPilot extension update is available. Update it now to get the latest upload fixes and the best automation experience.
-          </p>
-          <a href={EXTENSION_URL} target="_blank" rel="noopener noreferrer" className="pp-extension-update-link">
-            <Download className="ui-icon" strokeWidth={1.8} aria-hidden="true" />
-            <span>Open extension update</span>
-          </a>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleDesigns, teepublicDesigns, onNavigate, onOpenRetentionNotice, isLoading = false, isRefreshing = false, theme, setTheme, platformAccess, subscriptionSummary = null, isWorkspaceLocked = false }) {
+export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleDesigns, teepublicDesigns, onNavigate, isLoading = false, isRefreshing = false, theme, setTheme, platformAccess, subscriptionSummary = null, isWorkspaceLocked = false }) {
   const pricingUrl = getPricingUrl();
   const canUseRedbubble = Boolean(platformAccess?.redbubble);
   const canUseTeePublic = Boolean(platformAccess?.teepublic);
@@ -161,19 +115,6 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
         <div className="pp-dash-header-right">
           <AiCreditsHeaderPill summary={subscriptionSummary} />
 
-          <ExtensionUpdateButton />
-
-          <button
-            type="button"
-            className="pp-header-bell-btn"
-            onClick={onOpenRetentionNotice}
-            aria-label="Design retention notice"
-            title="Design retention notice"
-          >
-            <Bell className="ui-icon" strokeWidth={1.8} aria-hidden="true" />
-            <span className="pp-bell-dot" aria-hidden="true" />
-          </button>
-          
           <a
             href={pricingUrl}
             target="_blank"
