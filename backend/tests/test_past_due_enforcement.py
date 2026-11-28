@@ -34,6 +34,8 @@ class PastDueEnforcementTests(unittest.TestCase):
         self.stack.enter_context(patch.object(service,'get_subscription_billing_details',return_value={'plan':'all_platforms'}))
         self.stack.enter_context(patch.object(billing.rate_limiter,'enforce_user_limit'))
         self.stack.enter_context(patch.object(routes.device_session_service,'validate_device',return_value={'device_id':'fixture'}))
+        for name in ['get_design_for_user','get_upload_job_for_user']:
+            self.stack.enter_context(patch.object(routes.supabase_service,name,return_value={'id':'fixture','marketplace':'redbubble','user_id':'owner'},create=True))
         app=FastAPI(); app.include_router(billing.router);app.include_router(routes.router)
         app.dependency_overrides[get_current_user]=lambda:AuthUser('owner','fixture@example.invalid','fixture')
         self.client=TestClient(app,headers={'X-PodPilot-Device-Id':'fixture'})
@@ -71,6 +73,27 @@ class PastDueEnforcementTests(unittest.TestCase):
         with self.assertRaises(billing.HTTPException):routes._require_active_subscription('owner')
         self.assertEqual(service.check_ai_token_availability('owner'),('extra',1234))
         self.assertEqual(self.row['ai_tokens'],1234)
+
+    def test_remaining_owned_design_and_upload_control_endpoints_reject_expiry(self):
+        cases=[('POST','/designs/import/confirm',{'designs':[]}),
+            ('PATCH','/designs/fixture',{'title':'fixture'}),
+            ('POST','/designs/batch-update',[{'id':'fixture','title':'fixture'}]),
+            ('POST','/designs/copy-to-marketplace',{'target_marketplace':'teepublic','design_ids':['fixture']}),
+            ('DELETE','/designs/fixture',None),('GET','/designs/fixture/image-url',None),
+            ('POST','/designs/fixture/status',{'status':'uploaded'}),
+            ('POST','/upload-jobs',{'marketplace':'redbubble','design_ids':['fixture']}),
+            ('PATCH','/upload-jobs/fixture',{'status':'running'}),
+            ('POST','/api/upload-sessions/redbubble',{'design_ids':['fixture']}),
+            ('POST','/api/upload-sessions/fixture/items/fixture/status',{'status':'uploaded'})]
+        for method,path,data in cases:
+            with self.subTest(path=path):
+                r=self.client.request(method,path,json=data);self.assertEqual(r.status_code,403,r.text)
+
+    def test_all_multipart_upload_endpoints_reject_before_reading_or_storing_files(self):
+        for path,field in [('/designs/import/preview','file'),('/designs/import','file'),('/designs/fixture/image','file'),('/designs/import/images','files')]:
+            with self.subTest(path=path):
+                r=self.client.post(path,data={'marketplace':'redbubble'},files={field:('fixture.png',b'not-a-real-image','image/png')})
+                self.assertEqual(r.status_code,403,r.text)
 
     def test_every_endpoint_using_entitlements_is_in_audited_guard_inventory(self):
         tree=ast.parse(inspect.getsource(routes));found=[]
