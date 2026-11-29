@@ -50,6 +50,29 @@ are unavailable in the production Admin HQ.
 - Added the exact Supabase Auth redirect URL; the customer Site URL was not
   changed.
 
+## Admin API surface
+
+All paths below use the existing `https://api.podpilot.space` backend and the
+`/api/admin` prefix. The session exchange and Owner eligibility routes verify
+the Supabase bearer token; the remaining routes require the Owner session and
+capability checks.
+
+- Auth: `/owner-eligibility`, `/session` (POST, GET, DELETE).
+- Overview and health: `/overview`, `/health/integrations`.
+- Users: `/users`, `/users/{user_id}`,
+  `/users/{user_id}/records/{kind}`, plus scoped notes, device revoke,
+  suspension/reactivation, session revoke, and recovery actions.
+- Billing: `/billing/subscriptions`, `/billing/transactions`,
+  `/billing/refunds`.
+- Designs and uploads: `/designs`, `/designs/{design_id}`,
+  `/designs/{design_id}/preview`, `/designs/{design_id}/deletion-preview`,
+  `/uploads`, `/uploads/{job_id}`.
+- Operations: `/ai/usage`, `/affiliates/overview`,
+  `/affiliates/accounts`, `/analytics`, `/settings`,
+  `/settings/{key}`, `/notifications`, `/search`.
+- Security: `/security/audit-logs`, `/security/events`,
+  `/security/sessions`, `/security/sessions/{session_id}/revoke`.
+
 ## Verification results
 
 | Check | Result |
