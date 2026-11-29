@@ -258,10 +258,10 @@ export default function TeePublicAutomationToolPage() {
                 <span>TeePublic preparation workspace</span>
               </div>
               <img
-                src="/videos/posters/podpilot-hero-demo-poster.jpg"
-                alt="PodPilot TeePublic upload automation dashboard with the TeePublic upload workflow selected"
-                width="1920"
-                height="1080"
+                src="/brand/teepublic-automation-hero.jpg"
+                alt="Illustration of TeePublic listing preparation with artwork, colors, products, and queue"
+                width="1584"
+                height="1024"
                 fetchPriority="high"
                 decoding="async"
               />

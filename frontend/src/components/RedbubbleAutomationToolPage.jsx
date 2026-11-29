@@ -233,10 +233,10 @@ export default function RedbubbleAutomationToolPage() {
 
             <figure className="rb-tool-hero-visual">
               <img
-                src="/brand/redbubble-automation-dashboard.png"
-                alt="PodPilot Redbubble upload automation dashboard showing prepared designs and upload queue progress"
-                width="1918"
-                height="1120"
+                src="/brand/redbubble-automation-hero.jpg"
+                alt="Illustration of a PodPilot Redbubble design queue and browser upload workflow"
+                width="1584"
+                height="1024"
                 fetchPriority="high"
                 decoding="async"
               />
