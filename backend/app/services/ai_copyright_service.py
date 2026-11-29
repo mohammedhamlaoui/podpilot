@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 import httpx
 
-from app.core.config import AI_MODEL, AI_PROVIDER, GEMINI_API_KEY
+from app.core.config import AI_MODEL, AI_PROVIDER, GEMINI_API_KEY, OPENROUTER_API_KEY, OPENROUTER_MODEL
 
 
 class AICopyrightRiskError(Exception):
@@ -264,9 +264,11 @@ async def check_copyright_risk(
     image_bytes: Optional[bytes] = None,
     image_mime_type: str = "",
 ) -> dict[str, Any]:
-    if AI_PROVIDER and AI_PROVIDER != "gemini":
+    if AI_PROVIDER not in {"gemini", "openrouter"}:
         raise AICopyrightRiskError("AI risk check is configured for an unsupported provider.")
-    if not GEMINI_API_KEY:
+    if AI_PROVIDER == "openrouter" and not OPENROUTER_API_KEY:
+        raise AICopyrightRiskError("AI risk check is not configured.")
+    if AI_PROVIDER == "gemini" and not GEMINI_API_KEY:
         raise AICopyrightRiskError("Gemini AI is not configured. Add GEMINI_API_KEY to backend/.env.")
 
     image_payload: Optional[tuple[bytes, str]] = None
@@ -291,6 +293,33 @@ async def check_copyright_risk(
                 }
             }
         )
+
+    if AI_PROVIDER == "openrouter":
+        content: list[dict[str, Any]] = [{"type": "text", "text": parts[0]["text"]}]
+        if image_payload:
+            img_bytes, mime_type = image_payload
+            encoded = base64.b64encode(img_bytes).decode("ascii")
+            content.append({"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{encoded}"}})
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"},
+                    json={
+                        "model": OPENROUTER_MODEL,
+                        "messages": [{"role": "user", "content": content}],
+                        "temperature": 0.18,
+                    },
+                )
+        except httpx.HTTPError as error:
+            raise AICopyrightRiskError("Could not reach AI Check. Try again in a moment.") from error
+        if response.status_code >= 400:
+            raise AICopyrightRiskError("AI Check could not check this design right now.")
+        try:
+            text = response.json()["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            raise AICopyrightRiskError("AI Check returned an unexpected response.") from error
+        return _normalize_result(_parse_json_response(text), metadata)
 
     model = quote(AI_MODEL or "gemini-2.5-flash", safe="")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"

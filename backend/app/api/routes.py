@@ -1975,6 +1975,7 @@ async def generate_ai_listing_content_draft(
     with _ai_generation_slot(user.id):
         reservation = _reserve_ai_token(user.id)
         provider_started = time.perf_counter()
+        check_model = app_config.OPENROUTER_MODEL if app_config.AI_PROVIDER == "openrouter" else app_config.AI_MODEL
         try:
             result = await generate_listing_content(
                 design={"filename": metadata.get("filename", ""), "marketplace": platform},
@@ -2086,7 +2087,7 @@ async def ai_copyright_check(
         except AICopyrightImageTooLarge as error:
             ai_telemetry_service.record_request(
                 user_id=user.id, provider=app_config.AI_PROVIDER,
-                model=app_config.AI_MODEL, feature="copyright_check",
+                model=check_model, feature="copyright_check",
                 status="failed", latency_ms=int((time.perf_counter() - provider_started) * 1000),
                 error_code="image_too_large",
             )
@@ -2101,7 +2102,7 @@ async def ai_copyright_check(
         except AICopyrightRiskError as error:
             ai_telemetry_service.record_request(
                 user_id=user.id, provider=app_config.AI_PROVIDER,
-                model=app_config.AI_MODEL, feature="copyright_check",
+                model=check_model, feature="copyright_check",
                 status="failed", latency_ms=int((time.perf_counter() - provider_started) * 1000),
                 error_code=safe_error_type(error),
             )
@@ -2117,7 +2118,7 @@ async def ai_copyright_check(
 
         ai_telemetry_service.record_request(
             user_id=user.id, provider=app_config.AI_PROVIDER,
-            model=app_config.AI_MODEL, feature="copyright_check",
+            model=check_model, feature="copyright_check",
             status="succeeded", latency_ms=int((time.perf_counter() - provider_started) * 1000),
         )
         logger.info(
