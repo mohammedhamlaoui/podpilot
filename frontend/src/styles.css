@@ -17844,7 +17844,7 @@ button.copy-link-open .pp-spinner-on-button {
 
 .rb-tool-hero {
   position: relative;
-  padding: clamp(76px, 9vw, 126px) 0 clamp(82px, 10vw, 136px);
+  padding: clamp(30px, 4vw, 56px) 0 clamp(58px, 6vw, 88px);
 }
 
 .rb-tool-hero::after {
@@ -17950,8 +17950,8 @@ button.copy-link-open .pp-spinner-on-button {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1918 / 1120;
-  object-fit: contain;
+  aspect-ratio: 1584 / 1024;
+  object-fit: cover;
 }
 
 .rb-tool-hero-visual figcaption {
@@ -18660,7 +18660,7 @@ button.copy-link-open .pp-spinner-on-button {
   }
 
   .rb-tool-hero {
-    padding-top: 62px;
+    padding-top: 34px;
   }
 
   .rb-tool-hero-copy h1 {
@@ -18874,7 +18874,7 @@ button.copy-link-open .pp-spinner-on-button {
 }
 
 .tp-tool-hero-visual > img {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1584 / 1024;
   object-fit: cover;
 }
 
