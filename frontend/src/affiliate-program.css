@@ -90,6 +90,8 @@
 .affiliate-simple-mix h4 span { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--affiliate-purple); }
 .affiliate-simple-mix-row { margin-top: 19px; }
 .affiliate-simple-mix-row label { display: flex; justify-content: space-between; gap: 10px; color: #393149; font-size: 15px; }
+.affiliate-simple-mix-row label span { min-width: 0; }
+.affiliate-simple-mix-row label small { display: block; margin-top: 4px; color: var(--affiliate-muted); font-size: 12px; font-weight: 500; }
 .affiliate-simple-mix-row label strong { color: var(--affiliate-muted); font-weight: 650; }
 .affiliate-simple-mix-row input[type="range"] { margin: 13px 0 3px; }
 .affiliate-simple-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 30px; }

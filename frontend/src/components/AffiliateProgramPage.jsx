@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Calculator, Check, CircleDollarSign, Link2, TrendingUp, Wallet } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import { SUBSCRIPTION_PRICES, formatUsd } from "../config/commercial";
 import { useSeo } from "../utils/useSeo";
 import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
@@ -23,9 +24,9 @@ export default function AffiliateProgramPage({ theme, setTheme }) {
   const [payments, setPayments] = useState(20);
   const [mix, setMix] = useState({ redbubble: 30, teepublic: 30, bundle: 40 });
   const plans = [
-    { key: "redbubble", name: "Redbubble", count: Math.floor(payments * mix.redbubble / 100) },
-    { key: "teepublic", name: "TeePublic", count: Math.floor(payments * mix.teepublic / 100) },
-    { key: "bundle", name: "Redbubble + TeePublic", count: 0 },
+    { key: "redbubble", priceKey: "redbubble", name: "Redbubble", count: Math.floor(payments * mix.redbubble / 100) },
+    { key: "teepublic", priceKey: "teepublic", name: "TeePublic", count: Math.floor(payments * mix.teepublic / 100) },
+    { key: "bundle", priceKey: "all_platforms", name: "Redbubble + TeePublic", count: 0 },
   ];
   plans[2].count = payments - plans[0].count - plans[1].count;
   const updateMix = (key, value) => {
@@ -81,7 +82,10 @@ export default function AffiliateProgramPage({ theme, setTheme }) {
                   <h4><span /> PLAN MIX</h4>
                   {plans.map((plan) => (
                     <div className="affiliate-simple-mix-row" key={plan.key}>
-                      <label htmlFor={`affiliate-mix-${plan.key}`}>{plan.name}<strong>{mix[plan.key]}%</strong></label>
+                      <label htmlFor={`affiliate-mix-${plan.key}`}>
+                        <span>{plan.name}<small>{formatUsd(SUBSCRIPTION_PRICES[plan.priceKey].monthly)}/mo · {formatUsd(SUBSCRIPTION_PRICES[plan.priceKey].annual)}/yr</small></span>
+                        <strong>{mix[plan.key]}%</strong>
+                      </label>
                       <input id={`affiliate-mix-${plan.key}`} type="range" min="0" max="100" value={mix[plan.key]} onChange={(event) => updateMix(plan.key, event.target.value)} />
                     </div>
                   ))}
