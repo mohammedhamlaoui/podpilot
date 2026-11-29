@@ -133,6 +133,14 @@ def admin_paddle_live_summary(
     return admin_operations_service.paddle_live_summary()
 
 
+@router.get("/billing/live-transactions")
+def admin_paddle_live_transactions(
+    page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100),
+    _owner: AdminPrincipal = Depends(require_capability("billing.read")),
+) -> dict[str, Any]:
+    return admin_operations_service.paddle_live_transactions(page, page_size)
+
+
 @router.get("/users")
 def admin_users(
     page: int = Query(1, ge=1),

@@ -46,6 +46,23 @@ class AdminOperationsTests(unittest.TestCase):
         self.assertEqual(result["status"], "unavailable")
         self.assertNotIn("gross_usd_minor", result)
 
+    def test_live_transactions_are_paginated_and_sanitized(self):
+        rows = [{"id": f"txn_{i}", "customer_id": "ctm_1", "subscription_id": None,
+                 "status": "ready", "currency_code": "USD", "created_at": "2026-11-29T00:00:00Z",
+                 "details": {"totals": {"grand_total": "899"}}, "custom_data": {"private": "do-not-return"}}
+                for i in range(3)]
+        with patch.object(ops.config, "PADDLE_ENVIRONMENT", "production"), patch.object(ops.config, "PADDLE_API_KEY", "test_key"), patch.object(ops, "_paddle_transactions", return_value=rows):
+            result = ops.paddle_live_transactions(2, 2)
+        self.assertEqual(result["total"], 3)
+        self.assertEqual([item["paddle_transaction_id"] for item in result["items"]], ["txn_2"])
+        self.assertNotIn("custom_data", result["items"][0])
+
+    def test_live_transactions_error_is_unavailable(self):
+        with patch.object(ops.config, "PADDLE_ENVIRONMENT", "production"), patch.object(ops.config, "PADDLE_API_KEY", "test_key"), patch.object(ops, "_paddle_transactions", side_effect=ops.httpx.ConnectError("offline")):
+            result = ops.paddle_live_transactions(1, 25)
+        self.assertEqual(result["status"], "unavailable")
+        self.assertEqual(result["items"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

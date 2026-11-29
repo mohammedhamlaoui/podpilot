@@ -89,24 +89,8 @@ def paddle_live_summary() -> dict:
     """Bounded live read; financial values are only reported for one currency."""
     if config.PADDLE_ENVIRONMENT != "production" or not config.PADDLE_API_KEY:
         return _unavailable("Paddle LIVE API is not configured")
-    headers = {"Authorization": f"Bearer {config.PADDLE_API_KEY}"}
-    url = "https://api.paddle.com/transactions?per_page=100"
-    transactions = []
     try:
-        with httpx.Client(timeout=12) as client:
-            for _ in range(10):
-                response = client.get(url, headers=headers)
-                response.raise_for_status()
-                payload = response.json()
-                transactions.extend(payload.get("data") or [])
-                pagination = (payload.get("meta") or {}).get("pagination") or {}
-                if not pagination.get("has_more"):
-                    break
-                url = pagination.get("next")
-                if not url or urlparse(url).hostname != "api.paddle.com":
-                    return _unavailable("Paddle pagination could not be verified")
-            else:
-                return _unavailable("Paddle transaction history exceeds monitoring limit")
+        transactions = _paddle_transactions()
     except (httpx.HTTPError, ValueError, KeyError):
         return _unavailable("Paddle LIVE transactions could not be read")
     completed = [row for row in transactions if row.get("status") == "completed"]
@@ -122,3 +106,44 @@ def paddle_live_summary() -> dict:
             "gross_status": "available" if gross is not None else "unavailable",
             "refund_status": "unavailable", "refund_reason": "Paddle adjustments read permission is unavailable",
             "source": "paddle_live_transactions", "refreshed_at": datetime.now(timezone.utc).isoformat()}
+
+
+def _paddle_transactions() -> list[dict]:
+    url = "https://api.paddle.com/transactions?per_page=100"
+    headers = {"Authorization": f"Bearer {config.PADDLE_API_KEY}"}
+    transactions: list[dict] = []
+    with httpx.Client(timeout=12) as client:
+        for _ in range(10):
+            response = client.get(url, headers=headers)
+            response.raise_for_status()
+            payload = response.json()
+            transactions.extend(payload.get("data") or [])
+            pagination = (payload.get("meta") or {}).get("pagination") or {}
+            if not pagination.get("has_more"):
+                return transactions
+            url = pagination.get("next")
+            parsed = urlparse(url or "")
+            if parsed.scheme != "https" or parsed.hostname != "api.paddle.com" or parsed.port is not None or parsed.path != "/transactions":
+                raise ValueError("Invalid Paddle pagination URL")
+    raise ValueError("Paddle transaction history exceeds monitoring limit")
+
+
+def paddle_live_transactions(page: int, page_size: int) -> dict:
+    if config.PADDLE_ENVIRONMENT != "production" or not config.PADDLE_API_KEY:
+        return {"status": "unavailable", "reason": "Paddle LIVE API is not configured", "items": []}
+    try:
+        rows = _paddle_transactions()
+    except (httpx.HTTPError, ValueError, KeyError):
+        return {"status": "unavailable", "reason": "Paddle LIVE transactions could not be read", "items": []}
+    items = []
+    for row in rows[(page - 1) * page_size:page * page_size]:
+        totals = ((row.get("details") or {}).get("totals") or {})
+        items.append({
+            "paddle_transaction_id": row.get("id"), "paddle_customer_id": row.get("customer_id"),
+            "paddle_subscription_id": row.get("subscription_id"), "status": row.get("status"),
+            "currency_code": row.get("currency_code"), "gross_amount_minor": totals.get("grand_total"),
+            "occurred_at": row.get("billed_at") or row.get("created_at"),
+        })
+    return {"status": "available", "source": "paddle_live_transactions", "items": items,
+            "page": page, "page_size": page_size, "total": len(rows),
+            "pages": max(1, (len(rows) + page_size - 1) // page_size)}
