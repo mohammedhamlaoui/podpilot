@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EXTENSION_ID } from "../config";
+import { sendPodPilotExtensionMessage } from "../config";
 import { getDeviceId } from "../lib/deviceSession";
 
 export default function ExtensionAuthSuccess({ session }) {
@@ -37,28 +37,24 @@ export default function ExtensionAuthSuccess({ session }) {
       }
 
       try {
-        window.chrome.runtime.sendMessage(
-          EXTENSION_ID,
-          {
+        void sendPodPilotExtensionMessage({
             type: "PODPILOT_AUTH_SESSION",
             access_token: session?.access_token,
             refresh_token: session?.refresh_token,
             expires_at: session?.expires_at,
             user: session?.user,
             device_id: getDeviceId(),
-          },
-          (response) => {
-            if (window.chrome.runtime.lastError) {
-              setStatus("warning");
-              setErrorMsg("Extension sync failed. Please reload the extension and try again.");
-            } else if (response && response.ok === true) {
+          }).then((response) => {
+            if (response && response.ok === true) {
               setStatus("success");
             } else {
               setStatus("warning");
               setErrorMsg("Extension sync failed. Please reload the extension and try again.");
             }
-          }
-        );
+          }).catch(() => {
+            setStatus("warning");
+            setErrorMsg("Extension sync failed. Please reload the extension and try again.");
+          });
       } catch (err) {
         setStatus("warning");
         setErrorMsg("Extension sync failed. Please reload the extension and try again.");

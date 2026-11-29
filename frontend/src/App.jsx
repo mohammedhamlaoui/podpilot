@@ -41,7 +41,7 @@ import DesignRetentionNotice, {
   acknowledgeDesignRetentionNotice,
 } from "./components/DesignRetentionNotice";
 import UnsavedChangesModal from "./components/UnsavedChangesModal";
-import { EXTENSION_ID } from "./config";
+import { EXTENSION_ID, sendPodPilotExtensionMessage } from "./config";
 import { mergeUploadStatuses } from "./utils/uploadStatusSync.mjs";
 import { AUTH_MESSAGES, supabase } from "./lib/supabaseClient";
 import {
@@ -56,6 +56,7 @@ import { getPendingCheckoutPlan, clearPendingCheckoutPlan } from "./lib/pendingC
 import { debugSubscriptionLog, getSubscriptionFlags, openPricing, entitlementDeadline, applySubscriptionDeadline } from "./lib/subscriptionAccess";
 import {
   DEVICE_SWITCH_MESSAGE,
+  getDeviceId,
   parseDeviceError,
 } from "./lib/deviceSession";
 import {
@@ -107,17 +108,21 @@ function normalizeDesignForExtension(design) {
   };
 }
 
-function syncDesignsToExtension(designs, accessToken) {
+function syncDesignsToExtension(designs, session) {
   if (!EXTENSION_ID.trim() || !window.chrome?.runtime?.sendMessage) return;
   const message = {
     action: "save_designs",
+    device_id: getDeviceId(),
     designs: (designs || []).map(normalizeDesignForExtension),
   };
-  if (accessToken) message.access_token = accessToken;
-  window.chrome.runtime.sendMessage(EXTENSION_ID, message, () => {
-    if (window.chrome?.runtime?.lastError) {
-      console.warn("Extension sync skipped:", window.chrome.runtime.lastError.message);
-    }
+  if (session?.access_token) {
+    message.access_token = session.access_token;
+    message.refresh_token = session.refresh_token;
+    message.expires_at = session.expires_at;
+    message.user = session.user;
+  }
+  void sendPodPilotExtensionMessage(message).catch((error) => {
+    console.warn("Extension sync skipped:", error?.message || error);
   });
 }
 
@@ -1209,11 +1214,9 @@ export default function App() {
       if (cancelled || inFlight) return;
       inFlight = true;
       try {
-        const ext = await new Promise((resolve) => {
-          window.chrome.runtime.sendMessage(EXTENSION_ID, { action: "get_status" }, (response) => {
-            if (window.chrome.runtime.lastError) { resolve({ ok: false }); return; }
-            resolve(response || { ok: false });
-          });
+        const ext = await sendPodPilotExtensionMessage({
+          action: "get_status",
+          marketplace: activeRoute === "teepublic" ? "teepublic" : "redbubble",
         });
 
         const extensionState = ext?.state;
@@ -1289,7 +1292,7 @@ export default function App() {
         inFlight = false;
         const isActive = ACTIVE_EXTENSION_QUEUE_STATUSES.has(previousQueueStatus);
         const isPlatformPage = activeRoute === "redbubble" || activeRoute === "teepublic";
-        scheduleNext(isActive ? 1500 : (isPlatformPage ? 10000 : 30000));
+        scheduleNext(isActive || isPlatformPage ? 1000 : 30000);
       }
     };
 
@@ -1313,9 +1316,9 @@ export default function App() {
     const marketplace = activeRoute === "teepublic" ? "teepublic" : "redbubble";
     syncDesignsToExtension(
       marketplace === "teepublic" ? teepublicDesigns : redbubbleDesigns,
-      session?.access_token,
+      session,
     );
-  }, [redbubbleDesigns, teepublicDesigns, activeRoute, isAuthenticated, session?.access_token]);
+  }, [redbubbleDesigns, teepublicDesigns, activeRoute, isAuthenticated, session?.access_token, session?.refresh_token, session?.expires_at]);
 
   useEffect(() => {
     localStorage.setItem("rb-theme", theme);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createUploadJob, listUploadJobs } from "../api/client";
-import { EXTENSION_ID } from "../config";
+import { EXTENSION_ID, sendPodPilotExtensionMessage } from "../config";
 import { getDeviceId } from "../lib/deviceSession";
 
 const TERMINAL_STATUSES = new Set(["uploaded", "failed"]);
@@ -51,26 +51,9 @@ function normalizeDesignForExtension(design, image) {
 }
 
 function sendExtensionMessage(message) {
-  return new Promise((resolve, reject) => {
-    if (!EXTENSION_ID.trim()) {
-      reject(new Error("Paste your installed Chrome extension ID into frontend/src/config.js."));
-      return;
-    }
-    if (!window.chrome?.runtime?.sendMessage) {
-      reject(new Error("Chrome extension messaging is not available in this browser."));
-      return;
-    }
-    window.chrome.runtime.sendMessage(EXTENSION_ID, { ...message, device_id: getDeviceId() }, (response) => {
-      if (window.chrome.runtime.lastError) {
-        reject(new Error(window.chrome.runtime.lastError.message));
-        return;
-      }
-      if (response?.ok === false) {
-        reject(new Error(response.error || "The extension rejected the request."));
-        return;
-      }
-      resolve(response || { ok: true });
-    });
+  return sendPodPilotExtensionMessage({ ...message, device_id: getDeviceId() }).then((response) => {
+    if (response?.ok === false) throw new Error(response.error || "The extension rejected the request.");
+    return response;
   });
 }
 
