@@ -42,6 +42,16 @@ def session_row(**patch_values):
 
 
 class OwnerSessionAuthorizationTests(unittest.TestCase):
+    def test_customer_cannot_exchange_owner_session(self):
+        from fastapi import Response
+        from app.core.auth import AuthUser
+
+        customer = AuthUser(id="00000000-0000-0000-0000-000000000099", email="customer@example.com", access_token="verified", auth_level="aal2")
+        with patch.object(admin_auth.rate_limiter, "enforce_user_limit"), patch.object(admin_auth, "_active_principal", side_effect=HTTPException(status_code=403, detail="Owner access required.")):
+            with self.assertRaises(HTTPException) as raised:
+                admin_auth.create_admin_session(Response(), customer)
+        self.assertEqual(raised.exception.status_code, 403)
+
     def test_missing_admin_cookie_is_unauthorized(self):
         with self.assertRaises(HTTPException) as raised:
             admin_auth.require_owner(request(), admin_token=None, csrf_token=None)
@@ -79,6 +89,13 @@ class OwnerSessionAuthorizationTests(unittest.TestCase):
             owner = admin_auth.require_owner(request(), admin_token="token", csrf_token=None)
         self.assertEqual(owner.role, "owner")
         self.assertIn("users.read", owner.capabilities)
+
+    def test_admin_mutations_are_rate_limited_after_csrf_validation(self):
+        rows = [session_row(), {"user_id": "00000000-0000-0000-0000-000000000001", "role": "owner", "status": "active"}]
+        with patch.object(admin_auth, "_table_row", side_effect=rows), patch.object(admin_auth.supabase_service, "admin_client"), patch.object(admin_auth.rate_limiter, "enforce_user_limit", side_effect=HTTPException(status_code=429, detail="Too many requests.")):
+            with self.assertRaises(HTTPException) as raised:
+                admin_auth.require_owner(request("POST", admin_auth.config.ADMIN_APP_ORIGIN), admin_token="token", csrf_token="csrf-token")
+        self.assertEqual(raised.exception.status_code, 429)
 
 
 class AdminMigrationTests(unittest.TestCase):

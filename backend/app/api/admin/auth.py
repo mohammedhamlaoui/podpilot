@@ -11,7 +11,7 @@ from fastapi import Cookie, Depends, Header, HTTPException, Request, Response, s
 
 from app.core import config
 from app.core.auth import AuthUser, get_current_user
-from app.services import supabase_service
+from app.services import rate_limiter, supabase_service
 from app.services.logging_utils import request_id
 
 
@@ -36,6 +36,9 @@ OWNER_CAPABILITIES = frozenset({
     "analytics.read", "settings.read", "settings.write", "security.read",
     "sessions.revoke", "search.read", "notifications.read",
 })
+
+ADMIN_SESSION_EXCHANGE_LIMIT = rate_limiter.RateLimit("admin_session_exchange", 5, 60)
+ADMIN_MUTATION_LIMIT = rate_limiter.RateLimit("admin_mutation", 20, 60)
 
 
 def _now() -> datetime:
@@ -124,6 +127,7 @@ def _security_event(event_type: str, *, user_id: Optional[str] = None, severity:
 
 
 def create_admin_session(response: Response, user: AuthUser) -> dict:
+    rate_limiter.enforce_user_limit(user.id, ADMIN_SESSION_EXCHANGE_LIMIT)
     try:
         principal = _active_principal(user.id)
     except HTTPException:
@@ -193,6 +197,7 @@ def require_owner(
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         if not csrf_token or not secrets.compare_digest(_hash_token(csrf_token), str(row.get("csrf_hash") or "")):
             raise HTTPException(status_code=403, detail="Invalid CSRF token.")
+        rate_limiter.enforce_user_limit(str(row.get("user_id") or ""), ADMIN_MUTATION_LIMIT)
 
     principal = _active_principal(str(row.get("user_id") or ""))
     try:

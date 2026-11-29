@@ -3,7 +3,7 @@ services:
     build:
       context: ../backend
       dockerfile: Dockerfile
-    image: podpilot-api:local
+    image: podpilot-api:admin-hq-20261129-01
     env_file:
       - /etc/podpilot/backend.env
     restart: unless-stopped
@@ -36,6 +36,7 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile.oracle:/etc/caddy/Caddyfile:ro
+      - /opt/podpilot/admin-static/current:/srv/admin:ro
       - caddy_data:/data
       - caddy_config:/config
     logging:

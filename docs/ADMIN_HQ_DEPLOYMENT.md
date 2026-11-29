@@ -73,12 +73,22 @@ npm run build
 Publish only `admin-frontend/dist`. The `_redirects` file provides SPA fallback,
 and `_headers` provides security and cache headers on Cloudflare Pages.
 
-## DNS and TLS
+## Current Oracle deployment
 
-Recommended hosting is a separate Cloudflare Pages project connected only to
-`admin-frontend`, with the custom domain `admin.podpilot.space`. Create the DNS
-record through the Pages custom-domain flow so Cloudflare provisions TLS. Do not
-point the admin hostname at the customer frontend deployment.
+The production Admin HQ is served by the existing Caddy container from the
+read-only `/opt/podpilot/admin-static/current` mount. The `admin.podpilot.space`
+DNS A record points to the Oracle VPS, and Caddy obtains its own TLS certificate.
+The admin application calls the existing `api.podpilot.space` FastAPI service.
+Supabase Auth must allow the **exact** `https://admin.podpilot.space` redirect
+URL so Google sign-in returns to Admin HQ rather than the customer site.
+
+Release `admin-20261129-01` is stored under
+`/opt/podpilot/admin-static/releases/`. Before replacing the static site,
+preserve the current symlink target. Before changing Docker or Caddy settings,
+back up both files under `/opt/podpilot/backups/`. Roll back by restoring the
+previous symlink and backed-up Compose/Caddy files, then recreating only the
+`api` and `caddy` services with `--no-build`. Do not remove the admin audit
+tables or customer data during rollback.
 
 ## Staged rollout
 
