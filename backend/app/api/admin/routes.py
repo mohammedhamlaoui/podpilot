@@ -17,7 +17,7 @@ import httpx
 
 from app.core import config
 from app.core.auth import AuthUser, get_current_user
-from app.services import admin_affiliate_service, admin_data_service, platform_settings_service, r2_service, supabase_service
+from app.services import admin_affiliate_service, admin_data_service, admin_operations_service, platform_settings_service, r2_service, supabase_service
 from app.services.logging_utils import request_id
 from .auth import (
     AdminPrincipal,
@@ -117,6 +117,20 @@ def admin_integration_health(
     _owner: AdminPrincipal = Depends(require_capability("overview.read")),
 ) -> dict[str, Any]:
     return {"items": admin_data_service.integration_health()}
+
+
+@router.get("/storage/status")
+def admin_storage_status(
+    _owner: AdminPrincipal = Depends(require_capability("overview.read")),
+) -> dict[str, Any]:
+    return admin_operations_service.storage_status()
+
+
+@router.get("/billing/live-summary")
+def admin_paddle_live_summary(
+    _owner: AdminPrincipal = Depends(require_capability("billing.read")),
+) -> dict[str, Any]:
+    return admin_operations_service.paddle_live_summary()
 
 
 @router.get("/users")
