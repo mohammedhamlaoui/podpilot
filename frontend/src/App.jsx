@@ -844,13 +844,17 @@ export default function App() {
     }
     debugSubscriptionLog(`fetching subscription reason=${reason}`);
     try {
-      const [nextSubscription, nextAccessRaw] = await Promise.all([
-        getMySubscription({ force }),
-        getMyPlatformAccess({ force }).catch((error) => {
-          console.warn("[PodPilot] platform access refresh failed:", error?.message || error);
-          return subscriptionSnapshotRef.current.platformAccess || DEFAULT_PLATFORM_ACCESS;
-        }),
-      ]);
+      let nextSubscription;
+      let nextAccessRaw;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        [nextSubscription, nextAccessRaw] = await Promise.all([
+          getMySubscription({ force: force || attempt > 0 }),
+          getMyPlatformAccess({ force: force || attempt > 0 }),
+        ]);
+        if (nextSubscription?.subscription_loaded !== false &&
+            nextSubscription?.degraded !== true && nextAccessRaw?.degraded !== true) break;
+        if (attempt === 1) throw new Error("Subscription data is temporarily unavailable.");
+      }
       if (subscriptionRequestRef.current !== requestId) return null;
       const nextAccess = normalizePlatformAccess(nextAccessRaw);
       const flags = getSubscriptionFlags(nextSubscription, true);

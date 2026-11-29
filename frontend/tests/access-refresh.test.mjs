@@ -44,3 +44,33 @@ for (const [label, loaded, owner, blocks] of [
  }
 }
 console.log('PASS file-picker focus keeps editor mounted; initial/account-switch loading still blocks');
+
+for (const [label, snapshot, expectedLoaded] of [
+  ['initial degraded read', {loaded: false, userId: ''}, false],
+  ['refresh degraded read', {loaded: true, userId: 'user', summary: {status: 'active'}, platformAccess: {teepublic: true}}, true],
+]) {
+  const calls = [];
+  const context = {
+    isAuthenticated: true, userId: 'user', subscriptionRequestRef: {current: 0},
+    subscriptionSnapshotRef: {current: snapshot},
+    setSubscriptionLoading: () => {}, setSubscriptionError: value => calls.push(['error', value]),
+    setIsLoadingPlatformAccess: () => {}, debugSubscriptionLog: () => {},
+    getMySubscription: async ({force}) => {
+      calls.push(['fetch', force]);
+      return {subscription_loaded: false, degraded: true, has_active_subscription: false};
+    },
+    getMyPlatformAccess: async () => ({degraded: true}),
+    normalizePlatformAccess: value => value,
+    getSubscriptionFlags: () => {throw new Error('Degraded data must not be classified as preview mode');},
+    setSubscriptionSummary: value => calls.push(['summary', value]),
+    setPlatformAccess: () => {}, setSubscriptionUserId: () => {},
+    setSubscriptionLoaded: value => calls.push(['loaded', value]),
+    DEFAULT_PLATFORM_ACCESS: {}, console,
+  };
+  const refresh = vm.runInNewContext(`(${callback})`, context);
+  await refresh();
+  assert.deepEqual(calls.filter(([kind]) => kind === 'fetch').map(([, force]) => force), [false, true], `${label}: retry bypasses cache`);
+  assert.equal(calls.filter(([kind]) => kind === 'loaded').at(-1)?.[1], expectedLoaded, `${label}: preserves verification state`);
+  assert.ok(calls.some(([kind, value]) => kind === 'error' && value.includes('Please retry')), `${label}: displays retry message`);
+}
+console.log('PASS degraded subscription reads retry and never enter preview mode');
