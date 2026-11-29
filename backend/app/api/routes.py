@@ -1975,7 +1975,6 @@ async def generate_ai_listing_content_draft(
     with _ai_generation_slot(user.id):
         reservation = _reserve_ai_token(user.id)
         provider_started = time.perf_counter()
-        check_model = app_config.OPENROUTER_MODEL if app_config.AI_PROVIDER == "openrouter" else app_config.AI_MODEL
         try:
             result = await generate_listing_content(
                 design={"filename": metadata.get("filename", ""), "marketplace": platform},
@@ -2078,6 +2077,7 @@ async def ai_copyright_check(
     with _ai_generation_slot(user.id):
         reservation = _reserve_ai_token(user.id)
         provider_started = time.perf_counter()
+        check_model = app_config.OPENROUTER_MODEL if app_config.AI_PROVIDER == "openrouter" else app_config.AI_MODEL
         try:
             result = await check_copyright_risk(
                 metadata=metadata,

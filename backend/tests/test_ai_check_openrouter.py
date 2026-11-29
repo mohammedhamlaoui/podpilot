@@ -2,7 +2,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 for name in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"):
@@ -49,3 +49,23 @@ class OpenRouterAICheckTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(service, "AI_PROVIDER", "openrouter"), patch.object(service, "OPENROUTER_API_KEY", ""):
             with self.assertRaisesRegex(service.AICopyrightRiskError, "not configured"):
                 await service.check_copyright_risk(metadata={"title": "Test"})
+
+    async def test_api_handler_records_model_and_returns_result(self):
+        from app.api import routes
+        from app.core.auth import AuthUser
+
+        user = AuthUser(id="test-user", email="test@example.com", access_token="test")
+        result = {"result": "SAFE", "score": 1, "reason": "Original art", "risky_terms": [], "matched_categories": [], "recommendation": "Review"}
+        with (
+            patch.object(routes.rate_limiter, "enforce_user_limit"),
+            patch.object(routes, "_require_marketplace_access"),
+            patch.object(routes, "_reserve_ai_token", return_value={"remaining_daily": 4, "remaining_extra": 0}),
+            patch.object(routes, "check_copyright_risk", new_callable=AsyncMock, return_value=result),
+            patch.object(routes.ai_telemetry_service, "record_request") as record,
+            patch.object(routes.app_config, "AI_PROVIDER", "openrouter"),
+            patch.object(routes.app_config, "OPENROUTER_MODEL", "google/gemini-2.5-flash-lite"),
+        ):
+            response = await routes.ai_copyright_check(routes.AICopyrightCheckIn(platform="teepublic", title="Original dinosaur"), user)
+        self.assertEqual(response["result"], "SAFE")
+        self.assertEqual(response["tokens_remaining"]["daily_remaining"], 4)
+        self.assertEqual(record.call_args.kwargs["model"], "google/gemini-2.5-flash-lite")
