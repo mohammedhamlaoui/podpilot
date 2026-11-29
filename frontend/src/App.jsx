@@ -171,10 +171,10 @@ function Sidebar({ activeRoute, onNavigate, platformAccess }) {
   return (
     <aside className="pp-sidebar" aria-label="Main navigation">
       <div className="pp-sidebar-top">
-        <button type="button" className="pp-sidebar-brand" onClick={() => onNavigate("dashboard")} aria-label="PodPilot dashboard">
-          <img src="/brand/podpilot-logo.svg" alt="PodPilot" className="pp-sidebar-logo" />
+        <a className="pp-sidebar-brand" href="/" aria-label="PodPilot website home">
+          <img src="/brand/podpilot-logo.svg" alt="" className="pp-sidebar-logo" />
           <span className="pp-sidebar-label pp-sidebar-brand-text">PodPilot</span>
-        </button>
+        </a>
 
         <nav className="pp-sidebar-nav">
           {NAV_ITEMS.map((item) => {
