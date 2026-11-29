@@ -351,6 +351,8 @@ a:hover { text-decoration: underline; }
   cursor: pointer;
   border-radius: 8px;
   min-height: 40px;
+  color: inherit;
+  text-decoration: none;
 }
 .pp-sidebar-brand:hover { background: var(--accent-soft); }
 .pp-sidebar-logo { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
