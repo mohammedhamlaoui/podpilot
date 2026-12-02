@@ -14,5 +14,7 @@
 <dt><code>rb-theme</code> · PodPilot · Preferences</dt><dd>Remembers the selected display theme until consent is withdrawn or site data is cleared.</dd>
 <dt><code>podpilot:affiliate-attribution</code>, <code>podpilot:affiliate-visitor</code> and <code>podpilot:affiliate-click:*</code> · PodPilot · Marketing</dt><dd>Referral fallback is valid for 30 days. The browser identifier persists until cleared or withdrawn. Click deduplication lasts for the tab session or until withdrawal.</dd>
 </dl>
-<p>Paddle checkout is a separate payment flow. Google Analytics and Google Tag Manager are not configured in this release.</p>
+<h2>Optional analytics</h2>
+<p>Google Tag Manager loads Google Analytics 4 after you allow Analytics. Google Analytics uses <code>_ga</code> to distinguish browsers and <code>_ga_J7SCQ1GS9H</code> to preserve session state. PodPilot configures analytics cookies to expire after 180 days and clears them when you withdraw consent. Page views are limited to selected public pages.</p>
+<p>Paddle checkout is a separate payment flow.</p>
 </main></html>

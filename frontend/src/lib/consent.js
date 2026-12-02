@@ -18,10 +18,31 @@ export function readConsent() {
   return null;
 }
 
-const measurementId = import.meta.env?.VITE_GOOGLE_MEASUREMENT_ID?.trim();
-const validId = /^G-[A-Z0-9]+$/.test(measurementId || "");
+const containerId = "GTM-W4QX4FSM";
+const measurementId = "G-J7SCQ1GS9H";
+const publicPaths = new Set(["/", "/pricing", "/blog", "/help", "/contact",
+  "/affiliate-program", "/redbubble-automation-tool", "/teepublic-automation-tool"]);
 let initialized = false;
-let loaded = false;
+let loading = false;
+let analyticsAllowed = false;
+let lastPage = "";
+
+function trackPage() {
+  if (!analyticsAllowed) return;
+  const path = location.pathname.replace(/\/$/, "") || "/";
+  const page = publicPaths.has(path) ? path : "";
+  if (page === lastPage) return;
+  lastPage = page;
+  if (!page) return;
+  const pageFields = {
+    page_location: `https://podpilot.space${page}`,
+    page_title: page === "/" ? "PodPilot home" : page.slice(1).replaceAll("-", " "),
+    page_referrer: "",
+  };
+  window.gtag("set", pageFields);
+  if (!loading) loadContainer();
+  window.gtag("event", "page_view", { ...pageFields, send_to: measurementId });
+}
 
 export function initializeConsent() {
   if (initialized) return;
@@ -30,19 +51,40 @@ export function initializeConsent() {
   window.gtag ||= function () { window.dataLayer.push(arguments); };
   window.gtag("consent", "default", consentSignals(denied));
   applyConsent(readConsent() || denied);
+  for (const method of ["pushState", "replaceState"]) {
+    const original = window.history[method];
+    window.history[method] = function (...args) {
+      const result = original.apply(this, args);
+      trackPage();
+      return result;
+    };
+  }
+  window.addEventListener("popstate", trackPage);
 }
 
 function applyConsent(choice) {
+  analyticsAllowed = choice.analytics === true && location.hostname === "podpilot.space";
+  window[`ga-disable-${measurementId}`] = !analyticsAllowed;
   window.gtag("consent", "update", consentSignals(choice));
-  if (!validId) return;
-  window[`ga-disable-${measurementId}`] = !choice.analytics;
-  if (!choice.analytics || loaded) return;
-  loaded = true;
-  window.gtag("js", new Date());
-  window.gtag("config", measurementId);
+  if (!analyticsAllowed) {
+    lastPage = "";
+    return;
+  }
+  trackPage();
+}
+
+function loadContainer() {
+  loading = true;
+  window.gtag("set", {
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    cookie_expires: 15552000,
+  });
+  window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
   const tag = document.createElement("script");
   tag.async = true;
-  tag.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+  tag.src = `https://www.googletagmanager.com/gtm.js?id=${containerId}`;
+  tag.onerror = () => { loading = false; lastPage = ""; tag.remove(); };
   document.head.append(tag);
 }
 
