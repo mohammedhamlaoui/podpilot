@@ -293,7 +293,7 @@ function ProfilePage({ onSignOut }) {
 
         <section className="profile-card account-footer-card">
           <div><div className="profile-card-header"><Icon name="help" className="profile-card-icon" /><h3>Need a hand?</h3></div><p>We can help with account access, billing, or your PodPilot workflow.</p></div>
-          <div className="account-footer-actions"><button type="button" className="profile-btn" onClick={() => setActiveModal("help")}>Contact support</button><button type="button" className="profile-btn btn-danger" onClick={handleSignOut}>Sign out</button></div>
+          <div className="account-footer-actions"><button type="button" className="profile-btn" onClick={() => window.dispatchEvent(new Event("podpilot:cookie-settings"))}>Cookie Settings</button><button type="button" className="profile-btn" onClick={() => setActiveModal("help")}>Contact support</button><button type="button" className="profile-btn btn-danger" onClick={handleSignOut}>Sign out</button></div>
         </section>
       </div>
 

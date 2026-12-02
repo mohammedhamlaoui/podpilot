@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ShieldCheck, X } from "lucide-react";
 import { denied, readConsent, saveConsent } from "../lib/consent";
 import "./cookie-consent.css";
 
@@ -30,18 +31,17 @@ export default function CookieConsent() {
   </>;
   return <>
     {!saved && <section className="pp-consent pp-consent-banner" aria-label="Cookie choices">
-      <div><h2>Your cookie choices</h2><p>PodPilot uses essential storage to run the site. You can choose what else to allow.</p><a href="/cookie-policy.html">Cookie Policy</a></div>
+      <div className="pp-consent-intro"><ShieldCheck aria-hidden="true" /><div><h2>Your cookie choices</h2><p>Choose which optional cookies PodPilot can use.</p><a href="/cookie-policy.html">Cookie Policy</a></div></div>
       <div className="pp-consent-actions">{decisions}<button type="button" onClick={open}>Customize preferences</button></div>
     </section>}
-    {saved && <button type="button" className="pp-consent-shortcut" onClick={open}>Cookie settings</button>}
     <dialog ref={dialog} className="pp-consent pp-consent-dialog" aria-labelledby="cookie-heading">
-      <h2 id="cookie-heading">Cookie preferences</h2>
-      <p><strong>Strictly necessary · Always enabled</strong><br />Keeps sign-in, security, and requested workspace features working.</p>
+      <header className="pp-consent-heading"><ShieldCheck aria-hidden="true" /><h2 id="cookie-heading">Cookie preferences</h2><button type="button" aria-label="Close preferences" onClick={() => dialog.current.close()}><X size={18} /></button></header>
+      <div className="pp-consent-category"><span><strong>Strictly necessary</strong><br />Keeps sign-in, security, and workspace features working.</span><small>Always on</small></div>
       {categories.map(([key, title, description]) => <label key={key}>
         <span><strong>{title}</strong><br />{description}</span>
-        <input type="checkbox" checked={Boolean(draft[key])} onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })} />
+        <input type="checkbox" role="switch" checked={Boolean(draft[key])} onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })} />
       </label>)}
-      <div className="pp-consent-actions">{decisions}<button type="button" onClick={() => commit(draft)}>Save preferences</button><button type="button" onClick={() => dialog.current.close()}>Close</button></div>
+      <div className="pp-consent-actions">{decisions}<button type="button" className="pp-consent-save" onClick={() => commit(draft)}>Save preferences</button></div>
       <a href="/cookie-policy.html">Cookie Policy</a>
     </dialog>
   </>;

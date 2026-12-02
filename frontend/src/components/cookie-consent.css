@@ -11,5 +11,13 @@
 .pp-consent-dialog label { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid #e7dff4; }
 .pp-consent-dialog input { accent-color:#7139d0; width:20px; height:20px; flex:none; }
 .pp-consent-dialog .pp-consent-actions { margin:14px 0; }
-.pp-consent-shortcut { position:fixed; z-index:100; bottom:12px; left:12px; font-size:12px; }
+.pp-consent-intro,.pp-consent-heading { display:flex; align-items:center; gap:14px; }
+.pp-consent-intro > svg,.pp-consent-heading > svg { box-sizing:content-box; padding:10px; border-radius:12px; background:#eee5ff; color:#6530b9; flex:none; }
+.pp-consent-heading { margin-bottom:18px; }
+.pp-consent-heading h2 { margin:0; flex:1; }
+.pp-consent-heading button { padding:8px; line-height:0; }
+.pp-consent-category,.pp-consent-dialog label { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px; border:1px solid #e7dff4; border-radius:12px; margin:8px 0; color:#554967; font-size:.9rem; }
+.pp-consent-category strong,.pp-consent-dialog label strong { color:#181329; }
+.pp-consent-category small { white-space:nowrap; color:#4e228b; background:#f4edff; border-radius:999px; padding:4px 8px; }
+.pp-consent button.pp-consent-save { background:#6530b9; color:white; border-color:#6530b9; }
 @media(max-width:600px) { .pp-consent-banner { inset:auto 8px 8px; padding:16px; } .pp-consent-actions button { flex:1 1 40%; } }
