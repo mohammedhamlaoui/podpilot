@@ -1,4 +1,6 @@
 import React from "react";
+import CookieConsent from "./components/CookieConsent.jsx";
+import { initializeConsent } from "./lib/consent";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
@@ -20,6 +22,10 @@ import "./landing-platform.css";
 import "./landing-safety.css";
 
 const root = document.getElementById("root");
+initializeConsent();
+const consentRoot = document.createElement("div");
+document.body.append(consentRoot);
+createRoot(consentRoot).render(<CookieConsent />);
 const prerenderedRoute = root?.dataset?.prerenderedRoute || "";
 const shouldHydratePrerenderedPublicPage =
   PRERENDERED_PUBLIC_ROUTES.includes(prerenderedRoute) && root.hasChildNodes();

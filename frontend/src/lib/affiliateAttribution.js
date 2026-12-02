@@ -1,3 +1,5 @@
+import { readConsent } from "./consent";
+
 const STORAGE_KEY = "podpilot:affiliate-attribution";
 const VISITOR_KEY = "podpilot:affiliate-visitor";
 const COOKIE_NAME = "podpilot_affiliate";
@@ -24,6 +26,7 @@ export function getAffiliateVisitorId() {
 }
 
 export function storeAffiliateAttribution(attribution) {
+  if (!readConsent()?.marketing) return;
   const value = JSON.stringify({
     referral_code: attribution.referral_code,
     attribution_token: attribution.attribution_token,
@@ -39,6 +42,7 @@ export function storeAffiliateAttribution(attribution) {
 }
 
 export function readAffiliateAttribution() {
+  if (!readConsent()?.marketing) return null;
   const cookie = document.cookie
     .split(";")
     .map((part) => part.trim())

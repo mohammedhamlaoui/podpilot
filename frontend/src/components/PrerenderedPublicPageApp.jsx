@@ -1,3 +1,4 @@
+import { readConsent } from "../lib/consent";
 import { useEffect, useState } from "react";
 import { AuthProvider } from "../auth/AuthContext";
 import AffiliateReferralTracker from "./AffiliateReferralTracker";
@@ -22,13 +23,13 @@ export default function PrerenderedPublicPageApp({ route }) {
 
   useEffect(() => {
     if (!supportsThemeSelection) return;
-    const savedTheme = localStorage.getItem("rb-theme");
+    const savedTheme = (readConsent()?.preferences ? localStorage.getItem("rb-theme") : null);
     if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
   }, [supportsThemeSelection]);
 
   useEffect(() => {
     const activeTheme = supportsThemeSelection ? theme : "light";
-    if (supportsThemeSelection) localStorage.setItem("rb-theme", activeTheme);
+    if (supportsThemeSelection && readConsent()?.preferences) localStorage.setItem("rb-theme", activeTheme);
     document.documentElement.setAttribute("data-theme", activeTheme);
     document.documentElement.classList.remove("theme-light", "theme-dark");
     document.documentElement.classList.add(`theme-${activeTheme}`);

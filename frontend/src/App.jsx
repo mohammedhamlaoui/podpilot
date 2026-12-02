@@ -1,3 +1,4 @@
+import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CreditCard, HandCoins, CirclePlay } from "lucide-react";
 import { useAuth } from "./auth/AuthContext";
@@ -638,7 +639,7 @@ export default function App() {
     robotsMeta.setAttribute("content", isPrivate ? "noindex, nofollow" : "index, follow");
   }, [activeRoute]);
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem("rb-theme");
+    const saved = (readConsent()?.preferences ? localStorage.getItem("rb-theme") : null);
     if (saved) return saved;
     return "light";
   });
@@ -1321,7 +1322,7 @@ export default function App() {
   }, [redbubbleDesigns, teepublicDesigns, activeRoute, isAuthenticated, session?.access_token, session?.refresh_token, session?.expires_at]);
 
   useEffect(() => {
-    localStorage.setItem("rb-theme", theme);
+    if (readConsent()?.preferences) localStorage.setItem("rb-theme", theme);
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.classList.remove("theme-light", "theme-dark");
     document.documentElement.classList.add(`theme-${theme}`);
