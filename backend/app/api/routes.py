@@ -22,6 +22,7 @@ from contextlib import contextmanager
 import httpx
 from pathlib import Path
 from typing import Any, Optional
+from uuid import uuid4
 
 logger = logging.getLogger("podpilot.routes")
 
@@ -362,7 +363,12 @@ def _design_file_proxy_url(row: dict[str, Any], kind: str) -> str:
     design_id = str(row.get("id") or "").strip()
     if not design_id:
         return ""
-    return f"/api/designs/{design_id}/{kind}"
+    url = f"/api/designs/{design_id}/{kind}"
+    key = row.get("thumbnail_r2_key" if kind == "thumbnail" else "image_r2_key")
+    if not key:
+        return url
+    revision = hashlib.sha256(str(key).encode()).hexdigest()[:16]
+    return f"{url}?v={revision}"
 
 
 def _design_with_file_urls(row: dict) -> dict:
@@ -1628,23 +1634,24 @@ async def upload_design_image(
         raise HTTPException(status_code=404, detail="Design not found.")
     _require_marketplace_access(user.id, design.get("marketplace") or "redbubble")
 
-    extension = Path(file.filename or "").suffix.lower()
     contents, content_type = await _read_validated_image_upload(file)
 
+    filename = _safe_name(file.filename or "image.png")
+    revision_name = f"{uuid4().hex}-{filename}"
     image_key = r2_service.design_image_key(
         user_id=user.id,
         marketplace=design.get("marketplace") or "redbubble",
         design_id=str(design_id),
-        filename=file.filename or "image.png",
+        filename=revision_name,
     )
     thumbnail_key = r2_service.design_thumbnail_key(
         user_id=user.id,
         marketplace=design.get("marketplace") or "redbubble",
         design_id=str(design_id),
-        filename=file.filename or "image.png",
+        filename=revision_name,
     )
     try:
-        r2_service.upload_bytes(
+        image_key = r2_service.upload_bytes(
             image_key,
             contents,
             content_type=content_type,
@@ -1657,12 +1664,14 @@ async def upload_design_image(
             safe_r2_key(image_key),
             safe_error_type(error),
         )
-        raise HTTPException(status_code=502, detail="R2 upload failed.") from error
+        if isinstance(error, r2_service.StorageCapacityError):
+            raise error
+        raise HTTPException(status_code=502, detail="Storage upload failed.") from error
 
     # Generate and upload thumbnail
     try:
         thumbnail_bytes = r2_service.generate_thumbnail_bytes(contents)
-        r2_service.upload_bytes(
+        thumbnail_key = r2_service.upload_bytes(
             thumbnail_key,
             thumbnail_bytes,
             content_type="image/webp",
@@ -1675,13 +1684,32 @@ async def upload_design_image(
         )
         thumbnail_key = None
 
-    update_payload = {"image_r2_key": image_key}
-    if thumbnail_key:
-        update_payload["thumbnail_r2_key"] = thumbnail_key
+    update_payload = {
+        "filename": filename,
+        "image_r2_key": image_key,
+        "thumbnail_r2_key": thumbnail_key,
+    }
+    if design.get("ai_preview_r2_key"):
+        update_payload["ai_preview_r2_key"] = None
 
     updated = supabase_service.update_design(
         design_id, user.id, update_payload
     )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Design not found.")
+
+    replaced_assets = {
+        column: design.get(column)
+        for column in ("image_r2_key", "thumbnail_r2_key", "ai_preview_r2_key")
+        if design.get(column) and design.get(column) != updated.get(column)
+    }
+    if replaced_assets:
+        try:
+            _delete_unshared_design_r2_keys(
+                replaced_assets, exclude_design_ids=[], log_prefix="image_replacement_cleanup"
+            )
+        except Exception as error:
+            logger.warning("image_replacement_cleanup_failed error_type=%s", safe_error_type(error))
     logger.info(
         "image_upload_succeeded user=%s design_id=%s image_key=%s thumbnail_key=%s bytes=%d",
         short_user_id(user.id),
@@ -1690,7 +1718,7 @@ async def upload_design_image(
         safe_r2_key(thumbnail_key),
         len(contents),
     )
-    return _design_with_file_urls(updated or {**design, "image_r2_key": image_key})
+    return _design_with_file_urls(updated)
 
 
 @router.post("/designs/import/images")

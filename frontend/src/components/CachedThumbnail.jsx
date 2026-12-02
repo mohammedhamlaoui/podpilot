@@ -27,7 +27,9 @@ export default function CachedThumbnail({
   const errorFallbackSrc = [fallbackSrc, src, design?.thumbnail_url, design?.image_url]
     .map((value) => String(value || "").trim())
     .find((value) => value && value !== thumbnailSrc) || "";
-  const r2Key = storageKey || design?.id || thumbnailSrc;
+  const versionedUrl = variant === "preview" ? design?.image_url : design?.thumbnail_url || design?.image_url;
+  const revision = String(versionedUrl || "").match(/[?&]v=([a-f0-9]{16})(?:&|$)/)?.[1];
+  const r2Key = storageKey || revision || design?.id || thumbnailSrc;
   const cacheKey = useMemo(
     () =>
       buildImageCacheKey({
