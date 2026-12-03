@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
+
+export const SeoSnapshotContext = createContext(null);
 
 const BASE_URL = "https://podpilot.space";
 const DEFAULT_IMAGE = `${BASE_URL}/brand/podpilot-og-v2.png`;
@@ -17,6 +19,16 @@ const SITE_NAME = "PodPilot";
  * @param {object}  [options.jsonLd]       - JSON-LD schema object or array to inject
  */
 export function useSeo({ title, description, canonical, ogImage, ogType = "website", noindex = false, jsonLd } = {}) {
+  const capture = useContext(SeoSnapshotContext);
+  capture?.({
+    seoTitle: title && !title.toLowerCase().includes("podpilot") ? `${title} | PodPilot` : title || SITE_NAME,
+    seoDescription: description,
+    canonicalUrl: canonical ? `${BASE_URL}${canonical}` : BASE_URL,
+    ogImage: ogImage || DEFAULT_IMAGE,
+    ogType,
+    noindex,
+    jsonLd: Array.isArray(jsonLd) ? { "@context": "https://schema.org", "@graph": jsonLd } : jsonLd,
+  });
   useEffect(() => {
     const fullTitle = title
       ? title.toLowerCase().includes(SITE_NAME.toLowerCase())

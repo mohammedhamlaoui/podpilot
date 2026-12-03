@@ -41,20 +41,20 @@ const seoAliasHeadings = {
 
 const seoAliasLinks = {
   "/ai-listing-generator": [
-    { label: "Redbubble upload automation", href: "/redbubble-upload-automation" },
-    { label: "TeePublic upload automation", href: "/teepublic-upload-automation" },
+    { label: "Redbubble upload automation", href: "/redbubble-automation-tool" },
+    { label: "TeePublic upload automation", href: "/teepublic-automation-tool" },
     { label: "Pricing", href: "/pricing" },
     { label: "Help Center", href: "/help" },
   ],
   "/redbubble-upload-automation": [
-    { label: "TeePublic upload automation", href: "/teepublic-upload-automation" },
+    { label: "TeePublic upload automation", href: "/teepublic-automation-tool" },
     { label: "AI listing generator", href: "/ai-listing-generator" },
     { label: "Pricing", href: "/pricing" },
     { label: "Help Center", href: "/help" },
     { label: "Blog", href: "/blog" },
   ],
   "/teepublic-upload-automation": [
-    { label: "Redbubble upload automation", href: "/redbubble-upload-automation" },
+    { label: "Redbubble upload automation", href: "/redbubble-automation-tool" },
     { label: "AI listing generator", href: "/ai-listing-generator" },
     { label: "Pricing", href: "/pricing" },
     { label: "Help Center", href: "/help" },
@@ -194,7 +194,10 @@ function BlogIndex({ theme, setTheme }) {
 }
 
 function BlogArticle({ post, theme, setTheme, canonicalPath }) {
-  const canonical = canonicalPath || `/blog/${post.slug}`;
+  // The legacy automation URLs display the same article as their blog URLs.
+  const canonical = post.slug === "ai-listing-generator-for-print-on-demand"
+    ? "/ai-listing-generator"
+    : `/blog/${post.slug}`;
   const canonicalUrl = `https://podpilot.space${canonical}`;
   const aliasMeta = seoAliasMeta[canonicalPath] || {};
   const seoTitle = aliasMeta.title || post.title;

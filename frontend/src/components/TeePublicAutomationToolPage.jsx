@@ -522,9 +522,9 @@ export default function TeePublicAutomationToolPage() {
               <p>
                 Choose PodPilot when you want AI assistance and a browser-based process without a sprawling platform.
                 Its focused scope supports more affordable positioning than broader multi-platform tools. Explore the
-                broader <a href="/teepublic-upload-automation">TeePublic upload automation workflow</a>, or compare
+                broader <a href="/blog/teepublic-upload-automation">TeePublic upload automation workflow</a>, or compare
                 supported approaches before choosing a plan. Sellers working across marketplaces can also review the
-                <a href="/redbubble-upload-automation"> Redbubble upload automation workflow</a>.
+                <a href="/redbubble-automation-tool"> Redbubble upload automation workflow</a>.
               </p>
               <TextLink href="/compare/podpilot-vs-merchghost-vs-merchtitans">
                 Compare PodPilot with MerchGhost and Merch Titans
@@ -547,7 +547,7 @@ export default function TeePublicAutomationToolPage() {
               <span className="rb-tool-section-number">10</span>
               <h2>Frequently Asked Questions</h2>
               <p>Clear answers about TeePublic preparation, bulk workflows, AI, colors, products, and browser uploads.</p>
-              <TextLink href="/help-center">Visit the PodPilot help center</TextLink>
+              <TextLink href="/help">Visit the PodPilot help center</TextLink>
             </div>
             <div className="rb-tool-faq-list">
               {faqItems.map((faq) => (

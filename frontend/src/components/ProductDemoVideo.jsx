@@ -1,23 +1,28 @@
 import { useEffect, useState } from "react";
 
 export default function ProductDemoVideo() {
-  const [shouldAutoplay, setShouldAutoplay] = useState(true);
+  const [shouldAutoplay, setShouldAutoplay] = useState(false);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setShouldAutoplay(!mediaQuery.matches);
-
-    const handleChange = (e) => {
-      setShouldAutoplay(!e.matches);
+    let timer;
+    const handleChange = () => {
+      window.clearTimeout(timer);
+      if (mediaQuery.matches) setShouldAutoplay(false);
+      else if (document.readyState === "complete") {
+        // Let the poster and initial page assets load before requesting video.
+        timer = window.setTimeout(() => setShouldAutoplay(true), 500);
+      }
     };
 
-    if (mediaQuery.addEventListener) {
-      mediaQuery.addEventListener("change", handleChange);
-      return () => mediaQuery.removeEventListener("change", handleChange);
-    } else {
-      mediaQuery.addListener(handleChange);
-      return () => mediaQuery.removeListener(handleChange);
-    }
+    window.addEventListener("load", handleChange);
+    mediaQuery.addEventListener("change", handleChange);
+    handleChange();
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", handleChange);
+      mediaQuery.removeEventListener("change", handleChange);
+    };
   }, []);
 
   return (
@@ -39,17 +44,20 @@ export default function ProductDemoVideo() {
       </div>
       <div className="landing-video-content">
         <video
+          key={shouldAutoplay ? "playing" : "poster"}
           autoPlay={shouldAutoplay}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           poster="/videos/posters/podpilot-hero-demo-poster.jpg"
           aria-label="PodPilot product demo showing Redbubble and TeePublic upload automation"
           className="landing-video-element"
         >
-          <source src="/videos/podpilot-hero-demo.webm" type="video/webm" />
-          <source src="/videos/podpilot-hero-demo.mp4" type="video/mp4" />
+          {shouldAutoplay && <>
+            <source src="/videos/podpilot-hero-demo.webm" type="video/webm" />
+            <source src="/videos/podpilot-hero-demo.mp4" type="video/mp4" />
+          </>}
           Your browser does not support the video tag.
         </video>
       </div>

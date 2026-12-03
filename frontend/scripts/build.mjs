@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { build as viteBuild } from "vite";
@@ -25,14 +25,16 @@ function escapeAttribute(value) {
 }
 
 async function createPrerenderedHtml(routeModule, canonicalPath) {
+  const hydrated = Boolean(routeModule.routeMetadata[canonicalPath]);
   const {
     canonicalUrl,
     schemaGraph,
     seoDescription,
     seoTitle,
-  } = routeModule.routeMetadata[canonicalPath];
+    markup, jsonLd, ogImage, ogType,
+  } = hydrated ? routeModule.routeMetadata[canonicalPath] : routeModule.snapshot(canonicalPath);
 
-  const renderedApp = routeModule.render(canonicalPath);
+  const renderedApp = hydrated ? routeModule.render(canonicalPath) : markup;
   const routeSchema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -43,13 +45,13 @@ async function createPrerenderedHtml(routeModule, canonicalPath) {
         url: "https://podpilot.space/",
         logo: "https://podpilot.space/brand/podpilot-logo-full.png",
       },
-      ...schemaGraph,
+      ...(schemaGraph || []),
     ],
   };
-  const serializedSchema = JSON.stringify(routeSchema).replaceAll("<", "\\u003c");
+  const serializedSchema = JSON.stringify(jsonLd || routeSchema).replaceAll("<", "\\u003c");
 
   let html = await readFile(path.join(distDir, "index.html"), "utf8");
-  html = replaceRequired(html, /<title>[\s\S]*?<\/title>/i, `<title>${seoTitle}</title>`, "page title");
+  html = replaceRequired(html, /<title>[\s\S]*?<\/title>/i, () => `<title>${escapeAttribute(seoTitle)}</title>`, "page title");
   html = replaceRequired(
     html,
     /<meta\b(?=[^>]*\bname=["']description["'])[^>]*>/i,
@@ -94,6 +96,10 @@ async function createPrerenderedHtml(routeModule, canonicalPath) {
   );
 
   html = html.replace(/\s*<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi, "\n");
+  if (ogImage) {
+    html = html.replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*/g, (_, prefix) => prefix + escapeAttribute(ogImage));
+  }
+  if (ogType) html = html.replace(/(<meta property="og:type" content=")[^"]*/, (_, prefix) => prefix + escapeAttribute(ogType));
   html = replaceRequired(
     html,
     /<\/head>/i,
@@ -103,11 +109,12 @@ async function createPrerenderedHtml(routeModule, canonicalPath) {
   html = replaceRequired(
     html,
     /<div\s+id=["']root["'][^>]*><\/div>/i,
-    `<div id="root" class="notranslate" translate="no" data-prerendered-route="${canonicalPath}">${renderedApp}</div>`,
+    () => `<div id="root" class="notranslate" translate="no"${hydrated ? ` data-prerendered-route="${canonicalPath}"` : ""}>${renderedApp}</div>`,
     "React root element",
   );
 
   const routeOutputPath = path.join(distDir, `${canonicalPath.slice(1)}.html`);
+  await mkdir(path.dirname(routeOutputPath), { recursive: true });
   await writeFile(routeOutputPath, html, "utf8");
 }
 
@@ -131,7 +138,10 @@ try {
   });
 
   const routeModule = await import(`${pathToFileURL(ssrBundle).href}?v=${Date.now()}`);
-  for (const canonicalPath of Object.keys(routeModule.routeMetadata)) {
+  const sitemap = await readFile(path.join(distDir, "sitemap.xml"), "utf8");
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/podpilot\.space(\/[^<]*)<\/loc>/g)]
+    .map((match) => match[1]).filter((route) => route !== "/" && route !== "/cookie-policy");
+  for (const canonicalPath of new Set([...paths, "/redbubble-upload-automation", "/teepublic-upload-automation", "/blog/ai-listing-generator-for-print-on-demand"])) {
     await createPrerenderedHtml(routeModule, canonicalPath);
     console.log(`Prerendered ${canonicalPath}`);
   }

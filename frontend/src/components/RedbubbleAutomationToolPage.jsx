@@ -385,7 +385,7 @@ export default function RedbubbleAutomationToolPage() {
                 attention. The browser model keeps the workflow understandable, but it does not remove seller
                 responsibility. Users should review marketplace rules and use automation responsibly.
               </p>
-              <TextLink href="/redbubble-upload-automation">See the broader Redbubble upload automation workflow</TextLink>
+              <TextLink href="/blog/redbubble-upload-automation">See the broader Redbubble upload automation workflow</TextLink>
             </div>
           </div>
         </section>
@@ -447,7 +447,7 @@ export default function RedbubbleAutomationToolPage() {
               <p>
                 Choose PodPilot when you need a focused Redbubble automation tool. For a wider look at the feature
                 process, visit the Redbubble workflow page. If you sell on two marketplaces, review the dedicated
-                <a href="/teepublic-upload-automation"> TeePublic automation</a> page as well.
+                <a href="/teepublic-automation-tool"> TeePublic automation</a> page as well.
               </p>
               <TextLink href="/compare/podpilot-vs-merchghost-vs-merchtitans">
                 Compare PodPilot with MerchGhost and Merch Titans
@@ -459,7 +459,7 @@ export default function RedbubbleAutomationToolPage() {
               <span><Check /> AI listing preparation</span>
               <span><Check /> Review before upload</span>
               <span><Check /> Queue and browser extension</span>
-              <a href="/pricing">View plans and trial details <ArrowRight size={15} /></a>
+              <a href="/pricing">View subscription plans <ArrowRight size={15} /></a>
             </aside>
           </div>
         </section>
@@ -470,7 +470,7 @@ export default function RedbubbleAutomationToolPage() {
               <span className="rb-tool-section-number">09</span>
               <h2>Frequently Asked Questions</h2>
               <p>Clear answers about preparation, AI, browser uploads, and marketplace independence.</p>
-              <TextLink href="/help-center">Visit the PodPilot help center</TextLink>
+              <TextLink href="/help">Visit the PodPilot help center</TextLink>
             </div>
             <div className="rb-tool-faq-list">
               {faqItems.map((faq, index) => (

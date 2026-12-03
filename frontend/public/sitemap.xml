@@ -26,22 +26,10 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://podpilot.space/redbubble-upload-automation</loc>
-    <lastmod>2026-07-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
-  </url>
-  <url>
     <loc>https://podpilot.space/redbubble-automation-tool</loc>
     <lastmod>2026-07-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://podpilot.space/teepublic-upload-automation</loc>
-    <lastmod>2026-07-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
   </url>
   <url>
     <loc>https://podpilot.space/teepublic-automation-tool</loc>
@@ -162,12 +150,6 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://podpilot.space/blog/ai-listing-generator-for-print-on-demand</loc>
-    <lastmod>2026-07-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
     <loc>https://podpilot.space/blog/trademark-checker-for-print-on-demand</loc>
     <lastmod>2026-07-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -185,4 +167,5 @@
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url><loc>https://podpilot.space/cookie-policy</loc></url>
 </urlset>
