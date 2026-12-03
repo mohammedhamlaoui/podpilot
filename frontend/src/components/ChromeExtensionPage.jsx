@@ -22,7 +22,7 @@ export const schemaGraph = [
     "@id": canonicalUrl + "#extension",
     name: "PodPilot - Redbubble & TeePublic Uploader",
     applicationCategory: "BrowserApplication",
-    browserRequirements: "Google Chrome",
+    softwareRequirements: "Google Chrome",
     url: canonicalUrl,
     publisher: { "@id": "https://podpilot.space/#organization" },
   },
