@@ -231,13 +231,15 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
     if (skippedCount > 0) {
       if (acceptedFiles.length === 0) {
         setError("Unsupported file type. Please upload PNG or JPEG designs only.");
-        setImageFiles([]);
+
         return;
       } else {
         setError(`${skippedCount} file${skippedCount === 1 ? ' was' : 's were'} skipped because only PNG and JPEG designs are supported.`);
       }
     }
-    setImageFiles(acceptedFiles);
+    if (acceptedFiles.length > 0) {
+      setImageFiles((current) => [...current, ...acceptedFiles]);
+    }
   };
 
   const excelDropzone = useDropzone({
