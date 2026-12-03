@@ -279,6 +279,7 @@ export default function DesignManager({
   const [isCreateUploading, setIsCreateUploading] = useState(false);
   const [isSavingCreated, setIsSavingCreated] = useState(false);
   const [saveProgress, setSaveProgress] = useState(null);
+  const stopCreateRef = useRef(false);
   const [openActionId, setOpenActionId] = useState(null);
   const [openCreateMenu, setOpenCreateMenu] = useState(null);
   const [copiedStickerConfig, setCopiedStickerConfig] = useState(null);
@@ -864,59 +865,14 @@ export default function DesignManager({
     setSaveProgress(null);
     console.log("[PodPilot] creating designs (Save All)", { count: createImageIds.length, marketplace: "teepublic" });
 
+    stopCreateRef.current = false;
+    const created = [];
+    const savedImageIds = new Set();
+    const totalToCreate = createImageIds.length;
     try {
-      // 1. Collect raw File/image info that needs uploading to R2.
-      const filesToUpload = [];
-      for (const imageId of createImageIds) {
-        const image = getCreateImageById(imageId);
-        const replacement = createImageReplacements[imageId];
-        const isCleared = clearedCreateImageIds.has(imageId);
-        const activeFile = replacement ? replacement.file : (isCleared ? null : image?.file);
-
-        if (activeFile) {
-          filesToUpload.push({
-            id: imageId,
-            name: activeFile.name,
-            file: activeFile
-          });
-        }
-      }
-
-      const totalBytes = filesToUpload.reduce((acc, f) => acc + f.file.size, 0);
-
-      // 2. Upload images to R2 in one batch (only now, not on drop).
-      let savedFiles = [];
-      if (filesToUpload.length > 0) {
-        setSaveProgress({
-          percent: 0,
-          loadedBytes: 0,
-          totalBytes,
-          currentFileName: filesToUpload.length === 1 ? filesToUpload[0].name : "Uploading batch...",
-          status: "Uploading"
-        });
-        const uploadResp = await uploadStandaloneImages(
-          filesToUpload.map((img) => img.file),
-          "teepublic",
-          (progressEvent) => {
-            const percent = totalBytes > 0 ? Math.min(Math.round((progressEvent.loaded / totalBytes) * 70), 70) : 0;
-            setSaveProgress({
-              percent,
-              loadedBytes: progressEvent.loaded,
-              totalBytes,
-              currentFileName: filesToUpload.length === 1 ? filesToUpload[0].name : "Uploading batch...",
-              status: "Uploading"
-            });
-          }
-        );
-        savedFiles = Array.isArray(uploadResp?.files) ? uploadResp.files : [];
-        setSaveProgress(current => current ? { ...current, percent: 70, status: "Processing" } : null);
-      }
-
-      // 3. Create design rows in backend.
-      const created = [];
-      const totalToCreate = createImageIds.length;
       let createdDone = 0;
       for (const imageId of createImageIds) {
+        if (stopCreateRef.current) break;
         const image = getCreateImageById(imageId);
         if (!image) continue;
         const draft = createDrafts[imageId] || makeCreateDraft(image);
@@ -931,11 +887,20 @@ export default function DesignManager({
         const description = (draft.description || "").trim();
         const safeTags = tags;
 
-        // Find the R2 key from the upload response.
-        const saved =
-          savedFiles.find((s) => s.original_name === filename) ||
-          savedFiles.find((s) => s.filename === filename) ||
-          {};
+        setSaveProgress(current => ({
+          stopping: current?.stopping,
+          current: createdDone + 1,
+          total: totalToCreate,
+          percent: Math.round(createdDone / totalToCreate * 100),
+          currentFileName: filename,
+          status: activeFile ? "Uploading image" : "Saving design",
+        }));
+        let saved = {};
+        if (activeFile) {
+          const response = await uploadStandaloneImages([activeFile], "teepublic");
+          saved = response?.files?.[0] || {};
+          if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
+        }
 
         // Normalize Colors and Products tabs into the same canonical-key
         // shape the editor and extension expect, so the new design opens
@@ -967,26 +932,31 @@ export default function DesignManager({
           product_settings: productSettings,
         });
         created.push(row);
+        savedImageIds.add(imageId);
         createdDone++;
-        const createPercent = totalToCreate > 0 ? (createdDone / totalToCreate) : 0;
-        const currentPercent = 70 + Math.round(createPercent * 20); // 70% to 90%
-        setSaveProgress(current => current ? {
-          ...current,
-          percent: currentPercent,
-          currentFileName: filename,
-          status: "Processing"
-        } : null);
       }
-      setSaveProgress(current => current ? { ...current, percent: 95, status: "Processing" } : null);
-      console.log("[PodPilot] create designs response", { count: created.length });
+      if (stopCreateRef.current && created.length === 0) {
+        setCreateError("Upload stopped. No designs were saved.");
+        return;
+      }
+
       const createdIds = new Set(created.map((design) => design.id).filter(Boolean));
       onDesignsChange((current) => [...created, ...current.filter((design) => !createdIds.has(design.id))]);
       setSessionImages([]);
       await refreshAfterMutation();
-      cancelEdit(true); // silent=true: skip leave-warning, this is a successful save
+      cancelEdit(true);
+      if (stopCreateRef.current) {
+        setFilterNotice(`Upload stopped. ${created.length} / ${totalToCreate} designs saved.`);
+      }
       setSaveProgress(current => current ? { ...current, percent: 100, status: "Completed" } : null);
-      if (created.length > 0 || filesToUpload.length > 0) onImagesUploaded?.();
+      if (created.length > 0) onImagesUploaded?.();
     } catch (saveError) {
+      if (created.length) {
+        const ids = new Set(created.map((design) => design.id));
+        onDesignsChange((current) => [...created, ...current.filter((design) => !ids.has(design.id))]);
+        setCreateImageIds((current) => current.filter((id) => !savedImageIds.has(id)));
+        onImagesUploaded?.();
+      }
       logFailingRequest(saveError);
       console.error("[PodPilot] create designs error", saveError);
       const detail = saveError.response?.data?.detail;
@@ -2188,6 +2158,10 @@ export default function DesignManager({
         )}
         <SavingOverlay
           show={isSavingCreated}
+          onCancel={() => {
+            stopCreateRef.current = true;
+            setSaveProgress((current) => ({ ...current, stopping: true }));
+          }}
           message={`Saving ${selectedCreateImages.length || createImageIds.length} TeePublic design${(selectedCreateImages.length || createImageIds.length) === 1 ? "" : "s"}...`}
           subtext="Uploading image files and creating your TeePublic design records. Please keep this page open."
           progress={saveProgress}
@@ -2542,6 +2516,10 @@ export default function DesignManager({
       )}
       <SavingOverlay
         show={isSavingCreated}
+          onCancel={() => {
+            stopCreateRef.current = true;
+            setSaveProgress((current) => ({ ...current, stopping: true }));
+          }}
         message={`Saving ${selectedCreateImages.length || createImageIds.length} TeePublic design${(selectedCreateImages.length || createImageIds.length) === 1 ? "" : "s"}...`}
         subtext="Uploading image files and creating your TeePublic design records. Please keep this page open."
         progress={saveProgress}

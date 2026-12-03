@@ -169,6 +169,7 @@ export function SavingOverlay({
   message = "Saving designs...",
   subtext = "Please keep this page open while we prepare and upload your listings.",
   show = false,
+  onCancel,
   progress = null // { percent, loadedBytes, totalBytes, currentFileName, status }
 }) {
   if (!show) return null;
@@ -179,6 +180,9 @@ export function SavingOverlay({
   const totalBytes = progress?.totalBytes || 0;
   const currentFileName = progress?.currentFileName || "";
 
+  const hasDesignCount = progress?.total > 0;
+  const stopping = Boolean(progress?.stopping);
+
   function formatBytes(bytes) {
     if (!bytes || bytes <= 0) return "0.00 MB";
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -188,17 +192,32 @@ export function SavingOverlay({
     <div className="pp-loading-card-overlay" role="status" aria-live="assertive">
       <div className="pp-loading-card">
         <div className="pp-loading-card-spinner" />
-        <h3 className="pp-loading-card-title">{message}</h3>
+        <h3 className="pp-loading-card-title">
+          {stopping ? "Stopping uploads…" : hasDesignCount ? "Uploading designs" : message}
+        </h3>
+        {hasDesignCount && (
+          <>
+            <p className="pp-loading-card-subtitle">{progress.current} / {progress.total} designs</p>
+            <div className="pp-progress-track" aria-hidden="true">
+              <div className="pp-progress-fill" style={{ width: `${percent}%` }} />
+            </div>
+          </>
+        )}
         {progress && currentFileName && (
           <p className="pp-loading-card-title" style={{ fontSize: "14px", fontWeight: "600", marginTop: "-6px" }}>
-            File: {currentFileName} ({percent}%)
+            {hasDesignCount ? currentFileName : `File: ${currentFileName} (${percent}%)`}
           </p>
         )}
-        <p className="pp-loading-card-subtitle">{subtext}</p>
+        <p className="pp-loading-card-subtitle">{stopping ? "Finishing the current design. Saved designs will stay in your library." : subtext}</p>
         {progress && totalBytes > 0 && (
           <p className="pp-loading-card-subtitle" style={{ fontSize: "11px", marginTop: "-10px" }}>
             {formatBytes(loadedBytes)} / {formatBytes(totalBytes)} {status ? `| ${status}` : ""}
           </p>
+        )}
+        {onCancel && (
+          <button type="button" className="pp-loading-card-btn secondary" onClick={onCancel} disabled={stopping}>
+            Cancel upload
+          </button>
         )}
       </div>
     </div>,

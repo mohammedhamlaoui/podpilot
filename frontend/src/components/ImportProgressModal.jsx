@@ -1,3 +1,4 @@
+import { SavingOverlay } from "./LoadingComponents";
 import { createPortal } from "react-dom";
 
 export default function ImportProgressModal({ progress, onClose, onCancel }) {
@@ -5,46 +6,29 @@ export default function ImportProgressModal({ progress, onClose, onCancel }) {
 
   const hasFailures = Array.isArray(progress.failures) && progress.failures.length > 0;
 
-  let current = 0;
-  let total = 0;
-
-  if (progress.step === "uploading" || progress.step === "preparing") {
-    total = progress.uploadTotal || 0;
-    current = total > 0 ? Math.min((progress.uploadDone || 0) + 1, total) : 0;
-  } else if (progress.step === "creating" || progress.step === "finalizing") {
-    total = progress.createTotal || 0;
-    current = total > 0 ? Math.min((progress.createDone || 0) + 1, total) : 0;
+  if (!progress.done) {
+    const total = progress.createTotal || 0;
+    const completed = progress.createDone || 0;
+    return (
+      <SavingOverlay
+        show
+        onCancel={progress.step === "finalizing" ? undefined : onCancel}
+        progress={{
+          current: Math.min(completed + 1, total),
+          total,
+          percent: total ? Math.round(completed / total * 100) : 0,
+          stopping: progress.stopping,
+        }}
+      />
+    );
   }
-
-  const showProgressText = current > 0 && total > 0;
 
   return createPortal(
     <div className="pp-loading-card-overlay">
       <div className="pp-loading-card" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
-        {!progress.done ? (
-          <>
-            <div className="pp-loading-card-spinner" />
-            <h3 className="pp-loading-card-title">
-              {showProgressText
-                ? `Importing design ${current} of ${total}`
-                : "Importing designs..."}
-            </h3>
-            <p className="pp-loading-card-subtitle">
-              Please wait while PodPilot prepares your designs.
-            </p>
-            {onCancel && (
-              <button
-                type="button"
-                className="pp-loading-card-btn secondary"
-                onClick={onCancel}
-              >
-                Cancel
-              </button>
-            )}
-          </>
-        ) : (
-          <>
-            <h3 className="pp-loading-card-title">Import Completed</h3>
+        <h3 className="pp-loading-card-title">
+          {progress.stopped ? "Upload stopped" : progress.status === "Failed" ? "Import failed" : "Import completed"}
+        </h3>
             <p className="pp-loading-card-subtitle">
               {progress.message || "Bulk import has finished."}
             </p>
@@ -70,8 +54,6 @@ export default function ImportProgressModal({ progress, onClose, onCancel }) {
             >
               Close
             </button>
-          </>
-        )}
       </div>
     </div>,
     document.body

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useDropzone } from "react-dropzone";
 import * as XLSX from "xlsx";
-import { createDesign, getUploadTimeoutMs, uploadStandaloneImages } from "../api/client";
+import { createDesign, uploadStandaloneImages } from "../api/client";
+import { getErrorMessage, withTimeout } from "../utils/importWorkflow";
 import Icon from "./Icon";
 import { LoadingButton } from "./LoadingComponents";
 import ImportProgressModal from "./ImportProgressModal";
 import { createImagePreviewDataUrl } from "../utils/imagePreview";
-import { IMPORT_CONCURRENCY, createImportProgress, getErrorMessage, runLimitedConcurrency, withTimeout } from "../utils/importWorkflow";
 import { PREMIUM_LOCK_MESSAGE } from "../lib/subscriptionAccess";
 
 const REQUIRED_COLUMNS = [
@@ -314,78 +314,23 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
       ? rowsToCreate.map((design) => ({ design, file: findImageForDesign(design, imageFiles) })).filter((entry) => entry.file)
       : rowsToCreate; // For path 2, rowsToCreate is already matchedFiles list which has { file, meta }
 
-    const totalBytes = uploadEntries.reduce((acc, entry) => acc + (entry.file?.size || 0), 0);
-    const uploadedBytesMap = {};
-
-    function updateOverallUploadProgress(fileName, loaded) {
-      uploadedBytesMap[fileName] = loaded;
-      const totalLoaded = Object.values(uploadedBytesMap).reduce((sum, val) => sum + val, 0);
-      const uploadPercent = totalBytes > 0 ? (totalLoaded / totalBytes) : 0;
-      const currentPercent = Math.min(Math.round(uploadPercent * 70), 70);
-
-      setImportProgress((current) => {
-        if (!current) return current;
-        return {
-          ...current,
-          loadedBytes: totalLoaded,
-          totalBytes,
-          currentFileName: fileName,
-          percent: currentPercent,
-          message: `Uploading: ${fileName}`,
-        };
-      });
-    }
-
-    async function uploadMatchedEntries(entries) {
-      const savedByFile = new Map();
-      if (entries.length === 0) return savedByFile;
-
-      setImportProgress((current) => ({
-        ...current,
-        step: "uploading",
-        message: `Uploading images 0/${entries.length}`,
-        uploadDone: 0,
-        uploadTotal: entries.length,
-        loadedBytes: 0,
-        totalBytes,
-        percent: 0,
-        status: "Uploading",
-      }));
-
-      await runLimitedConcurrency(entries, IMPORT_CONCURRENCY, async (entry) => {
-        if (stopImportRef.current) return;
-        try {
-          const uploadResp = await withTimeout(
-            uploadStandaloneImages([entry.file], "teepublic", (progressEvent) => {
-              updateOverallUploadProgress(entry.file.name, progressEvent.loaded);
-            }),
-            getUploadTimeoutMs(entry.file),
-            `${entry.file.name} upload timed out.`
-          );
-          updateOverallUploadProgress(entry.file.name, entry.file.size);
-          const saved = findSavedFile(entry.file, Array.isArray(uploadResp?.files) ? uploadResp.files : []);
-          if (!saved.image_r2_key) throw new Error("Image upload did not return an R2 key.");
-          savedByFile.set(entry.file.name, saved);
-        } catch (uploadError) {
-          pushFailure(entry.file.name, getErrorMessage(uploadError, "Image upload failed."));
-        } finally {
-          setImportProgress((current) => {
-            const done = Math.min((current?.uploadDone || 0) + 1, entries.length);
-            return current ? {
-              ...current,
-              uploadDone: done,
-              message: `Uploading images ${done}/${entries.length}`,
-            } : current;
-          });
-        }
-      });
-
-      return savedByFile;
+    async function uploadImportImage(file, savedByFile) {
+      if (savedByFile.has(file)) return savedByFile.get(file);
+      try {
+        const response = await uploadStandaloneImages([file], "teepublic");
+        const saved = findSavedFile(file, response?.files || []);
+        if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
+        savedByFile.set(file, saved);
+        return saved;
+      } catch (error) {
+        pushFailure(file.name, getErrorMessage(error, "Image upload failed."));
+        return null;
+      }
     }
 
     async function buildUploadedImages(entries, savedByFile) {
       return Promise.all(entries.map(async ({ file }) => {
-        const saved = savedByFile.get(file.name) || {};
+        const saved = savedByFile.get(file) || {};
         const previewDataUrl = await createImagePreviewDataUrl(file);
         return {
           id: `${file.name}-${file.lastModified}-${file.size}`,
@@ -435,14 +380,7 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
       });
 
       try {
-        const savedByFile = await uploadMatchedEntries(uploadEntries);
-        if (stopImportRef.current) {
-          const uploadedImages = await buildUploadedImages(uploadEntries, savedByFile);
-          const result = { count: created.length, marketplace: "teepublic", designs: created };
-          onImportComplete(created, uploadedImages, result, { files: Array.from(savedByFile.values()) });
-          setIsImporting(false);
-          return;
-        }
+        const savedByFile = new Map();
         const created = [];
 
         setImportProgress((current) => ({
@@ -460,23 +398,9 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
             break;
           }
           const file = findImageForDesign(design, imageFiles);
-          const saved = file ? savedByFile.get(file.name) : null;
-          if (file && !saved?.image_r2_key) {
-            setImportProgress((current) => {
-              const done = Math.min((current?.createDone || 0) + 1, rowsToCreate.length);
-              const createPercent = rowsToCreate.length > 0 ? (done / rowsToCreate.length) : 0;
-              const currentPercent = 70 + Math.round(createPercent * 20);
-              return current ? { 
-                ...current, 
-                createDone: done, 
-                percent: currentPercent,
-                message: `Creating designs ${done}/${rowsToCreate.length}` 
-              } : current;
-            });
-            continue;
-          }
-
           try {
+            const saved = file ? await uploadImportImage(file, savedByFile) : null;
+            if (file && !saved?.image_r2_key) continue;
             const row = await withTimeout(createDesign({
               filename: design.filename,
               marketplace: "teepublic",
@@ -491,28 +415,11 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
           } catch (createError) {
             pushFailure(design.filename || "Excel row", getErrorMessage(createError, "Could not create design."));
           } finally {
-            setImportProgress((current) => {
-              const done = Math.min((current?.createDone || 0) + 1, rowsToCreate.length);
-              const createPercent = rowsToCreate.length > 0 ? (done / rowsToCreate.length) : 0;
-              const currentPercent = 70 + Math.round(createPercent * 20);
-              return current ? {
-                ...current,
-                createDone: done,
-                createdCount: created.length,
-                percent: currentPercent,
-                message: `Creating designs ${done}/${rowsToCreate.length}`,
-              } : current;
-            });
+            setImportProgress((current) => ({ ...current, createDone: current.createDone + 1 }));
           }
         }
 
-        if (stopImportRef.current) {
-          const uploadedImages = await buildUploadedImages(uploadEntries, savedByFile);
-          const result = { count: created.length, marketplace: "teepublic", designs: created };
-          onImportComplete(created, uploadedImages, result, { files: Array.from(savedByFile.values()) });
-          setIsImporting(false);
-          return;
-        }
+
 
         setImportProgress((current) => ({ 
           ...current, 
@@ -521,19 +428,21 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
           percent: 95,
           status: "Processing"
         }));
-        const uploadedImages = await buildUploadedImages(uploadEntries, savedByFile);
+        const uploadedImages = await buildUploadedImages(uploadEntries.filter(({ file }) => savedByFile.has(file)), savedByFile);
         const result = { count: created.length, marketplace: "teepublic", designs: created };
         setSuccess(`${created.length} design${created.length === 1 ? "" : "s"} imported${importFailures.length ? " with some skipped files." : " successfully."}`);
         setImportProgress((current) => ({
           ...current,
           step: "done",
-          message: `${created.length} design${created.length === 1 ? "" : "s"} imported.`,
+          message: `${created.length} / ${current.createTotal} designs saved.`,
+          stopped: stopImportRef.current,
+          savedDesigns: created,
           createdCount: created.length,
           done: true,
           percent: 100,
           status: "Completed"
         }));
-        onImportComplete(created, uploadedImages, result, { files: Array.from(savedByFile.values()) });
+        if (!stopImportRef.current) onImportComplete(created, uploadedImages, result, { files: Array.from(savedByFile.values()) });
       } catch (importError) {
         setError(getErrorMessage(importError, "Import failed."));
         setImportProgress((current) => current ? {
@@ -594,13 +503,7 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
 
       try {
         const uploadEntriesForPath2 = matchedFiles.map(({ file, meta }) => ({ file, meta }));
-        const savedByFile = await uploadMatchedEntries(uploadEntriesForPath2);
-        if (stopImportRef.current) {
-          const uploadedImages = await buildUploadedImages(uploadEntriesForPath2, savedByFile);
-          onImportComplete(created, uploadedImages, null, { files: Array.from(savedByFile.values()) });
-          setIsImporting(false);
-          return;
-        }
+        const savedByFile = new Map();
 
         const created = [];
         setImportProgress((current) => ({
@@ -617,26 +520,13 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
           if (stopImportRef.current) {
             break;
           }
-          const saved = savedByFile.get(file.name) || {};
-          if (!saved.image_r2_key) {
-            setImportProgress((current) => {
-              const done = Math.min((current?.createDone || 0) + 1, matchedFiles.length);
-              const createPercent = matchedFiles.length > 0 ? (done / matchedFiles.length) : 0;
-              const currentPercent = 70 + Math.round(createPercent * 20);
-              return current ? { 
-                ...current, 
-                createDone: done, 
-                percent: currentPercent,
-                message: `Creating designs ${done}/${matchedFiles.length}` 
-              } : current;
-            });
-            continue;
-          }
           const supportingTags =
             typeof meta.supporting_tags === "string"
               ? meta.supporting_tags
               : (meta.supporting_tags || []).join(", ");
           try {
+            const saved = await uploadImportImage(file, savedByFile);
+            if (file && !saved?.image_r2_key) continue;
             const row = await withTimeout(createDesign({
               filename: file.name,
               marketplace: "teepublic",
@@ -653,27 +543,11 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
           } catch (createError) {
             pushFailure(file.name, getErrorMessage(createError, "Could not create design."));
           } finally {
-            setImportProgress((current) => {
-              const done = Math.min((current?.createDone || 0) + 1, matchedFiles.length);
-              const createPercent = matchedFiles.length > 0 ? (done / matchedFiles.length) : 0;
-              const currentPercent = 70 + Math.round(createPercent * 20);
-              return current ? {
-                ...current,
-                createDone: done,
-                createdCount: created.length,
-                percent: currentPercent,
-                message: `Creating designs ${done}/${matchedFiles.length}`,
-              } : current;
-            });
+            setImportProgress((current) => ({ ...current, createDone: current.createDone + 1 }));
           }
         }
 
-        if (stopImportRef.current) {
-          const uploadedImages = await buildUploadedImages(uploadEntriesForPath2, savedByFile);
-          onImportComplete(created, uploadedImages, null, { files: Array.from(savedByFile.values()) });
-          setIsImporting(false);
-          return;
-        }
+
 
         setImportProgress((current) => ({ 
           ...current, 
@@ -682,7 +556,7 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
           percent: 95,
           status: "Processing"
         }));
-        const uploadedImages = await buildUploadedImages(uploadEntriesForPath2, savedByFile);
+        const uploadedImages = await buildUploadedImages(uploadEntriesForPath2.filter(({ file }) => savedByFile.has(file)), savedByFile);
 
         const messageParts = [`${created.length} design${created.length === 1 ? "" : "s"} imported using existing metadata.`];
         if (unmatched.length > 0) {
@@ -693,13 +567,15 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
         setImportProgress((current) => ({
           ...current,
           step: "done",
-          message: `${created.length} design${created.length === 1 ? "" : "s"} imported.`,
+          message: `${created.length} / ${current.createTotal} designs saved.`,
+          stopped: stopImportRef.current,
+          savedDesigns: created,
           createdCount: created.length,
           done: true,
           percent: 100,
           status: "Completed"
         }));
-        onImportComplete(created, uploadedImages, null, { files: Array.from(savedByFile.values()) });
+        if (!stopImportRef.current) onImportComplete(created, uploadedImages, null, { files: Array.from(savedByFile.values()) });
       } catch (importError) {
         setError(getErrorMessage(importError, "Import failed."));
         setImportProgress((current) => current ? {
@@ -1007,20 +883,13 @@ export default function TeePublicImport({ onImportComplete, onBackToDesigns, exi
       )}
       <ImportProgressModal
         progress={importProgress}
-        onClose={() => setImportProgress(null)}
+        onClose={() => {
+          setImportProgress(null);
+          if (importProgress?.stopped) onImportComplete(importProgress.savedDesigns);
+        }}
         onCancel={() => {
           stopImportRef.current = true;
-          setImportProgress((current) => {
-            if (!current) return current;
-            return {
-              ...current,
-              step: "done",
-              message: `Import stopped by user. ${current.createdCount || 0} designs imported.`,
-              done: true,
-              percent: 100,
-              status: "Failed"
-            };
-          });
+          setImportProgress((current) => ({ ...current, stopping: true }));
         }}
       />
     </section>
