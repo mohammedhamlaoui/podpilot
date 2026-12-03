@@ -432,35 +432,28 @@ function mergeDesignCollections(currentDesigns = [], incomingDesigns = [], marke
 
 function SubscriptionHydrationScreen({ error, onRetry, isRetrying }) {
   return (
-    <div className="pp-page-loader pp-subscription-loader" role="status" aria-live="polite">
-      <div className="pp-subscription-loader-mark" aria-hidden="true">
-        <span className="pp-subscription-loader-ring" />
-        <span className="pp-subscription-loader-orbit" />
-        <img src="/brand/podpilot-logo.svg" alt="" className="pp-loading-logo" />
-      </div>
-      {error ? (
-        <>
-          <strong>Could not verify your subscription.</strong>
-          <span>{error}</span>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={onRetry}
-            disabled={isRetrying}
-            aria-busy={isRetrying || undefined}
-          >
-            {isRetrying ? "Checking..." : "Retry"}
+    <main className="pp-workspace-loader">
+      <div className="pp-workspace-loader-card">
+        <header className="pp-workspace-loader-header">
+          <img src="/brand/podpilot-logo.svg" alt="" width="36" height="36" />
+          <span>PodPilot</span>
+        </header>
+        <div className="pp-workspace-loader-copy" role="status">
+          <h1>{error ? "Workspace access unavailable" : "Opening your workspace"}</h1>
+          <p>{error || "We're confirming your account access."}</p>
+        </div>
+        {error ? (
+          <button type="button" className="primary-button" onClick={onRetry} disabled={isRetrying}>
+            {isRetrying ? "Checking..." : "Try again"}
           </button>
-        </>
-      ) : (
-        <>
-          <strong>Checking your subscription<span className="pp-loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></strong>
-          <div className="pp-subscription-loader-progress" aria-hidden="true">
-            <span />
+        ) : (
+          <div className="pp-workspace-loader-preview" aria-hidden="true">
+            <div className="pp-workspace-loader-sidebar"><span /><span /><span /></div>
+            <div className="pp-workspace-loader-content"><span /><span /><span /></div>
           </div>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </main>
   );
 }
 
