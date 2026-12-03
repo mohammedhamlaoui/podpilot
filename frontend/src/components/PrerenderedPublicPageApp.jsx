@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { AuthProvider } from "../auth/AuthContext";
 import AffiliateReferralTracker from "./AffiliateReferralTracker";
 import AffiliateProgramPage from "./AffiliateProgramPage";
+import ChromeExtensionPage, { canonicalPath as extensionPath } from "./ChromeExtensionPage";
 import AppErrorBoundary from "./AppErrorBoundary";
 import RedbubbleAutomationToolPage from "./RedbubbleAutomationToolPage";
 import TeePublicAutomationToolPage from "./TeePublicAutomationToolPage";
 import WhatsAppFloatingButton from "./WhatsAppFloatingButton";
 
 const publicPages = {
+  [extensionPath]: ChromeExtensionPage,
   "/affiliate-program": AffiliateProgramPage,
   "/redbubble-automation-tool": RedbubbleAutomationToolPage,
   "/teepublic-automation-tool": TeePublicAutomationToolPage,

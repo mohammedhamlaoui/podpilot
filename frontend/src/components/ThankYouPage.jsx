@@ -105,13 +105,13 @@ export default function ThankYouPage() {
                   <ArrowRight size={16} />
                 </a>
                 <a 
-                  href="https://chromewebstore.google.com/detail/aloidebamibhnggbnlhoemnokkllkgdn?utm_source=item-share-cb"
+                  href="/chrome-extension"
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="thank-you-action-link thank-you-download-link"
                 >
                   <Download size={16} />
-                  <span>Download Extension Again</span>
+                  <span>Chrome Extension Availability</span>
                   <ExternalLink size={14} style={{ marginLeft: "auto", opacity: 0.6 }} />
                 </a>
               </div>

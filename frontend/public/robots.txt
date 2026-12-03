@@ -7,6 +7,7 @@ Allow: /
 # Public marketing and SEO pages
 Allow: /pricing
 Allow: /ai-listing-generator
+Allow: /chrome-extension
 Allow: /redbubble-automation-tool
 Allow: /teepublic-automation-tool
 Allow: /redbubble-upload-automation

@@ -13,19 +13,11 @@ const faqItems = [
   {
     id: "install-extension",
     question: "How do I install and use the Browser Extension?",
-    answer: "You can get it directly from the Chrome Web Store. Once installed, pin the extension to your browser toolbar, open the dashboard, and log in with your secure PodPilot credentials.",
+    answer: "Check the PodPilot Chrome extension page for availability. Once the store listing is available, choose Add to Chrome, pin the extension, and sign in to PodPilot.",
     answerElement: (
       <>
-        You can get it directly from the Chrome Web Store at{" "}
-        <a 
-          href="https://chromewebstore.google.com/detail/aloidebamibhnggbnlhoemnokkllkgdn?utm_source=item-share-cb"
-          target="_blank" 
-          rel="noopener noreferrer"
-          style={{ color: "#7C3AED", textDecoration: "underline", fontWeight: 500 }}
-        >
-          this link
-        </a>
-        . Once installed, pin the extension to your browser toolbar, open the dashboard, and log in with your secure PodPilot credentials.
+        Check the <a href="/chrome-extension">PodPilot Chrome extension page</a> for availability.
+        Once the store listing is available, choose Add to Chrome, pin the extension, and sign in to PodPilot.
       </>
     )
   },

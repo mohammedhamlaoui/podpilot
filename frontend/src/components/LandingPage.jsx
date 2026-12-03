@@ -400,7 +400,7 @@ export default function LandingPage({ theme, setTheme }) {
             </p>
             <div className="landing-hero-actions">
               <LandingButton href="/pricing" giftIcon>Get Started Now</LandingButton>
-              <LandingButton href="https://chromewebstore.google.com/detail/aloidebamibhnggbnlhoemnokkllkgdn?utm_source=item-share-cb" variant="secondary" extensionIcon>Download Extension</LandingButton>
+              <LandingButton href="/chrome-extension" variant="secondary" extensionIcon>Chrome Extension</LandingButton>
             </div>
             <small>One workspace for your designs, listings, and upload queues.</small>
           </div>
@@ -487,7 +487,7 @@ export default function LandingPage({ theme, setTheme }) {
           <h2>Ready to bulk upload POD designs with less copy-paste?</h2>
           <div className="landing-hero-actions">
             <LandingButton href="/pricing" giftIcon>Get Started Now</LandingButton>
-            <LandingButton href="https://chromewebstore.google.com/detail/aloidebamibhnggbnlhoemnokkllkgdn?utm_source=item-share-cb" variant="secondary" extensionIcon>Download Extension</LandingButton>
+            <LandingButton href="/chrome-extension" variant="secondary" extensionIcon>Chrome Extension</LandingButton>
           </div>
         </div>
       </section>

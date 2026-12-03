@@ -35,7 +35,15 @@ import {
   seoTitle as teePublicSeoTitle,
 } from "./components/TeePublicAutomationToolPage";
 
+import { canonicalPath as extensionPath, canonicalUrl as extensionUrl, schemaGraph as extensionSchema, seoDescription as extensionDescription, seoTitle as extensionTitle } from "./components/ChromeExtensionPage";
+
 export const routeMetadata = {
+  [extensionPath]: {
+    canonicalUrl: extensionUrl,
+    schemaGraph: extensionSchema,
+    seoDescription: extensionDescription,
+    seoTitle: extensionTitle,
+  },
   [redbubbleCanonicalPath]: {
     canonicalPath: redbubbleCanonicalPath,
     canonicalUrl: redbubbleCanonicalUrl,

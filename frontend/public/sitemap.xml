@@ -168,4 +168,7 @@
     <priority>0.85</priority>
   </url>
   <url><loc>https://podpilot.space/cookie-policy</loc></url>
+  <url>
+    <loc>https://podpilot.space/chrome-extension</loc>
+  </url>
 </urlset>

@@ -29,6 +29,7 @@ createRoot(consentRoot).render(<CookieConsent />);
 const prerenderedRoute = root?.dataset?.prerenderedRoute || "";
 const shouldHydratePrerenderedPublicPage =
   PRERENDERED_PUBLIC_ROUTES.includes(prerenderedRoute) && root.hasChildNodes();
+const isExtensionRoute = window.location.pathname.replace(/\/$/, "") === "/chrome-extension";
 
 const defaultApp = (
   <React.StrictMode>
@@ -49,6 +50,8 @@ if (shouldHydratePrerenderedPublicPage) {
       <PrerenderedPublicPageApp route={prerenderedRoute} />
     </React.StrictMode>,
   );
+} else if (isExtensionRoute) {
+  createRoot(root).render(<PrerenderedPublicPageApp route="/chrome-extension" />);
 } else {
   createRoot(root).render(defaultApp);
 }

@@ -18,6 +18,7 @@ export default function PublicFooter() {
         
         <div className="landing-footer-col">
           <h3 className="landing-footer-title">Product</h3>
+          <a href="/chrome-extension" className="landing-footer-link">Chrome Extension</a>
           <a href="/pricing" className="landing-footer-link">Pricing</a>
           <a href="/#how-it-works" className="landing-footer-link">How It Works</a>
           <a href="/redbubble-automation-tool" className="landing-footer-link">Redbubble Upload Automation</a>

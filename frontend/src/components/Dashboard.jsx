@@ -7,7 +7,7 @@ import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
 import ThemeToggle from "./ThemeToggle";
 import { getPricingUrl } from "../lib/subscriptionAccess";
 
-const EXTENSION_URL = "https://chromewebstore.google.com/detail/aloidebamibhnggbnlhoemnokkllkgdn?utm_source=item-share-cb";
+const EXTENSION_URL = "/chrome-extension";
 
 function percent(uploaded, total) {
   if (!total || total === 0) return 0;
