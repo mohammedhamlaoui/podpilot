@@ -1927,9 +1927,12 @@ export default function App() {
   // ── Render gates ──────────────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="pp-loading">
-        <img src="/brand/podpilot-logo.svg" alt="PodPilot" className="pp-loading-logo" />
-        <strong>Checking session...</strong>
+      <div className="pp-loading pp-session-launch" role="status">
+        <div className="pp-session-launch-mark" aria-hidden="true">
+          <img src="/brand/podpilot-logo.svg" alt="" width="56" height="56" />
+        </div>
+        <strong>Opening PodPilot</strong>
+        <div className="pp-session-launch-track" aria-hidden="true"><span /></div>
       </div>
     );
   }

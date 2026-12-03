@@ -297,6 +297,58 @@ a:hover { text-decoration: underline; }
   text-align: center;
 }
 .pp-loading-logo { width: 48px; height: 48px; }
+
+.pp-session-launch {
+  gap: 18px;
+}
+
+.pp-session-launch-mark {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border: 1px solid #9255f54d;
+  border-radius: 26px;
+  background: #9255f514;
+  box-shadow: 0 12px 32px #7136d423;
+}
+
+.pp-session-launch-mark img {
+  display: block;
+}
+
+.pp-session-launch strong {
+  font-size: 1.125rem;
+  letter-spacing: -.025em;
+}
+
+.pp-session-launch-track {
+  width: 84px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #9255f533;
+}
+
+.pp-session-launch-track span {
+  display: block;
+  width: 36px;
+  height: 100%;
+  border-radius: inherit;
+  background: #9255f5;
+  animation: pp-session-launch-slide 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes pp-session-launch-slide {
+  to { transform: translateX(48px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-session-launch-track span {
+    animation: none;
+    transform: translateX(24px);
+  }
+}
 .pp-device-lock-screen {
   align-content: center;
   padding: 32px;
