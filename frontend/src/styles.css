@@ -6155,7 +6155,7 @@ button.copy-link-open .pp-spinner-on-button {
   padding: clamp(20px, 5vw, 32px);
   border: 1px solid var(--pp-border, #e2e8f0);
   border-radius: 24px;
-  background: var(--pp-surface, white);
+  background: var(--pp-card, white);
   color: var(--pp-text, #0f172a);
   box-shadow: 0 16px 48px rgba(15, 23, 42, .08);
 }
