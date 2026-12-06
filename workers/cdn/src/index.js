@@ -2,6 +2,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://podpilot.space",
   "https://www.podpilot.space",
   "chrome-extension://aloidebamibhnggbnlhoemnokkllkgdn",
+  "chrome-extension://haameiaijjompoafhljcadbchlfhejjj",
 ]);
 
 const CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";

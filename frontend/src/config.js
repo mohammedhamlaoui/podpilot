@@ -5,6 +5,7 @@ export const EXTENSION_ID = import.meta.env.VITE_EXTENSION_ID || "aloidebamibhng
 // unpacked build, without sending an upload command to more than one copy.
 export const EXTENSION_IDS = [...new Set([
   EXTENSION_ID,
+  "haameiaijjompoafhljcadbchlfhejjj",
   "aloidebamibhnggbnlhoemnokkllkgdn",
   "lglmgahflnmgjaiiomkgbmigfbponkki",
   "golbgbfcocibicknnclbolldmebfnckd",
