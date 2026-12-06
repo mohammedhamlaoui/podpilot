@@ -141,7 +141,16 @@ try {
   const sitemap = await readFile(path.join(distDir, "sitemap.xml"), "utf8");
   const paths = [...sitemap.matchAll(/<loc>https:\/\/podpilot\.space(\/[^<]*)<\/loc>/g)]
     .map((match) => match[1]).filter((route) => route !== "/" && route !== "/cookie-policy");
-  for (const canonicalPath of new Set([...paths, "/redbubble-upload-automation", "/teepublic-upload-automation", "/blog/ai-listing-generator-for-print-on-demand"])) {
+  const publicAliases = [
+    "/redbubble-upload-automation",
+    "/teepublic-upload-automation",
+    "/blog/ai-listing-generator-for-print-on-demand",
+    "/help-center",
+    "/who-is-behind-this-tool",
+    "/privacy-policy",
+    "/terms-of-service",
+  ];
+  for (const canonicalPath of new Set([...paths, ...publicAliases])) {
     await createPrerenderedHtml(routeModule, canonicalPath);
     console.log(`Prerendered ${canonicalPath}`);
   }

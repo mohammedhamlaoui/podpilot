@@ -82,11 +82,15 @@ export function render(pathname) {
 const publicPages = {
   "/pricing": PricingPage,
   "/help": HelpCenterPage,
+  "/help-center": HelpCenterPage,
   "/contact": ContactPage,
   "/founder": FounderPage,
+  "/who-is-behind-this-tool": FounderPage,
   "/security": SecurityPage,
   "/privacy": PrivacyPolicyPage,
+  "/privacy-policy": PrivacyPolicyPage,
   "/terms": TermsOfServicePage,
+  "/terms-of-service": TermsOfServicePage,
   "/refund-policy": RefundPolicyPage,
   "/compare/podpilot-vs-merchghost-vs-merchtitans": ComparisonPage,
 };

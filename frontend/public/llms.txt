@@ -33,6 +33,7 @@ Uploads run from the user's own browser session through the PodPilot Chrome exte
 
 * Homepage: https://podpilot.space/
 * Pricing: https://podpilot.space/pricing
+* Chrome extension: https://podpilot.space/chrome-extension
 * Blog: https://podpilot.space/blog
 * AI listing generator: https://podpilot.space/ai-listing-generator
 * Redbubble upload automation: https://podpilot.space/redbubble-automation-tool

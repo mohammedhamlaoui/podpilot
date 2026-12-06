@@ -613,8 +613,8 @@ export default function App() {
     ];
     const publicPathPrefixes = ["/blog"];
     const privateRoutes = ["tutorials", "dashboard", "redbubble", "teepublic", "billing", "subscription", "affiliate", "profile", "admin", "admin-affiliates"];
-    const privatePathPrefixes = ["/tutorials", "/dashboard", "/redbubble", "/teepublic", "/billing", "/subscription", "/affiliate", "/profile", "/admin"];
-    const privateExactPaths = ["/checkout", "/login", "/signup", "/reset-password", "/email-confirmed"];
+    const privatePathPrefixes = ["/tutorials", "/dashboard", "/redbubble", "/teepublic", "/billing", "/subscription", "/affiliate", "/profile", "/admin", "/admin-affiliates"];
+    const privateExactPaths = ["/checkout", "/login", "/signup", "/reset-password", "/email-confirmed", "/extension-auth-success", "/extension-installed", "/thank-you", "/settings", "/queue"];
     const isPublicPath =
       publicExactPaths.includes(pathname) ||
       publicPathPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

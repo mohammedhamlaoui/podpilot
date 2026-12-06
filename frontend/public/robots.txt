@@ -1,87 +1,74 @@
-# PodPilot Robots.txt
-# https://podpilot.space
-
+# PodPilot crawl rules
 User-agent: *
-Allow: /
-
-# Public marketing and SEO pages
-Allow: /pricing
-Allow: /ai-listing-generator
-Allow: /chrome-extension
-Allow: /redbubble-automation-tool
-Allow: /teepublic-automation-tool
-Allow: /redbubble-upload-automation
-Allow: /teepublic-upload-automation
-Allow: /blog
-Allow: /blog/
-Allow: /compare/
-Allow: /customers/compare/
-Allow: /contact
-Allow: /help
-Allow: /help-center
-Allow: /founder
-Allow: /security
-Allow: /privacy
-Allow: /privacy-policy
-Allow: /terms
-Allow: /terms-of-service
-Allow: /refund-policy
-
-# Essential public files
-Allow: /sitemap.xml
-Allow: /robots.txt
-Allow: /llms.txt
-Allow: /manifest.json
-Allow: /favicon.ico
-Allow: /brand/
-
-# Private application pages
+Disallow: /tutorials$
+Disallow: /tutorials/
+Disallow: /tutorials?
 Disallow: /dashboard$
 Disallow: /dashboard/
+Disallow: /dashboard?
 Disallow: /redbubble$
 Disallow: /redbubble/
+Disallow: /redbubble?
 Disallow: /teepublic$
 Disallow: /teepublic/
+Disallow: /teepublic?
 Disallow: /profile$
 Disallow: /profile/
+Disallow: /profile?
 Disallow: /billing$
 Disallow: /billing/
+Disallow: /billing?
 Disallow: /subscription$
 Disallow: /subscription/
+Disallow: /subscription?
 Disallow: /affiliate$
 Disallow: /affiliate/
+Disallow: /affiliate?
 Disallow: /settings$
 Disallow: /settings/
+Disallow: /settings?
 Disallow: /queue$
 Disallow: /queue/
+Disallow: /queue?
 Disallow: /checkout$
 Disallow: /checkout/
+Disallow: /checkout?
 Disallow: /login$
 Disallow: /login/
+Disallow: /login?
 Disallow: /signup$
 Disallow: /signup/
+Disallow: /signup?
 Disallow: /reset-password$
+Disallow: /reset-password/
+Disallow: /reset-password?
 Disallow: /email-confirmed$
+Disallow: /email-confirmed/
+Disallow: /email-confirmed?
 Disallow: /extension-auth-success$
+Disallow: /extension-auth-success/
+Disallow: /extension-auth-success?
+Disallow: /extension-installed$
+Disallow: /extension-installed/
+Disallow: /extension-installed?
 Disallow: /thank-you$
+Disallow: /thank-you/
+Disallow: /thank-you?
 Disallow: /admin$
 Disallow: /admin/
+Disallow: /admin?
 Disallow: /admin-affiliates$
+Disallow: /admin-affiliates/
+Disallow: /admin-affiliates?
+Disallow: /api$
 Disallow: /api/
+Disallow: /api?
 
-# Block common AI training crawlers while keeping search crawlers open.
+# Restrict AI training crawlers separately from search crawlers.
 User-agent: CCBot
-Disallow: /
-
 User-agent: GPTBot
-Disallow: /
-
 User-agent: Claude-Web
-Disallow: /
-
 User-agent: Google-Extended
 Disallow: /
 
 Sitemap: https://podpilot.space/sitemap.xml
-LLMs: https://podpilot.space/llms.txt
-Host: https://podpilot.space
