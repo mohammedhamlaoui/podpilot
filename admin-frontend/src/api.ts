@@ -25,6 +25,34 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  try {
+    return await request<T>(path, init);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 403 ||
+        error.message !== "Invalid CSRF token." || path === "/api/admin/session") {
+      throw error;
+    }
+    // The server rejected the request before reaching the mutation handler.
+    await restoreAdminSession();
+    return request<T>(path, init);
+  }
+}
+
+let restoring: Promise<void> | undefined;
+
+function restoreAdminSession() {
+  if (!restoring) {
+    restoring = (async () => {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new ApiError("Sign out and sign in again to confirm this action.", 401);
+      await exchangeSession(token);
+    })().finally(() => { restoring = undefined; });
+  }
+  return restoring;
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (csrfToken && !["GET", "HEAD"].includes((init.method || "GET").toUpperCase())) headers.set("X-CSRF-Token", csrfToken);
