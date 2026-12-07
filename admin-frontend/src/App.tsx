@@ -43,9 +43,6 @@ function Login({ onAuthenticated }: { onAuthenticated: (owner: Owner) => void })
     const { data } = await supabase.auth.getSession();
     if (!data.session?.access_token) throw new Error("Supabase did not return an authenticated session.");
     await api("/api/admin/owner-eligibility", { headers: { Authorization: `Bearer ${data.session.access_token}` } });
-    const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assurance.error) throw assurance.error;
-    if (assurance.data.currentLevel === "aal2") return await finishAuthentication();
     const factors = await supabase.auth.mfa.listFactors();
     if (factors.error) throw factors.error;
     const verified = factors.data.totp.find(factor => factor.status === "verified");
@@ -168,7 +165,25 @@ function formatMinor(value: unknown, currency = "USD") { return value === null |
 
 export default function App() {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
-  useEffect(() => { api<{ owner: Owner }>("/api/admin/session").then(result => setSession({ status: "authenticated", owner: result.owner })).catch(() => setSession({ status: "anonymous" })); }, []);
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session || !sessionStorage.getItem("podpilot_admin_csrf")) {
+        throw new Error("Owner sign-in required");
+      }
+      const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const { owner } = await api<{ owner: Owner }>("/api/admin/session");
+      if (assurance.data?.currentLevel !== "aal2" || owner.id !== data.session.user.id) {
+        throw new Error("Owner session mismatch");
+      }
+      if (active) setSession({ status: "authenticated", owner });
+    }
+    restore().catch(() => {
+      if (active) setSession({ status: "anonymous" });
+    });
+    return () => { active = false; };
+  }, []);
   async function logout() { try { await api("/api/admin/session", { method: "DELETE" }); } catch { /* local cleanup still runs */ } await supabase.auth.signOut(); clearLocalAdminSession(); setSession({ status: "anonymous" }); }
   if (session.status === "loading") return <div className="boot-screen"><div className="brand-mark"><IconSparkles /></div><span>Establishing secure session…</span></div>;
   if (session.status === "anonymous" || !session.owner) return <Login onAuthenticated={owner => setSession({ status: "authenticated", owner })} />;
