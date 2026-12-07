@@ -526,8 +526,8 @@ export async function createUploadLog(payload) {
 
 // ── Identity ───────────────────────────────────────────────────────────────
 
-export async function whoami() {
-  const response = await api.get("/me");
+export async function whoami(config) {
+  const response = await api.get("/me", config);
   return response.data;
 }
 

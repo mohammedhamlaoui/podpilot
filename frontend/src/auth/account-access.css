@@ -1,0 +1,8 @@
+.account-access { min-height: 100dvh; display:grid; place-items:center; padding:24px; background:#100e1b; color:#f7f3ff; }
+.account-access-card { width:min(100%, 480px); padding:clamp(24px, 6vw, 48px); border:1px solid #4b3b6a; border-radius:20px; background:#1c172a; }
+.account-access-card h1 { margin:20px 0 12px; font-size:clamp(26px, 5vw, 38px); line-height:1.15; }
+.account-access-card p { color:#cbc1da; line-height:1.6; }
+.account-access-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.account-access-actions a,.account-access-actions button { padding:10px 16px; border:1px solid #8062a9; border-radius:8px; color:#fff; background:transparent; font:inherit; cursor:pointer; }
+.account-access-actions a { background:#6941ad; text-decoration:none; }
+.account-access-actions :focus-visible { outline:2px solid #dec5ff; outline-offset:3px; }

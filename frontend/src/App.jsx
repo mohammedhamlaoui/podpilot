@@ -1,6 +1,7 @@
 import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CreditCard, HandCoins, CirclePlay } from "lucide-react";
+import AccountAccessGate from "./auth/AccountAccessGate";
 import { useAuth } from "./auth/AuthContext";
 import Dashboard from "./components/Dashboard";
 import TutorialsPage from "./components/TutorialsPage";
@@ -566,6 +567,10 @@ function isValidRoute(pathname) {
 }
 
 export default function App() {
+  return <AccountAccessGate><WorkspaceApp /></AccountAccessGate>;
+}
+
+function WorkspaceApp() {
   const { loading, isAuthenticated, user, session, signOut } = useAuth();
   const authLoading = loading;
   const userId = user?.id || "";
