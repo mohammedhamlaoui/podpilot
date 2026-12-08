@@ -542,39 +542,8 @@ export default function DesignManager({
     }));
   }
 
-  function isEmptyLocalCreateDesign(imageId) {
-    const image = getCreateImageById(imageId);
-    const draft = createDrafts[imageId] || {};
-    const hasImage = Boolean(
-      image?.file ||
-      image?.previewUrl ||
-      image?.imagePath ||
-      image?.imageUrl ||
-      image?.image_r2_key ||
-      createImageReplacements[imageId]?.file
-    ) && !clearedCreateImageIds.has(imageId);
-    const hasText = ["title", "description", "tags", "primary_tag", "supporting_tags", "adult_content"].some((field) =>
-      String(draft[field] || "").trim().length > 0
-    );
-    return !hasImage && !hasText;
-  }
-
-  function confirmLocalRemove({ empty = false, online = false } = {}) {
-    if (online) {
-      return window.confirm("This design already exists online. This local remove will only hide it from this local editing session.");
-    }
-    if (empty) {
-      return window.confirm("Remove this empty design?");
-    }
-    return window.confirm("Remove this design from this local editing session?");
-  }
-
   function removeCreateDesignLocally(imageId) {
-    if (!imageId) return;
-    const image = getCreateImageById(imageId);
-    const online = Boolean(image?.image_r2_key || image?.imagePath || image?.imageUrl);
-    const empty = isEmptyLocalCreateDesign(imageId);
-    if (!confirmLocalRemove({ empty, online })) return;
+    if (!imageId || !window.confirm("Discard this unsaved design?")) return;
 
     setCreateImageReplacements((current) => {
       const next = { ...current };
@@ -598,7 +567,7 @@ export default function DesignManager({
       setActiveCreateIndex((index) => Math.max(0, Math.min(index, next.length - 1)));
       return next;
     });
-    showToast("Design removed from this local editing session.", "success");
+    showToast("Draft discarded.", "success");
   }
 
   async function uploadCreateImages(acceptedFiles, fileRejections) {
@@ -1441,8 +1410,12 @@ export default function DesignManager({
       setRiskResult(result);
       setRiskModalOpen(true);
     } catch (error) {
-      const detail = error.response?.data?.detail;
-      const finalMsg = typeof detail === "string" ? detail : error.message || "AI risk check failed.";
+      if (isAiCreditsError(error)) {
+        setRiskError(AI_CREDITS_REQUIRED_MESSAGE);
+        showAiCreditsRequiredToast();
+        return;
+      }
+      const finalMsg = getApiErrorMessage(error, "AI risk check failed.");
       setRiskError(finalMsg);
       showToast(finalMsg, "error");
     } finally {
@@ -1918,13 +1891,12 @@ export default function DesignManager({
               </button>
               <LoadingButton
                 type="submit"
-                className="primary-button"
+                className="primary-button design-save-all"
                 disabled={selectedCreateImages.length === 0}
                 loading={isSavingCreated}
                 loadingText="Saving all designs..."
               >
-                <Icon name="file" />
-                Save All ({selectedCreateImages.length})
+                <span>Save all designs</span><span className="design-save-count">{selectedCreateImages.length}</span>
               </LoadingButton>
             </div>
 
@@ -1944,8 +1916,8 @@ export default function DesignManager({
                     type="button"
                     className="local-design-remove-button local-design-remove-button-header"
                     onClick={() => removeCreateDesignLocally(activeCreateImage.id)}
-                    aria-label="Remove this design from this local session"
-                    title="Remove this design from this local session"
+                    aria-label="Discard unsaved design"
+                    title="Discard unsaved design"
                   >
                     <Icon name="x" />
                   </button>
@@ -2288,8 +2260,8 @@ export default function DesignManager({
                         type="button"
                         className="local-design-remove-button local-design-remove-button-inline"
                         onClick={() => removeCreateDesignLocally(activeCreateImage.id)}
-                        aria-label="Remove this design from this local session"
-                        title="Remove from this local session"
+                        aria-label="Discard unsaved design"
+                        title="Discard unsaved design"
                       >
                         <Icon name="x" />
                       </button>
@@ -2403,11 +2375,11 @@ export default function DesignManager({
 
                       {activeTab === "Colors" && (
                         <div>
-                          <div style={{ marginBottom: '24px' }}>
+                          <div className="tp-color-pref">
                             <strong>Color Preference</strong>
-                            <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
+                            <div className="tp-radio-group">
                               {["Light Colors", "Dark Colors", "All Colors"].map(pref => (
-                                <label key={pref} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                <label key={pref}>
                                   <input 
                                     type="radio" 
                                     name={`create_color_pref_${activeCreateImage.id}`} 

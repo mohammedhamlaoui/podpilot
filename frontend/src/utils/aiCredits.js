@@ -1,10 +1,10 @@
 export const AI_TOKENS_EXHAUSTED_CODE = "AI_TOKENS_EXHAUSTED";
 export const AI_CREDITS_REQUIRED_MESSAGE =
-  "You're out of AI tokens. Buy more AI credits to keep generating listings.";
+  "You’re out of AI credits. Add credits to keep using AI tools.";
 export const AI_CREDITS_REQUIRED_SECONDARY =
-  "Plans start at 250 AI credits for $1.99.";
+  "AI credit packs start at 1,000 credits.";
 
-export function getAiCreditsCheckoutUrl({ credits = 250 } = {}) {
+export function getAiCreditsCheckoutUrl({ credits = 1000 } = {}) {
   return `/checkout?plan=ai-credits&credits=${encodeURIComponent(String(credits))}`;
 }
 

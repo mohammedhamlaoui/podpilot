@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { batchUpdateDesigns, checkCopyrightRisk, checkTrademarkForDesign, createDesign, generateDraftListingContent, generateListingContent, listDesigns, updateDesign, uploadDesignImage, uploadStandaloneImages, logFailingRequest } from "../api/client";
+import { batchDeleteDesigns, batchUpdateDesigns, checkCopyrightRisk, checkTrademarkForDesign, createDesign, generateDraftListingContent, generateListingContent, listDesigns, updateDesign, uploadDesignImage, uploadStandaloneImages, logFailingRequest } from "../api/client";
 import { PREMIUM_LOCK_MESSAGE } from "../lib/subscriptionAccess";
 import { clearCachedDesignImages } from "../utils/imageCache";
 import { validateAiListingQuality } from "../utils/aiListingQuality";
@@ -1315,8 +1315,12 @@ export default function TeePublicEditor({
       setRiskResult(result);
       setRiskModalOpen(true);
     } catch (error) {
-      const detail = error.response?.data?.detail;
-      const finalMsg = typeof detail === "string" ? detail : error.message || "AI risk check failed.";
+      if (isAiCreditsError(error)) {
+        setRiskError(AI_CREDITS_REQUIRED_MESSAGE);
+        showAiCreditsRequiredToast();
+        return;
+      }
+      const finalMsg = getApiErrorMessage(error, "AI risk check failed.");
       setRiskError(finalMsg);
       showToast(finalMsg, "error");
     } finally {
@@ -1425,35 +1429,21 @@ export default function TeePublicEditor({
     onActiveIndexChange(0);
   }
 
-  function hasOnlineDesignMarker(item = {}) {
-    return Boolean(
-      item.id && !isLocalId(item.id) ||
-      item.image_r2_key ||
-      item.thumbnail_r2_key ||
-      item.excel_r2_key ||
-      item.ai_preview_r2_key ||
-      item.cdn_image_url ||
-      item.image_url ||
-      item.thumbnail_url ||
-      item.status === "uploaded"
-    );
-  }
-
-  function removeActiveDesignLocally() {
-    if (!design) return;
-    const empty = isLocalId(design.id) && !currentImage && !["title", "description", "primary_tag", "supporting_tags"].some((field) =>
-      String(form[field] || design[field] || "").trim().length > 0
-    );
-    const online = hasOnlineDesignMarker(design);
-    const ok = window.confirm(
-      online
-        ? "This design already exists online. This local remove will only hide it from this local editing session."
-        : empty
-          ? "Remove this empty design?"
-          : "Remove this design from this local editing session?"
-    );
-    if (!ok) return;
-
+  async function deleteActiveDesign() {
+    if (!design || !requireUnlocked()) return;
+    const draft = isLocalId(design.id);
+    if (!window.confirm(draft ? "Discard this unsaved design?" : "Permanently delete this design?")) return;
+    if (!draft) {
+      try {
+        const response = await batchDeleteDesigns([design.id]);
+        const result = response?.results?.[0];
+        if (!result?.success) throw new Error(result?.reason || "Could not delete the design.");
+        await clearCachedDesignImages(design, userId).catch(() => {});
+      } catch (error) {
+        showToast(getApiErrorMessage(error, "Could not delete the design."), "error");
+        return;
+      }
+    }
     revokeLocalDraftPreview(design);
     const nextDesign = visibleDesigns[activeIndex + 1] || visibleDesigns[activeIndex - 1] || null;
     onDesignsChange((current) => current.filter((item) => item.id !== design.id));
@@ -1468,7 +1458,8 @@ export default function TeePublicEditor({
       onActiveIndexChange(-1);
       onBack();
     }
-    showToast(online ? "Online design hidden from this local editing session." : "Design removed from this local editing session.", "success");
+    showToast(draft ? "Draft discarded." : "Design deleted.", "success");
+    if (!draft) await refreshAfterMutation();
   }
 
   function switchToIndex(nextIndex) {
@@ -1738,11 +1729,11 @@ export default function TeePublicEditor({
         <button
           type="button"
           className="local-design-remove-button local-design-remove-button-header tp-editor-remove-button"
-          onClick={removeActiveDesignLocally}
-          aria-label="Remove this design from this local session"
-          title="Remove design from this local session"
+          onClick={deleteActiveDesign}
+          aria-label={isLocalId(design?.id) ? "Discard draft" : "Delete design"}
+          title={isLocalId(design?.id) ? "Discard draft" : "Delete design"}
         >
-          <Icon name="x" />
+          <Icon name={isLocalId(design?.id) ? "x" : "trash"} />
         </button>
         {/* Left: image preview */}
         <div className="tp-preview">
@@ -1909,7 +1900,7 @@ export default function TeePublicEditor({
         </LoadingButton>
         <LoadingButton
           type="button"
-          className="tp-btn-primary"
+          className="tp-btn-primary design-save-all"
           onClick={handleSaveAll}
           loading={saving}
           loadingText="Saving all..."

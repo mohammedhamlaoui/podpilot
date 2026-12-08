@@ -12,7 +12,7 @@ export default function AiCreditsRequiredToast({ onDismiss }) {
         <strong>{AI_CREDITS_REQUIRED_MESSAGE}</strong>
         <span>{AI_CREDITS_REQUIRED_SECONDARY}</span>
       </div>
-      <a className="ai-credits-toast-cta" href={getAiCreditsCheckoutUrl({ credits: 250 })}>
+      <a className="ai-credits-toast-cta" href={getAiCreditsCheckoutUrl()}>
         Buy AI credits
       </a>
       {onDismiss && (

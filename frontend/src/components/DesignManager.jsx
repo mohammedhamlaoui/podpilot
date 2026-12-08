@@ -649,8 +649,12 @@ export default function DesignManager({
       setRiskResult(result);
       setRiskModalOpen(true);
     } catch (error) {
-      const detail = error.response?.data?.detail;
-      const finalMsg = typeof detail === "string" ? detail : error.message || "AI risk check failed.";
+      if (isAiCreditsError(error)) {
+        setRiskError(AI_CREDITS_REQUIRED_MESSAGE);
+        showAiCreditsRequiredToast();
+        return;
+      }
+      const finalMsg = getApiErrorMessage(error, "AI risk check failed.");
       setRiskError(finalMsg);
       showToast(finalMsg, "error");
     } finally {
@@ -842,53 +846,8 @@ export default function DesignManager({
     startEdit(newDesign);
   }
 
-  function hasOnlineDesignMarker(design = {}) {
-    return Boolean(
-      design.id && !isLocalId(design.id) ||
-      design.image_r2_key ||
-      design.thumbnail_r2_key ||
-      design.excel_r2_key ||
-      design.ai_preview_r2_key ||
-      design.cdn_image_url ||
-      design.image_url ||
-      design.thumbnail_url ||
-      design.status === "uploaded"
-    );
-  }
-
-  function isEmptyLocalCreateDesign(imageId) {
-    const image = getCreateImageById(imageId);
-    const draft = createDrafts[imageId] || {};
-    const hasImage = Boolean(
-      image?.file ||
-      image?.previewUrl ||
-      image?.imagePath ||
-      image?.imageUrl ||
-      image?.image_r2_key ||
-      createImageReplacements[imageId]?.file
-    ) && !clearedCreateImageIds.has(imageId);
-    const hasText = ["title", "description", "tags", "copy_link", "main_tag", "supporting_tags"].some((field) =>
-      String(draft[field] || "").trim().length > 0
-    );
-    return !hasImage && !hasText;
-  }
-
-  function confirmLocalRemove({ empty = false, online = false } = {}) {
-    if (online) {
-      return window.confirm("This design already exists online. This local remove will only hide it from this local editing session.");
-    }
-    if (empty) {
-      return window.confirm("Remove this empty design?");
-    }
-    return window.confirm("Remove this design from this local editing session?");
-  }
-
   function removeCreateDesignLocally(imageId) {
-    if (!imageId) return;
-    const image = getCreateImageById(imageId);
-    const online = Boolean(image?.image_r2_key || image?.imagePath || image?.imageUrl);
-    const empty = isEmptyLocalCreateDesign(imageId);
-    if (!confirmLocalRemove({ empty, online })) return;
+    if (!imageId || !window.confirm("Discard this unsaved design?")) return;
 
     setCreateImageReplacements((current) => {
       const next = { ...current };
@@ -912,22 +871,20 @@ export default function DesignManager({
       setActiveCreateIndex((index) => Math.max(0, Math.min(index, next.length - 1)));
       return next;
     });
-    showToast("Design removed from this local editing session.", "success");
+    showToast("Draft discarded.", "success");
   }
 
-  function removeEditingDesignLocally() {
-    if (!editingDesign) return;
-    const empty = isLocalId(editingDesign.id) && !editingImage && !["title", "description", "main_tag", "supporting_tags", "copy_link"].some((field) =>
-      String(form[field] || editingDesign[field] || "").trim().length > 0
-    );
-    const online = hasOnlineDesignMarker(editingDesign);
-    if (!confirmLocalRemove({ empty, online })) return;
-
-    revokeLocalDraftPreview(editingDesign);
+  async function deleteEditingDesign() {
+    if (!editingDesign || !requireUnlocked()) return;
+    const draft = isLocalId(editingDesign.id);
+    if (!window.confirm(draft ? "Discard this unsaved design?" : "Permanently delete this design?")) return;
     const currentIndex = editVisibleDesigns.findIndex((design) => design.id === editingDesign.id);
     const nextDesign = editVisibleDesigns[currentIndex + 1] || editVisibleDesigns[currentIndex - 1] || null;
-    onDesignsChange((current) => current.filter((design) => design.id !== editingDesign.id));
-    setSelectedIds((current) => current.filter((id) => id !== editingDesign.id));
+    const result = await deleteDesign(editingDesign.id);
+    if (!result?.deletedIds.includes(editingDesign.id)) {
+      showToast(getApiErrorMessage(result?.error, "Could not delete the design."), "error");
+      return;
+    }
     resetImageReplacementState();
     if (nextDesign && nextDesign.id !== editingDesign.id) {
       startEdit(nextDesign);
@@ -935,7 +892,7 @@ export default function DesignManager({
       setEditingId(null);
       setForm(EMPTY_FORM);
     }
-    showToast(online ? "Online design hidden from this local editing session." : "Design removed from this local editing session.", "success");
+    showToast(draft ? "Draft discarded." : "Design deleted.", "success");
   }
 
   async function uploadCreateImages(acceptedFiles, fileRejections) {
@@ -2388,13 +2345,12 @@ export default function DesignManager({
               </button>
               <LoadingButton
                 type="submit"
-                className="primary-button"
+                className="primary-button design-save-all"
                 disabled={selectedCreateImages.length === 0}
                 loading={isSavingCreated}
                 loadingText="Saving all designs..."
               >
-                <Icon name="file" />
-                Save All ({selectedCreateImages.length})
+                <span>Save all designs</span><span className="design-save-count">{selectedCreateImages.length}</span>
               </LoadingButton>
             </div>
 
@@ -2414,8 +2370,8 @@ export default function DesignManager({
                     type="button"
                     className="local-design-remove-button local-design-remove-button-header"
                     onClick={() => removeCreateDesignLocally(activeCreateImage.id)}
-                    aria-label="Remove this design from this local session"
-                    title="Remove this design from this local session"
+                    aria-label="Discard unsaved design"
+                    title="Discard unsaved design"
                   >
                     <Icon name="x" />
                   </button>
@@ -2760,11 +2716,11 @@ export default function DesignManager({
             <button
               type="button"
               className="local-design-remove-button local-design-remove-button-header"
-              onClick={removeEditingDesignLocally}
-              aria-label="Remove this design from this local session"
-              title="Remove design from this local session"
+              onClick={deleteEditingDesign}
+              aria-label={isLocalId(editingDesign.id) ? "Discard draft" : "Delete design"}
+              title={isLocalId(editingDesign.id) ? "Discard draft" : "Delete design"}
             >
-              <Icon name="x" />
+              <Icon name={isLocalId(editingDesign.id) ? "x" : "trash"} />
             </button>
           </div>
           <div className="edit-panel-layout">
@@ -2937,7 +2893,7 @@ export default function DesignManager({
             </button>
             <LoadingButton
               type="button"
-              className="secondary-button"
+              className="secondary-button design-save-all"
               onClick={saveAllDesigns}
               disabled={!canUpdateDesign || designs.length === 0 || isSavingDesign}
               loading={isSavingAllCopyLinks}
@@ -3150,8 +3106,8 @@ export default function DesignManager({
                       type="button"
                       className="local-design-remove-button local-design-remove-button-inline"
                       onClick={() => removeCreateDesignLocally(activeCreateImage.id)}
-                      aria-label="Remove this design from this local session"
-                      title="Remove from this local session"
+                      aria-label="Discard unsaved design"
+                      title="Discard unsaved design"
                     >
                       <Icon name="x" />
                     </button>
