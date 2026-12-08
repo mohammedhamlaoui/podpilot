@@ -1,3 +1,4 @@
+import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { batchDeleteDesigns, batchUpdateDesigns, checkCopyrightRisk, checkTrademarkForDesign, createDesign, generateDraftListingContent, generateListingContent, listDesigns, updateDesign, uploadDesignImage, uploadStandaloneImages, logFailingRequest } from "../api/client";
@@ -1432,7 +1433,7 @@ export default function TeePublicEditor({
   async function deleteActiveDesign() {
     if (!design || !requireUnlocked()) return;
     const draft = isLocalId(design.id);
-    if (!window.confirm(draft ? "Discard this unsaved design?" : "Permanently delete this design?")) return;
+    if (!await confirmDesignRemoval({ draft, name: form.title || design.filename })) return;
     if (!draft) {
       try {
         const response = await batchDeleteDesigns([design.id]);

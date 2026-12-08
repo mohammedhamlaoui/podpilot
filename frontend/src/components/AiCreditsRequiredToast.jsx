@@ -1,19 +1,19 @@
 import {
-  AI_CREDITS_REQUIRED_MESSAGE,
-  AI_CREDITS_REQUIRED_SECONDARY,
   getAiCreditsCheckoutUrl,
 } from "../utils/aiCredits";
+import { Sparkles } from "lucide-react";
 import Icon from "./Icon";
 
 export default function AiCreditsRequiredToast({ onDismiss }) {
   return (
-    <div className="ai-credits-toast-content">
+    <div className="ai-credits-toast-content" role="status">
+      <span className="credit-mark"><Sparkles size={21} aria-hidden="true" /></span>
       <div className="ai-credits-toast-copy">
-        <strong>{AI_CREDITS_REQUIRED_MESSAGE}</strong>
-        <span>{AI_CREDITS_REQUIRED_SECONDARY}</span>
+        <strong>You’re out of AI credits</strong>
+        <span>Add credits to continue generating listings and running AI checks.</span>
       </div>
       <a className="ai-credits-toast-cta" href={getAiCreditsCheckoutUrl()}>
-        Buy AI credits
+        Get 1,000 AI credits
       </a>
       {onDismiss && (
         <button type="button" className="ai-credits-toast-close" onClick={onDismiss} aria-label="Dismiss">

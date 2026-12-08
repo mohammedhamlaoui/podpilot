@@ -1,3 +1,4 @@
+import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDropzone } from "react-dropzone";
@@ -542,8 +543,10 @@ export default function DesignManager({
     }));
   }
 
-  function removeCreateDesignLocally(imageId) {
-    if (!imageId || !window.confirm("Discard this unsaved design?")) return;
+  async function removeCreateDesignLocally(imageId) {
+    if (!imageId) return;
+    const name = createDrafts[imageId]?.title || getCreateImageById(imageId)?.file?.name;
+    if (!await confirmDesignRemoval({ draft: true, name })) return;
 
     setCreateImageReplacements((current) => {
       const next = { ...current };
