@@ -1,3 +1,4 @@
+import { CHROME_WEB_STORE_URL } from "../config";
 import { useSeo } from "../utils/useSeo";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
@@ -7,7 +8,6 @@ export const canonicalPath = "/chrome-extension";
 export const canonicalUrl = "https://podpilot.space" + canonicalPath;
 export const seoTitle = "PodPilot Chrome Extension for Redbubble & TeePublic";
 export const seoDescription = "Queue designs in PodPilot and fill Redbubble and TeePublic upload forms in Chrome. See how each marketplace works and check extension availability.";
-const storeUrl = "https://chromewebstore.google.com/detail/podpilot-print-on-demand/aloidebamibhnggbnlhoemnokkllkgdn";
 export const schemaGraph = [
   {
     "@type": "WebPage",
@@ -45,7 +45,7 @@ export default function ChromeExtensionPage() {
           <h1>PodPilot Chrome extension for Redbubble &amp; TeePublic</h1>
           <p>Prepare your print-on-demand listings in PodPilot, then use the extension to upload designs and fill in saved titles, descriptions, and tags in Chrome.</p>
           <div className="extension-actions">
-            <a className="landing-btn landing-btn-primary" href={storeUrl}>Check Chrome Web Store availability</a>
+            <a className="landing-btn landing-btn-primary" href={CHROME_WEB_STORE_URL}>Check Chrome Web Store availability</a>
             <a href="/contact">Contact support</a>
           </div>
           <p className="extension-note">The extension is currently unavailable for new installs. When the listing is available, choose Add to Chrome from the store page.</p>

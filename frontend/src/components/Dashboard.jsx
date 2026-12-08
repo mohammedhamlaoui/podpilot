@@ -1,3 +1,4 @@
+import { CHROME_WEB_STORE_URL } from "../config";
 import PlatformIndependenceNotice from "./PlatformIndependenceNotice";
 import UploadedDesignCleanup from "./UploadedDesignCleanup";
 import { useMemo } from "react";
@@ -7,7 +8,7 @@ import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
 import ThemeToggle from "./ThemeToggle";
 import { getPricingUrl } from "../lib/subscriptionAccess";
 
-const EXTENSION_URL = "/chrome-extension";
+
 
 function percent(uploaded, total) {
   if (!total || total === 0) return 0;
@@ -126,7 +127,7 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
           </a>
 
           <a
-            href={EXTENSION_URL}
+            href={CHROME_WEB_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="pp-header-btn"

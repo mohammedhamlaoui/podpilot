@@ -1,3 +1,4 @@
+import { CHROME_WEB_STORE_URL } from "../config";
 import { useEffect, useRef, useState } from "react";
 import {
   User,
@@ -400,7 +401,7 @@ export default function LandingPage({ theme, setTheme }) {
             </p>
             <div className="landing-hero-actions">
               <LandingButton href="/pricing" giftIcon>Get Started Now</LandingButton>
-              <LandingButton href="/chrome-extension" variant="secondary" extensionIcon>Chrome Extension</LandingButton>
+              <LandingButton href={CHROME_WEB_STORE_URL} variant="secondary" extensionIcon>Chrome Extension</LandingButton>
             </div>
             <small>One workspace for your designs, listings, and upload queues.</small>
           </div>
@@ -487,7 +488,7 @@ export default function LandingPage({ theme, setTheme }) {
           <h2>Ready to bulk upload POD designs with less copy-paste?</h2>
           <div className="landing-hero-actions">
             <LandingButton href="/pricing" giftIcon>Get Started Now</LandingButton>
-            <LandingButton href="/chrome-extension" variant="secondary" extensionIcon>Chrome Extension</LandingButton>
+            <LandingButton href={CHROME_WEB_STORE_URL} variant="secondary" extensionIcon>Chrome Extension</LandingButton>
           </div>
         </div>
       </section>

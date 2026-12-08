@@ -1,3 +1,4 @@
+export const CHROME_WEB_STORE_URL = "https://chromewebstore.google.com/detail/haameiaijjompoafhljcadbchlfhejjj?utm_source=item-share-cb";
 export const EXTENSION_ID = import.meta.env.VITE_EXTENSION_ID || "aloidebamibhnggbnlhoemnokkllkgdn";
 
 // The published extension and the current unpacked development build have
