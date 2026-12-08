@@ -1,3 +1,4 @@
+import { retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -34,8 +35,8 @@ const EMPTY_FORM = {
 
 const ACCEPTED_REPLACEMENT_TYPES = new Set(["image/png", "image/jpeg"]);
 const ACCEPTED_REPLACEMENT_EXTENSIONS = /\.(png|jpe?g)$/i;
-const MAX_CREATE_DESIGNS = 50;
-const MAX_CREATE_DESIGNS_MESSAGE = "Maximum 50 designs per session.";
+const MAX_CREATE_DESIGNS = 100;
+const MAX_CREATE_DESIGNS_MESSAGE = `Maximum ${MAX_CREATE_DESIGNS} designs per session.`;
 
 function makeTempDraftId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -1742,6 +1743,7 @@ export default function DesignManager({
     const created = [];
     const savedImageIds = new Set();
     const totalToCreate = createImageIds.length;
+    const failures = [];
     try {
       let createdDone = 0;
       for (const imageId of createImageIds) {
@@ -1768,27 +1770,40 @@ export default function DesignManager({
           currentFileName: filename,
           status: activeFile ? "Uploading image" : "Saving design",
         }));
-        let saved = {};
-        if (activeFile) {
-          const response = await uploadStandaloneImages([activeFile], "redbubble");
-          saved = response?.files?.[0] || {};
-          if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
-        }
+        try {
+          let saved = {};
+          if (activeFile) {
+            const response = await retryRateLimitedUpload(() => uploadStandaloneImages([activeFile], "redbubble"), {
+              stopped: () => stopCreateRef.current,
+              onWait: (seconds) => setSaveProgress((current) => current && {
+                ...current, status: seconds ? `Upload limit reached. Retrying in ${seconds}s…` : "Uploading image",
+              }),
+            });
+            saved = response?.files?.[0] || {};
+            if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
+          }
 
-        const row = await createDesign({
-          filename: filename,
-          marketplace: "redbubble",
-          title,
-          description,
-          primary_tag: safeTags[0] || "",
-          main_tag: safeTags[0] || "",
-          supporting_tags: safeTags.slice(1).join(", "),
-          copy_link: (draft.copy_link || "").trim(),
-          image_r2_key: saved.image_r2_key || image.imagePath || undefined,
-        });
-        created.push(row);
-        savedImageIds.add(imageId);
+          const row = await createDesign({
+            filename: filename,
+            marketplace: "redbubble",
+            title,
+            description,
+            primary_tag: safeTags[0] || "",
+            main_tag: safeTags[0] || "",
+            supporting_tags: safeTags.slice(1).join(", "),
+            copy_link: (draft.copy_link || "").trim(),
+            image_r2_key: saved.image_r2_key || image.imagePath || undefined,
+          });
+          created.push(row);
+          savedImageIds.add(imageId);
+        } catch (error) {
+          if (stopCreateRef.current) break;
+          failures.push(`${filename}: ${getApiErrorMessage(error, "Could not save this design.")}`);
+        }
         createdDone++;
+      }
+      if (failures.length) {
+        throw new Error(`${created.length}/${totalToCreate} designs saved. ${failures.length} failed. ${failures.slice(0, 3).join(" • ")}`);
       }
       if (stopCreateRef.current && created.length === 0) {
         setCreateError("Upload stopped. No designs were saved.");

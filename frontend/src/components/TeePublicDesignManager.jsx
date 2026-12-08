@@ -1,3 +1,4 @@
+import { retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,8 +15,8 @@ import DeleteProgressModal from "./DeleteProgressModal";
 
 const ACCEPTED_REPLACEMENT_TYPES = new Set(["image/png", "image/jpeg"]);
 const ACCEPTED_REPLACEMENT_EXTENSIONS = /\.(png|jpe?g)$/i;
-const MAX_CREATE_DESIGNS = 50;
-const MAX_CREATE_DESIGNS_MESSAGE = "Maximum 50 designs per session.";
+const MAX_CREATE_DESIGNS = 100;
+const MAX_CREATE_DESIGNS_MESSAGE = `Maximum ${MAX_CREATE_DESIGNS} designs per session.`;
 
 function isAcceptedReplacementImage(file) {
   return Boolean(file && (ACCEPTED_REPLACEMENT_TYPES.has(file.type) || ACCEPTED_REPLACEMENT_EXTENSIONS.test(file.name || "")));
@@ -841,6 +842,7 @@ export default function DesignManager({
     const created = [];
     const savedImageIds = new Set();
     const totalToCreate = createImageIds.length;
+    const failures = [];
     try {
       let createdDone = 0;
       for (const imageId of createImageIds) {
@@ -867,45 +869,58 @@ export default function DesignManager({
           currentFileName: filename,
           status: activeFile ? "Uploading image" : "Saving design",
         }));
-        let saved = {};
-        if (activeFile) {
-          const response = await uploadStandaloneImages([activeFile], "teepublic");
-          saved = response?.files?.[0] || {};
-          if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
+        try {
+          let saved = {};
+          if (activeFile) {
+            const response = await retryRateLimitedUpload(() => uploadStandaloneImages([activeFile], "teepublic"), {
+              stopped: () => stopCreateRef.current,
+              onWait: (seconds) => setSaveProgress((current) => current && {
+                ...current, status: seconds ? `Upload limit reached. Retrying in ${seconds}s…` : "Uploading image",
+              }),
+            });
+            saved = response?.files?.[0] || {};
+            if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
+          }
+
+          // Normalize Colors and Products tabs into the same canonical-key
+          // shape the editor and extension expect, so the new design opens
+          // cleanly when the user later clicks Edit.
+          const draftColors = draft.colors || {};
+          const colorSettings = {};
+          TEEPUBLIC_COLOR_PRODUCTS.forEach((key) => {
+            const chosen = draftColors[key] || TEEPUBLIC_DEFAULT_COLORS[key];
+            if (chosen) colorSettings[key] = chosen;
+          });
+
+          const draftProducts = draft.products || {};
+          const productSettings = {};
+          TEEPUBLIC_ALL_PRODUCT_KEYS.forEach((key) => {
+            // Default to enabled (true) when the user hasn't touched the toggle.
+            productSettings[key] = draftProducts[key] !== false;
+          });
+
+          const row = await createDesign({
+            filename: filename,
+            marketplace: "teepublic",
+            title,
+            description,
+            primary_tag: safeTags[0] || "",
+            supporting_tags: safeTags.slice(1).join(", "),
+            adult_content: String(draft.adult_content || "no").trim().toLowerCase() === "yes",
+            image_r2_key: saved.image_r2_key || image.imagePath || undefined,
+            color_settings: colorSettings,
+            product_settings: productSettings,
+          });
+          created.push(row);
+          savedImageIds.add(imageId);
+        } catch (error) {
+          if (stopCreateRef.current) break;
+          failures.push(`${filename}: ${getApiErrorMessage(error, "Could not save this design.")}`);
         }
-
-        // Normalize Colors and Products tabs into the same canonical-key
-        // shape the editor and extension expect, so the new design opens
-        // cleanly when the user later clicks Edit.
-        const draftColors = draft.colors || {};
-        const colorSettings = {};
-        TEEPUBLIC_COLOR_PRODUCTS.forEach((key) => {
-          const chosen = draftColors[key] || TEEPUBLIC_DEFAULT_COLORS[key];
-          if (chosen) colorSettings[key] = chosen;
-        });
-
-        const draftProducts = draft.products || {};
-        const productSettings = {};
-        TEEPUBLIC_ALL_PRODUCT_KEYS.forEach((key) => {
-          // Default to enabled (true) when the user hasn't touched the toggle.
-          productSettings[key] = draftProducts[key] !== false;
-        });
-
-        const row = await createDesign({
-          filename: filename,
-          marketplace: "teepublic",
-          title,
-          description,
-          primary_tag: safeTags[0] || "",
-          supporting_tags: safeTags.slice(1).join(", "),
-          adult_content: String(draft.adult_content || "no").trim().toLowerCase() === "yes",
-          image_r2_key: saved.image_r2_key || image.imagePath || undefined,
-          color_settings: colorSettings,
-          product_settings: productSettings,
-        });
-        created.push(row);
-        savedImageIds.add(imageId);
         createdDone++;
+      }
+      if (failures.length) {
+        throw new Error(`${created.length}/${totalToCreate} designs saved. ${failures.length} failed. ${failures.slice(0, 3).join(" • ")}`);
       }
       if (stopCreateRef.current && created.length === 0) {
         setCreateError("Upload stopped. No designs were saved.");

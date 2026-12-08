@@ -1,3 +1,4 @@
+import { retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useDropzone } from "react-dropzone";
 import * as XLSX from "xlsx";
@@ -324,13 +325,18 @@ export default function ImportDesigns({ onImportComplete, onBackToDesigns, exist
     async function uploadImportImage(file, savedByFile) {
       if (savedByFile.has(file)) return savedByFile.get(file);
       try {
-        const response = await uploadStandaloneImages([file], "redbubble");
+        const response = await retryRateLimitedUpload(() => uploadStandaloneImages([file], "redbubble"), {
+          stopped: () => stopImportRef.current,
+          onWait: (seconds) => setImportProgress((current) => current && {
+            ...current, retryWaitSeconds: seconds,
+          }),
+        });
         const saved = findSavedFile(file, response?.files || []);
         if (!saved.image_r2_key) throw new Error("Image upload did not return a saved file.");
         savedByFile.set(file, saved);
         return saved;
       } catch (error) {
-        pushFailure(file.name, getErrorMessage(error, "Image upload failed."));
+        if (!stopImportRef.current) pushFailure(file.name, getErrorMessage(error, "Image upload failed."));
         return null;
       }
     }

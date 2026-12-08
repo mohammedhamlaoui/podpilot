@@ -18,6 +18,7 @@ export default function ImportProgressModal({ progress, onClose, onCancel }) {
           total,
           percent: total ? Math.round(completed / total * 100) : 0,
           stopping: progress.stopping,
+          status: progress.retryWaitSeconds ? `Upload limit reached. Retrying in ${progress.retryWaitSeconds}s…` : undefined,
         }}
       />
     );
