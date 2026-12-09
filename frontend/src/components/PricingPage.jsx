@@ -319,10 +319,6 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
             <span>Pricing for POD sellers</span>
           </div>
           <h1>More creating. <span>Less repeating.</span></h1>
-          <p>
-            Keep your designs, listing details, and upload queues together. Choose one marketplace or work across Redbubble and TeePublic from the same PodPilot workspace.
-          </p>
-          <a href="#top-plans" className="landing-btn landing-btn-primary">Find your plan <ArrowRight size={17} /></a>
         </div>
       </section>
 
