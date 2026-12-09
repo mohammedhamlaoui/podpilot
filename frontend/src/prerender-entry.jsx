@@ -1,3 +1,4 @@
+import LandingPage from "./components/LandingPage";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import PrerenderedPublicPageApp from "./components/PrerenderedPublicPageApp";
@@ -80,6 +81,7 @@ export function render(pathname) {
 }
 
 const publicPages = {
+  "/": LandingPage,
   "/pricing": PricingPage,
   "/help": HelpCenterPage,
   "/help-center": HelpCenterPage,

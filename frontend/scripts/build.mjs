@@ -24,7 +24,7 @@ function escapeAttribute(value) {
     .replaceAll(">", "&gt;");
 }
 
-async function createPrerenderedHtml(routeModule, canonicalPath) {
+async function createPrerenderedHtml(routeModule, canonicalPath, template) {
   const hydrated = Boolean(routeModule.routeMetadata[canonicalPath]);
   const {
     canonicalUrl,
@@ -50,7 +50,7 @@ async function createPrerenderedHtml(routeModule, canonicalPath) {
   };
   const serializedSchema = JSON.stringify(jsonLd || routeSchema).replaceAll("<", "\\u003c");
 
-  let html = await readFile(path.join(distDir, "index.html"), "utf8");
+  let html = template;
   html = replaceRequired(html, /<title>[\s\S]*?<\/title>/i, () => `<title>${escapeAttribute(seoTitle)}</title>`, "page title");
   html = replaceRequired(
     html,
@@ -113,7 +113,7 @@ async function createPrerenderedHtml(routeModule, canonicalPath) {
     "React root element",
   );
 
-  const routeOutputPath = path.join(distDir, `${canonicalPath.slice(1)}.html`);
+  const routeOutputPath = path.join(distDir, canonicalPath === "/" ? "index.html" : `${canonicalPath.slice(1)}.html`);
   await mkdir(path.dirname(routeOutputPath), { recursive: true });
   await writeFile(routeOutputPath, html, "utf8");
 }
@@ -140,7 +140,7 @@ try {
   const routeModule = await import(`${pathToFileURL(ssrBundle).href}?v=${Date.now()}`);
   const sitemap = await readFile(path.join(distDir, "sitemap.xml"), "utf8");
   const paths = [...sitemap.matchAll(/<loc>https:\/\/podpilot\.space(\/[^<]*)<\/loc>/g)]
-    .map((match) => match[1]).filter((route) => route !== "/" && route !== "/cookie-policy");
+    .map((match) => match[1]).filter((route) => route !== "/cookie-policy");
   const publicAliases = [
     "/redbubble-upload-automation",
     "/teepublic-upload-automation",
@@ -150,8 +150,9 @@ try {
     "/privacy-policy",
     "/terms-of-service",
   ];
+  const template = await readFile(path.join(distDir, "index.html"), "utf8");
   for (const canonicalPath of new Set([...paths, ...publicAliases])) {
-    await createPrerenderedHtml(routeModule, canonicalPath);
+    await createPrerenderedHtml(routeModule, canonicalPath, template);
     console.log(`Prerendered ${canonicalPath}`);
   }
 } finally {
