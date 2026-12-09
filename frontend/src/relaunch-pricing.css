@@ -98,13 +98,6 @@
   font-size: clamp(16px, 1.5vw, 19px);
   line-height: 1.65;
 }
-  min-height: 51px;
-  padding-inline: 23px;
-  background: #7c3aed;
-  border-color: #7c3aed;
-  color: #fff !important;
-  box-shadow: 0 12px 26px rgba(124, 58, 237, .17);
-}
 .pricing-page .pricing-hero-inner > * { animation: pricing-enter .75s cubic-bezier(.2, .8, .2, 1) both; }
 .pricing-page .pricing-hero-inner > :nth-child(2) { animation-delay: .1s; }
 @keyframes pricing-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
@@ -178,14 +171,26 @@
 .pricing-page .relaunch-trust-grid > div { border-left: 2px solid #d8c3fb; padding-left: 20px; }
 .pricing-page :is(a, button):focus-visible { outline: 3px solid #bb93ff; outline-offset: 3px; }
 
-[data-theme="dark"] .pricing-page { background: #171121; --pricing-ink: #f5efff; --pricing-line: #49345e; }
-[data-theme="dark"] .pricing-page .pricing-hero { background: #171121; }
+[data-theme="dark"] .pricing-page { --pricing-surface: #14101c; background: var(--pricing-surface); --pricing-ink: #f5efff; --pricing-line: #49345e; }
+[data-theme="dark"] .pricing-page .pricing-hero { background: transparent; }
+/* Override the shared dark landing section and card backgrounds on Pricing. */
+[data-theme="dark"] .pricing-page .pricing-subscriptions {
+  background: var(--pricing-surface) !important;
+}
+[data-theme="dark"] .pricing-page .landing-pricing-card {
+  background: #1d1628 !important;
+  border-color: var(--pricing-line) !important;
+}
+[data-theme="dark"] .pricing-page .landing-pricing-card.is-featured {
+  background: linear-gradient(180deg, #302042, #21182d 56%) !important;
+  border-color: #9266da !important;
+}
+[data-theme="dark"] .pricing-page .landing-billing-toggle-btn:not(.active) { color: #d3c7e1; }
+[data-theme="dark"] .pricing-page .landing-billing-toggle-btn.active { color: #faf6ff; }
 [data-theme="dark"] .pricing-page .pricing-hero-inner p { color: #c6bad4; }
 [data-theme="dark"] .pricing-page .pricing-hero-inner h1 span { color: #b995f6; }
 [data-theme="dark"] .pricing-page .landing-billing-toggle,
-[data-theme="dark"] .pricing-page .landing-pricing-card,
 [data-theme="dark"] .pricing-page .pricing-tokens-card { background: #261a35; border-color: #49345e; }
-[data-theme="dark"] .pricing-page .landing-pricing-card.is-featured { background: linear-gradient(180deg, #39234f, #261a35 54%); border-color: #a678ef; }
 [data-theme="dark"] .pricing-page .landing-pricing-card li,
 [data-theme="dark"] .pricing-page .landing-pricing-card h3 { color: #f4edfc; }
 [data-theme="dark"] .pricing-page .landing-plan-subtitle,
