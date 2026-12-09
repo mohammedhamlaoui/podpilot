@@ -13,8 +13,6 @@ const pricingPlans = [
   {
     name: "Redbubble",
     planId: "redbubble",
-    subtitle: "For your Redbubble workflow",
-    description: "Prepare listings and keep Redbubble uploads organized in one place.",
     details: [
       "Unlimited Redbubble upload automation",
       "Redbubble upload queue management",
@@ -28,8 +26,6 @@ const pricingPlans = [
   {
     name: "Redbubble + TeePublic",
     planId: "all_platforms",
-    subtitle: "For both marketplaces",
-    description: "One workspace for your designs, listings, and queues across both platforms.",
     details: [
       "Unlimited Redbubble and TeePublic upload automation",
       "Upload queues for both platforms",
@@ -44,8 +40,6 @@ const pricingPlans = [
   {
     name: "TeePublic",
     planId: "teepublic",
-    subtitle: "For your TeePublic workflow",
-    description: "Keep TeePublic listings prepared and your upload queue moving.",
     details: [
       "Unlimited TeePublic upload automation",
       "TeePublic upload queue management",
@@ -315,26 +309,20 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
       {/* Hero Header Section */}
       <section className="pricing-hero">
         <div className="pricing-hero-inner">
-          <div className="pricing-kicker">
-            <span>Pricing for POD sellers</span>
-          </div>
-          <h1>More creating. <span>Less repeating.</span></h1>
+          <h1>PodPilot <span>pricing</span></h1>
+          <p>Upload to Redbubble, TeePublic, or both.</p>
         </div>
       </section>
 
       {/* Subscription Cards & Toggle */}
-      <section className="landing-section pricing-subscriptions">
+      <section className="landing-section pricing-subscriptions" aria-label="Subscription plans">
         <div className="landing-container">
-          <div className="pricing-plans-intro">
-            <span className="relaunch-eyebrow">Plans built around your workflow</span>
-            <h2>Choose where you publish.</h2>
-            <p>Every plan includes design organization, AI listing tools, and upload automation for its marketplaces.</p>
-          </div>
           <div className="landing-billing-toggle-container">
             <div className="landing-billing-toggle">
               <button
                 type="button"
                 className={`landing-billing-toggle-btn ${billingInterval === "monthly" ? "active" : ""}`}
+                aria-pressed={billingInterval === "monthly"}
                 onClick={() => setBillingInterval("monthly")}
               >
                 Monthly
@@ -342,16 +330,12 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
               <button
                 type="button"
                 className={`landing-billing-toggle-btn ${billingInterval === "annual" ? "active" : ""}`}
+                aria-pressed={billingInterval === "annual"}
                 onClick={() => setBillingInterval("annual")}
               >
                 Annual (Save 16.67%)
               </button>
             </div>
-            {billingInterval === "annual" && (
-              <span className="landing-billing-toggle-badge">
-                Two months included
-              </span>
-            )}
           </div>
 
           <div className="landing-pricing-grid" id="top-plans">
@@ -397,10 +381,8 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                           </div>
                         )}
                       </div>
-                      {plan.subtitle && <span className="landing-plan-subtitle">{plan.subtitle}</span>}
                     </div>
                   </div>
-                  <p className="pricing-plan-description">{plan.description}</p>
                   <strong>{priceText}<span className="landing-price-period"> /month</span></strong>
                   <span className="landing-plan-subtitle">{subLabel}</span>
                   {isAnnual && (
@@ -566,7 +548,6 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
       <section className="pricing-faq-section" id="faq">
         <div className="pricing-faq-heading">
           <h2>Pricing questions</h2>
-          <p>Clear answers before you choose a PodPilot plan.</p>
         </div>
 
         <div className="pricing-faq-list">
@@ -598,13 +579,6 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
             <span>Ask Support</span>
             <ArrowRight size={16} strokeWidth={2} style={{ marginLeft: "4px" }} />
           </a>
-        </div>
-      </section>
-
-      <section className="relaunch-final">
-        <div className="landing-container relaunch-final-inner">
-          <div><span className="relaunch-eyebrow">Ready when your next batch is</span><h2>Choose your marketplaces. Keep the workflow together.</h2><p>Clear monthly or annual billing, with account management through Paddle.</p></div>
-          <a className="landing-btn landing-btn-primary" href="#top-plans">View subscription plans <ArrowRight size={17} /></a>
         </div>
       </section>
 
