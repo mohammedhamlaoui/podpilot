@@ -1,15 +1,16 @@
-export async function retryRateLimitedUpload(upload, {
+export async function retryRateLimitedRequest(request, {
   stopped = () => false,
+  stoppedMessage = "Request stopped.",
   onWait = () => {},
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   for (let attempt = 0; ; attempt++) {
-    if (stopped()) throw new Error("Upload stopped.");
+    if (stopped()) throw new Error(stoppedMessage);
     try {
-      return await upload();
+      return await request();
     } catch (error) {
-      // A 429 rejects the request before upload. Other failures may have
-      // occurred after saving the file and cannot be safely replayed.
+      // Retry explicit rate-limit rejections. An ambiguous failure may have
+      // already consumed credits or saved a file.
       if (error?.response?.status !== 429 || attempt >= 3 || stopped()) throw error;
       const retryAfter = error.response.headers?.["retry-after"];
       const seconds = Number(retryAfter);
@@ -23,4 +24,8 @@ export async function retryRateLimitedUpload(upload, {
       onWait(0);
     }
   }
+}
+
+export function retryRateLimitedUpload(upload, options) {
+  return retryRateLimitedRequest(upload, { ...options, stoppedMessage: "Upload stopped." });
 }

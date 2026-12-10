@@ -1,4 +1,4 @@
-import { retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
+import { retryRateLimitedRequest, retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -328,6 +328,7 @@ export default function DesignManager({
   }, []);
 
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+  const [aiRetrySeconds, setAiRetrySeconds] = useState(0);
   const [generatingAllIndex, setGeneratingAllIndex] = useState(0);
   const [generatingAllTotal, setGeneratingAllTotal] = useState(0);
   const [generatingAllError, setGeneratingAllError] = useState("");
@@ -1278,6 +1279,7 @@ export default function DesignManager({
     setOpenCreateMenu(null);
     setAiError("");
     setAiResult(null);
+    setAiRetrySeconds(0);
     setIsGeneratingAll(true);
     setShowBatchProgressModal(true);
     setGeneratingAllIndex(0);
@@ -1322,13 +1324,16 @@ export default function DesignManager({
           hasLocalFile: Boolean(requestFile),
           imageSource: requestFile ? "local-file" : (image.previewDataUrl ? "local-preview" : "none"),
         });
-        const result = await generateDraftListingContent("teepublic", {
-          filename: requestFile?.name || image.name || "",
-          title: draft.title,
-          description: draft.description,
-          primary_tag: tags[0] || "",
-          supporting_tags: tags.slice(1).join(", "),
-        }, requestFile);
+        const result = await retryRateLimitedRequest(
+          () => generateDraftListingContent("teepublic", {
+            filename: requestFile?.name || image.name || "",
+            title: draft.title,
+            description: draft.description,
+            primary_tag: tags[0] || "",
+            supporting_tags: tags.slice(1).join(", "),
+          }, requestFile),
+          { stopped: () => stopGeneratingAllRef.current, onWait: setAiRetrySeconds },
+        );
 
         if (stopGeneratingAllRef.current) {
           break;
@@ -1687,7 +1692,9 @@ export default function DesignManager({
                 <>
                   <div className="pp-loading-card-spinner" />
                   <h3 className="pp-loading-card-title">
-                    Generating listing {generatingAllIndex} of {generatingAllTotal}
+                    {aiRetrySeconds > 0
+                    ? `Rate limited. Retrying listing ${generatingAllIndex} of ${generatingAllTotal} in ${aiRetrySeconds}s…`
+                    : `Generating listing ${generatingAllIndex} of ${generatingAllTotal}`}
                   </h3>
                   <p className="pp-loading-card-subtitle">
                     Please wait while PodPilot prepares your designs.

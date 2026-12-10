@@ -1,3 +1,4 @@
+import { retryRateLimitedRequest } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -109,6 +110,7 @@ export default function TeePublicEditor({
   const [aiError, setAiError] = useState("");
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+  const [aiRetrySeconds, setAiRetrySeconds] = useState(0);
   const [generatingAllIndex, setGeneratingAllIndex] = useState(0);
   const [generatingAllTotal, setGeneratingAllTotal] = useState(0);
   const [generatingAllError, setGeneratingAllError] = useState("");
@@ -627,6 +629,7 @@ export default function TeePublicEditor({
     setPasteMenuOpen(false);
     setAiError("");
     setAiResult(null);
+    setAiRetrySeconds(0);
     setIsGeneratingAll(true);
     setShowBatchProgressModal(true);
     setGeneratingAllIndex(0);
@@ -677,7 +680,10 @@ export default function TeePublicEditor({
           };
 
       try {
-        const result = await requestAiListingForDesign(item, currentMetadata, i, isActiveDesign ? pendingReplacementFile : null);
+        const result = await retryRateLimitedRequest(
+          () => requestAiListingForDesign(item, currentMetadata, i, isActiveDesign ? pendingReplacementFile : null),
+          { stopped: () => stopGeneratingAllRef.current, onWait: setAiRetrySeconds },
+        );
         if (stopGeneratingAllRef.current) {
           break;
         }
@@ -1675,7 +1681,9 @@ export default function TeePublicEditor({
               <>
                 <div className="pp-loading-card-spinner" />
                 <h3 className="pp-loading-card-title">
-                  Generating listing {generatingAllIndex} of {generatingAllTotal}
+                  {aiRetrySeconds > 0
+                    ? `Rate limited. Retrying listing ${generatingAllIndex} of ${generatingAllTotal} in ${aiRetrySeconds}s…`
+                    : `Generating listing ${generatingAllIndex} of ${generatingAllTotal}`}
                 </h3>
                 <p className="pp-loading-card-subtitle">
                   Please wait while PodPilot prepares your designs.
