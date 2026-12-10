@@ -205,19 +205,21 @@ function PricingOffer() {
 
   return (
     <aside className="pricing-offer" aria-label="Limited-time pricing offer">
-      <a className="pricing-offer-badge" href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>
-        <Gift className="pricing-offer-gift" size={22} aria-hidden="true" />
-        <span className="pricing-offer-label">
-          <strong>Buy 1 Year, Get 1 Year Free</strong>
-          <span aria-hidden="true">→</span>
-        </span>
-      </a>
-      <span className="pricing-offer-eligibility">Redbubble + TeePublic Annual · New users · Code <code>{offerCode}</code></span>
       <time dateTime={new Date(offerEndsAt).toISOString()} aria-label={`Offer ends ${new Date(offerEndsAt).toUTCString()}`}>
         {units.map(([value, unit]) => (
           <span key={unit} aria-hidden="true"><b>{String(value).padStart(2, "0")}</b>{unit}</span>
         ))}
       </time>
+      <span className="pricing-offer-code">Redbubble + TeePublic Annual · Code <code>{offerCode}</code></span>
+      <a className="pricing-offer-badge" href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>
+        <span className="pricing-offer-limited">Limited time</span>
+        <span className="pricing-offer-label">
+          <Gift size={16} aria-hidden="true" />
+          <strong>Buy 1 Year, Get 1 Year Free</strong>
+          <ArrowRight size={14} aria-hidden="true" />
+        </span>
+        <span className="pricing-offer-eligibility">New users only</span>
+      </a>
     </aside>
   );
 }
