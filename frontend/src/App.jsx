@@ -1,6 +1,7 @@
 import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CreditCard, HandCoins, CirclePlay } from "lucide-react";
+import WorkspaceLoading from "./components/WorkspaceLoading";
 import AccountAccessGate from "./auth/AccountAccessGate";
 import { useAuth } from "./auth/AuthContext";
 import Dashboard from "./components/Dashboard";
@@ -431,7 +432,7 @@ function mergeDesignCollections(currentDesigns = [], incomingDesigns = [], marke
   return nextOrder.map((item) => (typeof item === "string" ? byKey.get(item) : item)).filter(Boolean);
 }
 
-function SubscriptionHydrationScreen({ error, onRetry, isRetrying }) {
+function SubscriptionAccessError({ error, onRetry, isRetrying }) {
   return (
     <main className="pp-workspace-loader">
       <div className="pp-workspace-loader-card">
@@ -440,19 +441,12 @@ function SubscriptionHydrationScreen({ error, onRetry, isRetrying }) {
           <span>PodPilot</span>
         </header>
         <div className="pp-workspace-loader-copy" role="status">
-          <h1>{error ? "Workspace access unavailable" : "Opening your workspace"}</h1>
-          <p>{error || "We're confirming your account access."}</p>
+          <h1>Workspace access unavailable</h1>
+          <p>{error}</p>
         </div>
-        {error ? (
-          <button type="button" className="primary-button" onClick={onRetry} disabled={isRetrying}>
-            {isRetrying ? "Checking..." : "Try again"}
-          </button>
-        ) : (
-          <div className="pp-workspace-loader-preview" aria-hidden="true">
-            <div className="pp-workspace-loader-sidebar"><span /><span /><span /></div>
-            <div className="pp-workspace-loader-content"><span /><span /><span /></div>
-          </div>
-        )}
+        <button type="button" className="primary-button" onClick={onRetry} disabled={isRetrying}>
+          {isRetrying ? "Checking..." : "Try again"}
+        </button>
       </div>
     </main>
   );
@@ -1923,17 +1917,7 @@ function WorkspaceApp() {
   }
 
   // ── Render gates ──────────────────────────────────────────────────────────
-  if (authLoading) {
-    return (
-      <div className="pp-loading pp-session-launch" role="status">
-        <div className="pp-session-launch-mark" aria-hidden="true">
-          <img src="/brand/podpilot-logo.svg" alt="" width="56" height="56" />
-        </div>
-        <strong>Opening PodPilot</strong>
-        <div className="pp-session-launch-track" aria-hidden="true"><span /></div>
-      </div>
-    );
-  }
+  if (authLoading) return <WorkspaceLoading />;
 
   if (!isValidRoute(window.location.pathname)) {
     return <NotFoundPage isAuthenticated={isAuthenticated} theme={theme} />;
@@ -2039,7 +2023,7 @@ function WorkspaceApp() {
 
   if (subscriptionError && !subscriptionLoaded && !subscriptionLoading) {
     return (
-      <SubscriptionHydrationScreen
+      <SubscriptionAccessError
         error={subscriptionError}
         isRetrying={subscriptionLoading}
         onRetry={() => fetchSubscriptionAndAccess({ reason: "retry" })}
@@ -2048,7 +2032,7 @@ function WorkspaceApp() {
   }
 
   if (subscriptionLoading || !subscriptionLoaded) {
-    return <SubscriptionHydrationScreen />;
+    return <WorkspaceLoading />;
   }
 
   // ── Marketplace-specific state ────────────────────────────────────────────

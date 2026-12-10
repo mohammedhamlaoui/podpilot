@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { whoami } from "../api/client";
+import WorkspaceLoading from "../components/WorkspaceLoading";
 import "./account-access.css";
 
 export function isAccountRestricted(error) {
@@ -76,7 +77,7 @@ export default function AccountAccessGate({ children }) {
   if (!userId || !token) return children;
   const state = result?.userId === userId ? result.state : "checking";
   if (state === "active") return children;
-  if (state === "checking") return <main className="account-access" role="status">Checking account access…</main>;
+  if (state === "checking") return <WorkspaceLoading />;
 
   return (
     <main className="account-access">
