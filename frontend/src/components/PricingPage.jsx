@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, LockKeyhole, CreditCard } from "lucide-react";
+import { CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "./Icon";
 import { openPaddleCheckout, isPaddleConfigured } from "../lib/paddle";
@@ -206,9 +206,11 @@ function PricingOffer() {
   return (
     <aside className="pricing-offer" aria-label="Limited-time pricing offer">
       <a className="pricing-offer-badge" href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>
-        <WandSparkles size={17} aria-hidden="true" />
-        <strong>Buy 1 Year, Get 1 Year Free</strong>
-        <span aria-hidden="true">→</span>
+        <Gift className="pricing-offer-gift" size={22} aria-hidden="true" />
+        <span className="pricing-offer-label">
+          <strong>Buy 1 Year, Get 1 Year Free</strong>
+          <span aria-hidden="true">→</span>
+        </span>
       </a>
       <span className="pricing-offer-eligibility">Redbubble + TeePublic Annual · New users · Code <code>{offerCode}</code></span>
       <time dateTime={new Date(offerEndsAt).toISOString()} aria-label={`Offer ends ${new Date(offerEndsAt).toUTCString()}`}>

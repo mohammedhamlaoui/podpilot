@@ -227,19 +227,22 @@
   color: var(--pricing-ink);
   text-align: center;
 }
-.pricing-offer-badge {
+.pricing-page a.pricing-offer-badge {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 5px;
+  padding: 10px 19px;
   border-radius: 999px;
   background: linear-gradient(115deg, #5523ae, #7736d9);
-  color: #faf5ff;
+  color: #faf5ff !important;
   box-shadow: 0 6px 20px #6529c04d;
   font-size: clamp(.85rem, 3.2vw, 1rem);
   text-decoration: none;
 }
-.pricing-offer-badge:hover { color: #faf5ff; background: #5825aa; }
+.pricing-page a.pricing-offer-badge:hover { background: #5825aa; }
+.pricing-offer-label { display: inline-flex; align-items: center; gap: 8px; }
+.pricing-offer-badge :is(.pricing-offer-label, strong, .pricing-offer-gift) { color: inherit; }
 .pricing-offer-eligibility { font-size: .73rem; }
 .pricing-offer time { display: flex; gap: 5px; font-size: .67rem; font-variant-numeric: tabular-nums; }
 .pricing-offer time span { display: grid; min-width: 35px; }
