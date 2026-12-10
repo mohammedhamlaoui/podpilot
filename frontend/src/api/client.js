@@ -270,6 +270,7 @@ api.interceptors.response.use(
     const originalConfig = error?.config || {};
     const shouldRefresh =
       status === 401 &&
+      !originalConfig.signal?.aborted &&
       !originalConfig._podpilotAuthRetry &&
       isProtectedApiRequest(originalConfig.url || "");
 
@@ -289,8 +290,12 @@ api.interceptors.response.use(
           endpoint: originalConfig.url,
           status: refreshError?.response?.status || refreshError?.status || null,
         });
-        clearProtectedResourceCache();
-        notifyAuthRequired("session_expired");
+        if (!originalConfig.signal?.aborted && !refreshError?.code?.startsWith("ERR_CANCELED") &&
+            (!refreshError?.config || Number(refreshError?.response?.status) === 401)) {
+          clearProtectedResourceCache();
+          notifyAuthRequired("session_expired");
+        }
+        return Promise.reject(refreshError);
       }
     }
 
