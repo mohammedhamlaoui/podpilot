@@ -1919,8 +1919,6 @@ function WorkspaceApp() {
   }
 
   // ── Render gates ──────────────────────────────────────────────────────────
-  if (authLoading) return <WorkspaceLoading />;
-
   if (!isValidRoute(window.location.pathname)) {
     return <NotFoundPage isAuthenticated={isAuthenticated} theme={theme} />;
   }
@@ -2013,6 +2011,10 @@ function WorkspaceApp() {
   if (window.location.pathname === "/thank-you" || window.location.pathname === "/extension-installed") {
     return <ThankYouPage />;
   }
+
+  if (authLoading) return /^\/(?:dashboard|redbubble|teepublic|queue|profile)(?:\/|$)/.test(window.location.pathname)
+    ? <WorkspaceLoading />
+    : null;
 
   if (!isAuthenticated) {
     return <LoginPage />;

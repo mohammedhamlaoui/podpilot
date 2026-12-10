@@ -393,6 +393,10 @@ export async function openPaddleCheckout({
     });
   }
 
+  const offerSettings = resolvedCheckoutConfig?.transaction_id
+    ? { showAddDiscounts: false, successUrl: undefined }
+    : planKey === "all_platforms" ? { showAddDiscounts: false } : {};
+
   try {
     const checkoutPayload = resolvedCheckoutConfig?.transaction_id
       ? { transactionId: resolvedCheckoutConfig.transaction_id }
@@ -422,7 +426,7 @@ export async function openPaddleCheckout({
       paddle.Checkout.open({
         settings: checkoutSettings({
           displayMode: "inline",
-          ...(resolvedCheckoutConfig?.transaction_id ? { showAddDiscounts: false } : {}),
+          ...offerSettings,
           frameTarget,
           frameInitialHeight: 450,
           frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
@@ -436,7 +440,7 @@ export async function openPaddleCheckout({
       }
       paddle.Checkout.open({
         ...checkoutPayload,
-        settings: checkoutSettings(resolvedCheckoutConfig?.transaction_id ? { showAddDiscounts: false } : {})
+        settings: checkoutSettings(offerSettings)
       });
     }
     return () => {

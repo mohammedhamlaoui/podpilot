@@ -284,6 +284,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const [params, setParams] = useState(readCheckoutParams);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const [coupon, setCoupon] = useState("");
   const [loadingPaddle, setLoadingPaddle] = useState(false);
   const [paddleLoadError, setPaddleLoadError] = useState(false);
   const [paddleErrorMessage, setPaddleErrorMessage] = useState("");
@@ -325,6 +326,9 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const aiCreditPackInfo = AI_CREDIT_PACKS_INFO[credits] || AI_CREDIT_PACKS_INFO[1000];
   const planInfo = isAiCreditsCheckout ? aiCreditPackInfo : (PLANS_INFO[plan] || PLANS_INFO["all-platforms"]);
   const billingInfo = isAiCreditsCheckout ? aiCreditPackInfo : (planInfo[billing] || planInfo.annual);
+  const promoApplied = Boolean(checkoutConfig?.transaction_id);
+  const allowOfferCode = !isAiCreditsCheckout && plan === "all-platforms" && billing === "annual";
+
   const selectedPriceId = !checkoutConfigLoading ? checkoutConfig?.selected_price_id || checkoutConfig?.price_id || "" : "";
   const hasValidSelectedPriceId = isValidPaddlePriceId(selectedPriceId);
   const checkoutIntentId = checkoutConfig?.checkout_intent_id || "";
@@ -548,13 +552,15 @@ function OfferCheckoutPage({ theme, setTheme }) {
           {checkoutSuccess ? (
             /* SUCCESS VIEW */
             <div className="checkout-success-container">
-              <div className="checkout-success-card animate-fade-in">
+              <div className={`checkout-success-card animate-fade-in${promoApplied ? " checkout-promo-success" : ""}`}>
                 <div className="checkout-success-icon-wrapper">
-                  <CheckCircle2 size={48} className="checkout-success-icon animate-scale-up" />
+                  {promoApplied ? <Sparkles size={48} className="checkout-success-icon animate-scale-up" /> : <CheckCircle2 size={48} className="checkout-success-icon animate-scale-up" />}
                 </div>
-                <h2>{isAiCreditsCheckout ? "AI Credits Purchased!" : "Subscription Activated!"}</h2>
+                <h2>{promoApplied ? "Your bonus year is unlocked!" : isAiCreditsCheckout ? "AI Credits Purchased!" : "Subscription Activated!"}</h2>
                 <p>
-                  {isAiCreditsCheckout ? (
+                  {promoApplied ? (
+                    <>You got two years of <strong>Redbubble + TeePublic</strong> for the price of one.</>
+                  ) : isAiCreditsCheckout ? (
                     <>Thank you for buying <strong>{planInfo.name}</strong>.</>
                   ) : (
                     <>Thank you for subscribing to the <strong>{planInfo.name}</strong> ({billing === "annual" ? "Annual" : "Monthly"}).</>
@@ -600,9 +606,23 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       <span>{checkoutConfigError}</span>
                     </div>
                   )}
+                  {allowOfferCode && !promoApplied && (
+                    <form className="checkout-offer-code" onSubmit={(event) => {
+                      event.preventDefault();
+                      const code = coupon.trim().toUpperCase();
+                      if (!code) return;
+                      const query = new URLSearchParams({ plan: "all-platforms", billing: "annual", promo: code });
+                      window.location.assign(`/checkout?${query}`);
+                    }}>
+                      <label htmlFor="combined-offer-code">PodPilot offer code</label>
+                      <input id="combined-offer-code" value={coupon} onChange={(event) => setCoupon(event.target.value)} placeholder="Enter your code" required maxLength={32} />
+                      <button type="submit" className="landing-btn landing-btn-primary">Apply</button>
+                    </form>
+                  )}
+                  {promoApplied && <div className="checkout-offer-applied"><Sparkles size={21} aria-hidden="true" /><div><strong>Bonus year applied</strong><br />$109.90 before taxes today. Year 2 is free. Regular annual billing resumes in year 3.</div></div>}
                   <p className="checkout-billing-note">
                     {checkoutConfigLoading
-                      ? "Confirming your offer..."
+                      ? ""
                       : isAiCreditsCheckout
                       ? `${planInfo.name} for ${billingInfo.total}.`
                       : `Plan price: ${billingInfo.total}. Paddle will show applicable taxes and the final amount before payment.`}
@@ -736,22 +756,6 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       >
                         Retry inline checkout
                       </button>
-                    </div>
-                  )}
-
-                  {(checkoutConfigLoading || (loadingPaddle && !paddleLoadError)) && (
-                    <div className="paddle-loading-skeleton" role="status" aria-live="polite">
-                      <div className="paddle-skeleton-header">
-                        <span className="skeleton-pill wide" />
-                        <span className="skeleton-pill" />
-                      </div>
-                      <div className="paddle-skeleton-card">
-                        <span className="skeleton-line" />
-                        <span className="skeleton-line short" />
-                        <span className="skeleton-input" />
-                        <span className="paddle-skeleton-button" />
-                      </div>
-                      <p>Verifying checkout details...</p>
                     </div>
                   )}
 

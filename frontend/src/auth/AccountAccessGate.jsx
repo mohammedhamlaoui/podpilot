@@ -77,7 +77,11 @@ export default function AccountAccessGate({ children }) {
   if (!userId || !token) return children;
   const state = result?.userId === userId ? result.state : "checking";
   if (state === "active") return children;
-  if (state === "checking") return <WorkspaceLoading />;
+  if (state === "checking") {
+    return /^\/(?:dashboard|redbubble|teepublic|queue|profile)(?:\/|$)/.test(window.location.pathname)
+      ? <WorkspaceLoading />
+      : children;
+  }
 
   return (
     <main className="account-access">

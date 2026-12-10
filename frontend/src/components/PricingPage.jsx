@@ -170,7 +170,6 @@ const visibleAiCreditPacks = aiCreditPacks.filter((pack) => [1000, 10000].includ
 function PricingOffer() {
   const [offer, setOffer] = useState(null);
   const [seconds, setSeconds] = useState(0);
-  const [copyStatus, setCopyStatus] = useState("");
   const offerCode = offer?.code;
   const offerEndsAt = Date.parse(offer?.ends_at);
 
@@ -206,23 +205,12 @@ function PricingOffer() {
 
   return (
     <aside className="pricing-offer" aria-label="Limited-time pricing offer">
-      <div>
+      <a className="pricing-offer-badge" href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>
+        <WandSparkles size={17} aria-hidden="true" />
         <strong>Buy 1 Year, Get 1 Year Free</strong>
-        <span>New users get two years of Redbubble + TeePublic for the price of one.</span>
-        <div className="pricing-offer-coupon">
-          <code>{offerCode}</code>
-          <button type="button" onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(offerCode);
-              setCopyStatus("Copied");
-            } catch {
-              setCopyStatus("Select and copy the code above.");
-            }
-          }}>Copy checkout code</button>
-          <span role="status">{copyStatus}</span>
-          <a href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>Claim offer</a>
-        </div>
-      </div>
+        <span aria-hidden="true">→</span>
+      </a>
+      <span className="pricing-offer-eligibility">Redbubble + TeePublic Annual · New users · Code <code>{offerCode}</code></span>
       <time dateTime={new Date(offerEndsAt).toISOString()} aria-label={`Offer ends ${new Date(offerEndsAt).toUTCString()}`}>
         {units.map(([value, unit]) => (
           <span key={unit} aria-hidden="true"><b>{String(value).padStart(2, "0")}</b>{unit}</span>
@@ -371,12 +359,13 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
         guestCtaLabel="View plans"
       />
 
+      <PricingOffer />
+
       {/* Hero Header Section */}
       <section className="pricing-hero">
         <div className="pricing-hero-inner">
           <h1>PodPilot <span>pricing</span></h1>
           <p>Upload to Redbubble, TeePublic, or both.</p>
-          <PricingOffer />
         </div>
       </section>
 
