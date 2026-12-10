@@ -6,8 +6,10 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import httpx
@@ -379,6 +381,7 @@ class CheckoutRequest(BaseModel):
     billing_cycle: str = "monthly"
     intent_type: str = "subscription"
     credit_pack_id: Optional[str] = None
+    promo_code: Optional[str] = None
 
 
 
@@ -523,6 +526,91 @@ def _validate_checkout_price_id(*, price_id: str, env_name: str, intent_type: st
     )
 
 
+def _active_combined_promo():
+    if not all((config.PADDLE_COMBINED_PROMO_PRICE_ID, config.PADDLE_COMBINED_PROMO_DISCOUNT_ID,
+                config.PADDLE_COMBINED_PROMO_CODE)):
+        return None
+    try:
+        starts_at = datetime.fromisoformat(config.PADDLE_COMBINED_PROMO_STARTS_AT.replace("Z", "+00:00"))
+        ends_at = starts_at + timedelta(days=7)
+        if starts_at <= datetime.now(timezone.utc) < ends_at:
+            return starts_at, ends_at
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
+@router.get("/api/billing/combined-promo")
+def get_combined_promo():
+    window = _active_combined_promo()
+    if not window:
+        return {"offer": None}
+    return {"offer": {"code": config.PADDLE_COMBINED_PROMO_CODE, "ends_at": window[1].isoformat()}}
+
+
+def _combined_promo_price(code: str, plan: str, cycle: str, user: AuthUser) -> str:
+    price_id = config.PADDLE_COMBINED_PROMO_PRICE_ID
+    if (
+        plan != "all_platforms" or cycle != "annual"
+        or not config.PADDLE_COMBINED_PROMO_CODE
+        or not secrets.compare_digest(code.encode(), config.PADDLE_COMBINED_PROMO_CODE.encode())
+        or not price_id.startswith("pri_")
+        or not config.PADDLE_COMBINED_PROMO_DISCOUNT_ID.startswith("dsc_")
+    ):
+        raise HTTPException(status_code=400, detail="This offer is unavailable.")
+    window = _active_combined_promo()
+    if not window:
+        raise HTTPException(status_code=400, detail="This offer is unavailable.")
+    starts_at, _ = window
+    account = supabase_service.admin_client().auth.admin.get_user_by_id(user.id).user
+    created_at = getattr(account, "created_at", None)
+    if isinstance(created_at, str):
+        created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    if not created_at or created_at < starts_at or any(
+        item.get("paddle_subscription_id") or item.get("paddle_customer_id")
+        for item in subscription_service.get_user_subscription_history(user.id)
+    ):
+        raise HTTPException(status_code=403, detail="This offer is for new PodPilot accounts only.")
+    return price_id
+
+
+def _create_combined_promo_transaction(intent: dict, user: AuthUser, price_id: str) -> str:
+    if intent.get("paddle_transaction_id"):
+        return intent["paddle_transaction_id"]
+    base = "https://api.paddle.com" if config.PADDLE_ENVIRONMENT == "production" else "https://sandbox-api.paddle.com"
+    try:
+        response = httpx.post(
+            f"{base}/transactions",
+            headers={"Authorization": f"Bearer {_normalize_paddle_api_key(config.PADDLE_API_KEY)}"},
+            json={
+                "items": [{"price_id": price_id, "quantity": 1}],
+                "discount_id": config.PADDLE_COMBINED_PROMO_DISCOUNT_ID,
+                "collection_mode": "automatic",
+                "custom_data": {"user_id": user.id, "checkout_intent_id": intent["id"],
+                                "plan_key": "all_platforms", "billing_cycle": "annual"},
+            },
+            timeout=10,
+        )
+        response.raise_for_status()
+        transaction = response.json()["data"]
+        if transaction["discount_id"] != config.PADDLE_COMBINED_PROMO_DISCOUNT_ID:
+            raise ValueError("Unexpected promotion discount")
+        updated = (
+            supabase_service.admin_client().table(subscription_service.CHECKOUT_INTENT_TABLE)
+            .update({"paddle_transaction_id": transaction["id"]})
+            .eq("id", intent["id"]).is_("paddle_transaction_id", "null").execute()
+        )
+        if updated.data:
+            return transaction["id"]
+        winner = subscription_service.get_checkout_intent(intent["id"])
+        if winner and winner.get("paddle_transaction_id"):
+            return winner["paddle_transaction_id"]
+        raise ValueError("Missing linked promotional transaction")
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        logger.warning("[Checkout] promotional transaction failed error=%s", safe_error_type(error))
+        raise HTTPException(status_code=503, detail="Promotional checkout is temporarily unavailable.") from error
+
+
 @router.post("/api/billing/checkout")
 def get_checkout_price_id(
     payload: CheckoutRequest,
@@ -594,16 +682,20 @@ def get_checkout_price_id(
     if existing.get("paddle_subscription_id") and existing.get("status") in {"active", "trialing", "past_due", "paused"}:
         raise HTTPException(status_code=409, detail="Manage your existing subscription to change plans instead of starting another subscription.")
 
-    resolved_id = _resolve_subscription_price_id(plan=plan, cycle=cycle)
+    promo_code = (payload.promo_code or "").strip()
+    if promo_code:
+        resolved_id = _combined_promo_price(promo_code, plan, cycle, user)
+    else:
+        resolved_id = _resolve_subscription_price_id(plan=plan, cycle=cycle)
 
-    _validate_checkout_price_id(
-        price_id=resolved_id,
-        env_name=_subscription_price_env_name(plan=plan, cycle=cycle),
-        intent_type="subscription",
-        plan=plan,
-        cycle=cycle,
-    )
-    _verify_relaunch_subscription_price(resolved_id, plan, cycle)
+        _validate_checkout_price_id(
+            price_id=resolved_id,
+            env_name=_subscription_price_env_name(plan=plan, cycle=cycle),
+            intent_type="subscription",
+            plan=plan,
+            cycle=cycle,
+        )
+        _verify_relaunch_subscription_price(resolved_id, plan, cycle)
 
     logger.info(
         "[Checkout] request_id=%s user=%s plan=%s billing=%s price_suffix=%s",
@@ -636,6 +728,7 @@ def get_checkout_price_id(
             safe_error_type(error),
         )
 
+    transaction_id = _create_combined_promo_transaction(intent, user, resolved_id) if promo_code else None
     button_label = "Subscribe now"
     return {
         "intent_type": "subscription",
@@ -653,5 +746,6 @@ def get_checkout_price_id(
         "checkout_intent_status": intent.get("status") or "opened",
         "idempotency_key": intent.get("idempotency_key"),
         "reused_checkout_intent": reused,
+        **({"transaction_id": transaction_id} if transaction_id else {}),
         "affiliate_code": (attached_referral or {}).get("referral_code"),
     }

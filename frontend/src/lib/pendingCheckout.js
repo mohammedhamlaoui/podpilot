@@ -22,7 +22,7 @@ function normalizeBilling(billing) {
   return String(billing || "monthly").toLowerCase().trim() === "annual" ? "annual" : "monthly";
 }
 
-export function setPendingCheckoutPlan(plan, billingCycle = "monthly") {
+export function setPendingCheckoutPlan(plan, billingCycle = "monthly", promoCode = "") {
   try {
     const normalized = normalizePlan(plan);
     if (!normalized) {
@@ -32,6 +32,7 @@ export function setPendingCheckoutPlan(plan, billingCycle = "monthly") {
     const pending = {
       plan: normalized,
       billing_cycle: normalizeBilling(billingCycle),
+      ...(promoCode ? { promo_code: promoCode } : {}),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(pending));
     return pending;
@@ -53,6 +54,7 @@ export function getPendingCheckoutPlan() {
       return {
         plan,
         billing_cycle: normalizeBilling(parsed?.billing_cycle || parsed?.billingCycle),
+        ...(typeof parsed?.promo_code === "string" ? { promo_code: parsed.promo_code } : {}),
       };
     }
     const plan = normalizePlan(raw);

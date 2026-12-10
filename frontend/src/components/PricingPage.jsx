@@ -167,6 +167,71 @@ const aiCreditPacks = [
 
 const visibleAiCreditPacks = aiCreditPacks.filter((pack) => [1000, 10000].includes(pack.credits));
 
+function PricingOffer() {
+  const [offer, setOffer] = useState(null);
+  const [seconds, setSeconds] = useState(0);
+  const [copyStatus, setCopyStatus] = useState("");
+  const offerCode = offer?.code;
+  const offerEndsAt = Date.parse(offer?.ends_at);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+    fetch(`${apiBase}/api/billing/combined-promo`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (!controller.signal.aborted) setOffer(data?.offer || null); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!offerCode || !Number.isFinite(offerEndsAt)) return;
+    let timer;
+    function update() {
+      const remaining = Math.max(0, Math.ceil((offerEndsAt - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (remaining > 0) timer = window.setTimeout(update, 1000);
+    }
+    update();
+    return () => window.clearTimeout(timer);
+  }, [offerCode, offerEndsAt]);
+
+  if (seconds <= 0) return null;
+  const units = [
+    [Math.floor(seconds / 86400), "Days"],
+    [Math.floor(seconds / 3600) % 24, "Hours"],
+    [Math.floor(seconds / 60) % 60, "Min"],
+    [seconds % 60, "Sec"],
+  ];
+
+  return (
+    <aside className="pricing-offer" aria-label="Limited-time pricing offer">
+      <div>
+        <strong>Buy 1 Year, Get 1 Year Free</strong>
+        <span>New users get two years of Redbubble + TeePublic for the price of one.</span>
+        <div className="pricing-offer-coupon">
+          <code>{offerCode}</code>
+          <button type="button" onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(offerCode);
+              setCopyStatus("Copied");
+            } catch {
+              setCopyStatus("Select and copy the code above.");
+            }
+          }}>Copy checkout code</button>
+          <span role="status">{copyStatus}</span>
+          <a href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>Claim offer</a>
+        </div>
+      </div>
+      <time dateTime={new Date(offerEndsAt).toISOString()} aria-label={`Offer ends ${new Date(offerEndsAt).toUTCString()}`}>
+        {units.map(([value, unit]) => (
+          <span key={unit} aria-hidden="true"><b>{String(value).padStart(2, "0")}</b>{unit}</span>
+        ))}
+      </time>
+    </aside>
+  );
+}
+
 export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
   const [billingInterval, setBillingInterval] = useState("annual");
   const [checkoutPlan, setCheckoutPlan] = useState(null);
@@ -311,6 +376,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
         <div className="pricing-hero-inner">
           <h1>PodPilot <span>pricing</span></h1>
           <p>Upload to Redbubble, TeePublic, or both.</p>
+          <PricingOffer />
         </div>
       </section>
 

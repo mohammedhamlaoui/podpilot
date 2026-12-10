@@ -318,7 +318,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
   useEffect(() => {
     if (authLoading || isAuthenticated) return;
-    setPendingCheckoutPlan(plan, billing);
+    setPendingCheckoutPlan(plan, billing, new URLSearchParams(window.location.search).get("promo"));
     window.location.href = "/login";
   }, [authLoading, billing, isAuthenticated, plan]);
 
@@ -353,6 +353,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
     let active = true;
     const loadCheckoutConfig = async () => {
+      const promoCode = new URLSearchParams(window.location.search).get("promo");
       try {
         setCheckoutConfigLoading(true);
         setCheckoutConfigError("");
@@ -363,7 +364,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
               intent_type: "ai_credits",
               credit_pack_id: creditPackId || aiCreditPackInfo.id,
             })
-          : await getCheckoutConfig(plan, billing);
+          : await getCheckoutConfig(plan, billing, promoCode ? { promo_code: promoCode } : {});
         if (active) {
           setCheckoutConfig(data || null);
           setCheckoutConfigLoading(false);

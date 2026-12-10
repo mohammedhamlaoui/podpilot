@@ -565,3 +565,21 @@
 .pp-independence-dismiss:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { .pp-independence-notice { gap: 9px; padding: 12px; } .pp-independence-mark { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pp-independence-dismiss { transition: none; } }
+
+.pp-independence-notice {
+  --independence-ink: #14483e;
+  --independence-muted: #2d5a50;
+  --independence-mark: #d3eee4;
+  background: #edf8f3;
+  border-color: #b7dacd;
+}
+.pp-independence-notice .pp-independence-mark { background: var(--independence-mark); color: var(--independence-ink); }
+.pp-independence-notice strong, .pp-independence-notice .pp-independence-dismiss { color: var(--independence-ink); }
+.pp-independence-notice p { color: var(--independence-muted); }
+[data-theme="dark"] .pp-independence-notice {
+  --independence-ink: #b9f1dc;
+  --independence-muted: #a7d1c4;
+  --independence-mark: #214539;
+  background: #142a23;
+  border-color: #315a4c;
+}

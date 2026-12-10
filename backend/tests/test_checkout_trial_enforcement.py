@@ -25,6 +25,7 @@ class CheckoutTrialEnforcementTests(unittest.TestCase):
 
         with (
             patch.object(billing.rate_limiter, "enforce_user_limit"),
+            patch.object(billing.subscription_service, "get_user_subscription", return_value=None),
             patch.object(billing.subscription_service, "create_or_reuse_checkout_intent", return_value=({"id": "intent-1", "status": "opened"}, False)) as create_intent,
             patch.object(billing, "_verify_relaunch_subscription_price"),
             patch.object(billing.config, "PADDLE_REDBUBBLE_MONTHLY_PRICE_ID", "pri_paid"),
@@ -40,6 +41,40 @@ class CheckoutTrialEnforcementTests(unittest.TestCase):
         self.assertEqual(result["selected_price_id"], "pri_paid")
         self.assertEqual(result["display_cta"], "subscribe")
         self.assertEqual(create_intent.call_args.kwargs["selected_price_id"], "pri_paid")
+
+
+    def test_promotion_creates_only_the_combined_annual_transaction(self):
+        request = Request({"type": "http", "method": "POST", "headers": []})
+        user = AuthUser(id="new-customer", email=None, access_token="token")
+        config = {
+            "PADDLE_COMBINED_PROMO_PRICE_ID": "pri_offer",
+            "PADDLE_COMBINED_PROMO_DISCOUNT_ID": "dsc_offer",
+            "PADDLE_COMBINED_PROMO_CODE": "PODPILOTYEAR",
+        }
+        starts_at = billing.datetime.now(billing.timezone.utc) - billing.timedelta(days=1)
+        config["PADDLE_COMBINED_PROMO_STARTS_AT"] = starts_at.isoformat()
+        client = types.SimpleNamespace(auth=types.SimpleNamespace(admin=types.SimpleNamespace(
+            get_user_by_id=lambda user_id: types.SimpleNamespace(
+                user=types.SimpleNamespace(created_at=starts_at + billing.timedelta(hours=1)),
+            ),
+        )))
+        with (
+            patch.multiple(billing.config, **config),
+            patch.object(billing.supabase_service, "admin_client", return_value=client, create=True),
+            patch.object(billing.rate_limiter, "enforce_user_limit"),
+            patch.object(billing.subscription_service, "get_user_subscription", return_value=None),
+            patch.object(billing.subscription_service, "get_user_subscription_history", return_value=[]),
+            patch.object(billing.subscription_service, "create_or_reuse_checkout_intent", return_value=({"id": "intent-1"}, False)),
+            patch.object(billing, "_create_combined_promo_transaction", return_value="txn_offer"),
+        ):
+            payload = billing.CheckoutRequest(plan_key="all-platforms", billing_cycle="annual", promo_code="PODPILOTYEAR")
+            result = billing.get_checkout_price_id(payload, request, user, None)
+            self.assertEqual(result["transaction_id"], "txn_offer")
+            self.assertEqual(result["selected_price_id"], "pri_offer")
+            payload.plan_key = "redbubble"
+            with self.assertRaises(billing.HTTPException) as rejection:
+                billing.get_checkout_price_id(payload, request, user, None)
+            self.assertEqual(rejection.exception.status_code, 400)
 
 
 if __name__ == "__main__":

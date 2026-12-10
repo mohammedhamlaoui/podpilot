@@ -394,7 +394,9 @@ export async function openPaddleCheckout({
   }
 
   try {
-    const checkoutPayload = {
+    const checkoutPayload = resolvedCheckoutConfig?.transaction_id
+      ? { transactionId: resolvedCheckoutConfig.transaction_id }
+      : {
       items: [{ priceId: resolvedPriceId, quantity: 1 }],
       customer: checkoutCustomer,
       customData: Object.keys(customData).length > 0 ? customData : undefined,
@@ -420,6 +422,7 @@ export async function openPaddleCheckout({
       paddle.Checkout.open({
         settings: checkoutSettings({
           displayMode: "inline",
+          ...(resolvedCheckoutConfig?.transaction_id ? { showAddDiscounts: false } : {}),
           frameTarget,
           frameInitialHeight: 450,
           frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
@@ -433,7 +436,7 @@ export async function openPaddleCheckout({
       }
       paddle.Checkout.open({
         ...checkoutPayload,
-        settings: checkoutSettings()
+        settings: checkoutSettings(resolvedCheckoutConfig?.transaction_id ? { showAddDiscounts: false } : {})
       });
     }
     return () => {

@@ -1603,7 +1603,9 @@ function WorkspaceApp() {
     }
     clearPendingCheckoutPlan();
     const urlPlan = plan === "all_platforms" ? "all-platforms" : plan;
-    window.location.assign(`/checkout?plan=${encodeURIComponent(urlPlan)}&billing=${encodeURIComponent(billingCycle)}`);
+    const checkoutQuery = new URLSearchParams({ plan: urlPlan, billing: billingCycle });
+    if (pendingCheckout.promo_code) checkoutQuery.set("promo", pendingCheckout.promo_code);
+    window.location.assign(`/checkout?${checkoutQuery}`);
   }, [isAuthenticated]);
 
   function handleImportComplete(persistedDesigns) {
