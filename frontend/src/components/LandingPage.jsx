@@ -28,6 +28,7 @@ const authHref = "/dashboard";
 const navItems = [
   { label: "How It Works", href: "#how-it-works" },
   { label: "Blog", href: "/blog" },
+  { label: "Listing Doctor", href: "/listing-doctor" },
   { label: "Pricing", href: "/pricing" },
   { label: "FAQ", href: "/pricing#faq" },
 ];

@@ -4,6 +4,7 @@ import UploadedDesignCleanup from "./UploadedDesignCleanup";
 import { useMemo } from "react";
 import Icon from "./Icon";
 import { Sparkles, CreditCard, Puzzle, UserRound, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
+import DoctorHistory from "./DoctorHistory";
 import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
 import ThemeToggle from "./ThemeToggle";
 import { getPricingUrl } from "../lib/subscriptionAccess";
@@ -151,6 +152,7 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
 
       <AiCreditsDashboardCard />
 
+      <DoctorHistory />
       <div className="pp-dash-section pp-dash-platform-section">
         <div className="pp-dash-section-head">
           <h2>Platform Overview</h2>

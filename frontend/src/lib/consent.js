@@ -20,7 +20,7 @@ export function readConsent() {
 
 const containerId = "GTM-W4QX4FSM";
 const measurementId = "G-J7SCQ1GS9H";
-const publicPaths = new Set(["/", "/pricing", "/blog", "/help", "/contact",
+const publicPaths = new Set(["/", "/listing-doctor", "/pricing", "/blog", "/help", "/contact",
   "/affiliate-program", "/redbubble-automation-tool", "/teepublic-automation-tool"]);
 let initialized = false;
 let loading = false;

@@ -38,7 +38,10 @@ import {
 
 import { canonicalPath as extensionPath, canonicalUrl as extensionUrl, schemaGraph as extensionSchema, seoDescription as extensionDescription, seoTitle as extensionTitle } from "./components/ChromeExtensionPage";
 
+import { doctorMeta } from "./components/ListingDoctor";
+
 export const routeMetadata = {
+  "/listing-doctor": doctorMeta,
   [extensionPath]: {
     canonicalUrl: extensionUrl,
     schemaGraph: extensionSchema,

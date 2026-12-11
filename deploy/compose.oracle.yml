@@ -4,6 +4,7 @@ services:
       context: ../backend
       dockerfile: Dockerfile
     image: podpilot-api:local
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "172.18.0.2"]
     env_file:
       - /etc/podpilot/backend.env
     restart: unless-stopped
@@ -44,10 +45,14 @@ services:
         max-size: 10m
         max-file: "5"
     networks:
-      - internal
+      internal:
+        ipv4_address: 172.18.0.2
 
 networks:
   internal:
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
 
 volumes:
   caddy_data:

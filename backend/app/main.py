@@ -13,6 +13,7 @@ from app.api.affiliate import router as affiliate_router
 from app.api.paddle_webhook import router as paddle_webhook_router
 from app.api.admin.routes import router as admin_router
 from app.api.routes import router
+from app.api.listing_doctor import router as doctor_router
 from app.core.config import ALLOWED_ORIGINS, DEBUG
 from app.services import logging_utils, platform_settings_service, supabase_service
 
@@ -101,7 +102,8 @@ async def enforce_platform_controls(request, call_next):
             content={"detail": "Upload workflows are temporarily disabled."},
             headers={"Retry-After": "300"},
         )
-    if path.startswith("/api/ai/") and not platform_settings_service.enabled("ai_listing_enabled"):
+    ai_path = path.startswith("/api/ai/") or path == "/api/listing-doctor/analyze"
+    if ai_path and not platform_settings_service.enabled("ai_listing_enabled"):
         return JSONResponse(
             status_code=503,
             content={"detail": "AI features are temporarily disabled."},
@@ -121,6 +123,7 @@ app.add_middleware(
 )
 
 app.include_router(router)
+app.include_router(doctor_router)
 app.include_router(billing_router)
 app.include_router(affiliate_router)
 app.include_router(paddle_webhook_router)

@@ -18,6 +18,7 @@ import ImportDesigns from "./components/ImportDesigns";
 import TeePublicImport from "./components/TeePublicImport";
 import LoginPage from "./components/LoginPage";
 import LandingPage from "./components/LandingPage";
+import ListingDoctor from "./components/ListingDoctor";
 import PricingPage from "./components/PricingPage";
 import CheckoutPage from "./components/CheckoutPage";
 import ComparisonPage from "./components/ComparisonPage";
@@ -503,6 +504,7 @@ function isValidRoute(pathname) {
     "reset-password",
     "login",
     "signup",
+    "listing-doctor",
     "pricing",
     "ai-listing-generator",
     "redbubble-automation-tool",
@@ -589,6 +591,7 @@ function WorkspaceApp() {
     const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
     const publicExactPaths = [
       "/",
+      "/listing-doctor",
       "/pricing",
       "/blog",
       "/ai-listing-generator",
@@ -1331,6 +1334,7 @@ function WorkspaceApp() {
     if (
       isPasswordRecovery ||
       window.location.pathname === "/" ||
+      window.location.pathname === "/listing-doctor" ||
       window.location.pathname === "/pricing" ||
       window.location.pathname === "/ai-listing-generator" ||
       window.location.pathname === "/redbubble-automation-tool" ||
@@ -1935,6 +1939,7 @@ function WorkspaceApp() {
     return <LandingPage theme={theme} setTheme={setTheme} />;
   }
 
+  if (window.location.pathname === "/listing-doctor") return <ListingDoctor />;
   if (window.location.pathname === "/pricing") {
     return <PricingPage theme={theme} setTheme={setTheme} subscriptionSummary={subscriptionSummary} />;
   }

@@ -1,3 +1,4 @@
+import { recordDoctorSignup } from "../lib/doctorEvents";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -227,7 +228,8 @@ export default function LoginPage() {
           return;
         }
 
-        await signUpWithPassword({ email: cleanEmail, password });
+        const signup = await signUpWithPassword({ email: cleanEmail, password });
+        if (signup?.user?.identities?.length) recordDoctorSignup();
         setSuccess(AUTH_MESSAGES.signupSuccess);
         setNeedsConfirmation(true);
         pushToast("success", AUTH_MESSAGES.signupSuccess);

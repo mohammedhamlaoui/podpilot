@@ -9,7 +9,10 @@ import RedbubbleAutomationToolPage from "./RedbubbleAutomationToolPage";
 import TeePublicAutomationToolPage from "./TeePublicAutomationToolPage";
 import WhatsAppFloatingButton from "./WhatsAppFloatingButton";
 
+import ListingDoctor from "./ListingDoctor";
+
 const publicPages = {
+  "/listing-doctor": ListingDoctor,
   [extensionPath]: ChromeExtensionPage,
   "/affiliate-program": AffiliateProgramPage,
   "/redbubble-automation-tool": RedbubbleAutomationToolPage,

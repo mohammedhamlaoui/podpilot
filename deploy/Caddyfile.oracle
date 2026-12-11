@@ -1,7 +1,12 @@
 api.podpilot.space {
     encode zstd gzip
 
-    reverse_proxy api:8000
+    reverse_proxy api:8000 {
+        header_up -CF-Connecting-IP
+        header_up -True-Client-IP
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+    }
 
     header {
         X-Content-Type-Options nosniff

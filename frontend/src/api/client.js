@@ -117,6 +117,7 @@ function getRequestPath(url = "") {
 function isProtectedApiRequest(url = "") {
   const path = getRequestPath(url);
   if ([
+    "/api/listing-doctor/analyze",
     "/api/auth/check-email",
     "/api/affiliate/validate",
     "/api/affiliate/track-click",
