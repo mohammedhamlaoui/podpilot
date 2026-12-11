@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Sparkles, ArrowLeft, WandSparkles, RotateCcw, LoaderCircle, Heart } from "lucide-react";
+import AccountPlaceholder from "./AccountPlaceholder";
 import { useAuth } from "../auth/AuthContext";
 import api from "../api/client";
 import { useSeo } from "../utils/useSeo";
@@ -235,7 +236,7 @@ function DoctorPage({ user, loading }) {
 
   return <div className="listing-doctor">
     <header><LogoMark/><nav><a href="#how">How it works</a><a href="/redbubble-automation-tool">For Redbubble</a><a href="/teepublic-automation-tool">For TeePublic</a></nav>
-      {user ? <a className="ld-primary" href="/dashboard">Dashboard</a> : <div><a href="/login">Log in</a><a className="ld-primary" href="/signup" onClick={signup}>Create free account</a></div>}
+      {loading ? <AccountPlaceholder /> : user ? <a className="ld-primary" href="/dashboard">Dashboard</a> : <div><a href="/login">Log in</a><a className="ld-primary" href="/signup" onClick={signup}>Create free account</a></div>}
     </header>
     <main>
       <div className="ld-hero">
@@ -262,7 +263,7 @@ function DoctorPage({ user, loading }) {
               <div className="ld-actions"><button className="ld-primary" type="submit">{busy ? <LoaderCircle className="ld-spin" size={18}/> : <Sparkles size={18}/>}{review ? "Analyze optimized listing" : "Analyze Listing"}</button>
                 {!review && <button type="button" onClick={() => { setForm(empty); setError(""); }}><RotateCcw size={15}/> Clear form</button>}
               </div>
-              <small>{user ? "Each check uses one AI credit and requires marketplace access." : "Your first analysis is free. No account needed. Daily limits apply."}</small>
+              <small>{loading ? "\u00a0" : user ? "Each check uses one AI credit and requires marketplace access." : "Your first analysis is free. No account needed. Daily limits apply."}</small>
               {review && user && <p><button type="button" disabled={saved} onClick={save}>{saved ? "Saved to dashboard" : "Save original AI report"}</button> · <a href="/dashboard">History</a></p>}
             </fieldset>
             {busy && <p role="status" className="ld-busy">{busy}</p>}

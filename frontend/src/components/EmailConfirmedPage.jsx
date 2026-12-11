@@ -54,12 +54,12 @@ export default function EmailConfirmedPage() {
             </div>
 
             <a
-              href={target}
+              href={auth.loading ? undefined : target}
               className="auth-submit"
-              onClick={handleContinue}
+              onClick={auth.loading ? undefined : handleContinue}
               style={{ textDecoration: "none" }}
             >
-              {isAuthenticated ? "Go to dashboard" : "Go to login"}
+              {auth.loading ? "Checking session…" : isAuthenticated ? "Go to dashboard" : "Go to login"}
             </a>
           </div>
         </section>

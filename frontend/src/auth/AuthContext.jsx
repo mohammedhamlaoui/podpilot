@@ -5,7 +5,8 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
+  // Prerender and first client render must agree before the session is known.
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!supabase) {

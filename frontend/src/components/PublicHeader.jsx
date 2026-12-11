@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AccountPlaceholder from "./AccountPlaceholder";
 import { useAuth } from "../auth/AuthContext";
 import { LogoMark, LandingButton, UserMenu } from "./LandingPage";
 import ThemeToggle from "./ThemeToggle";
@@ -46,7 +47,7 @@ export default function PublicHeader({ theme, setTheme, guestCtaLabel = "Get Sta
           {setTheme && (
             <ThemeToggle theme={theme} setTheme={setTheme} className="landing-theme-toggle" />
           )}
-          {isAuthenticated ? (
+          {auth.loading ? <AccountPlaceholder /> : isAuthenticated ? (
             <UserMenu email={customerEmail} onSignOut={signOut} />
           ) : (
             <>
