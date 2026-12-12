@@ -21,7 +21,7 @@ const policySections = [
       "Design Metadata: Design titles, descriptions, tags, and product platform settings.",
       "Print-On-Demand Assets: Design images you upload to the dashboard for scheduling.",
       "Billing & Payment Status: Subscription status, plan tier, and subscription lifecycle events processed via Paddle. We never collect or store full credit card numbers.",
-      "Authentication Data: Session identifiers, token mappings, and authentication states processed securely via Supabase.",
+      "Authentication Data: Session identifiers, token mappings, and authentication states processed securely via our authentication provider.",
       "Technical Log Files: Application performance logs, browser extension communication parameters, and debug values to solve upload errors.",
     ],
   },
@@ -48,7 +48,7 @@ const policySections = [
   {
     title: "5. Data Storage and Image Retention Policy",
     body: [
-      "User-uploaded designs and metadata are securely stored using cloud storage services (including Cloudflare R2). Images are securely linked directly to your authenticated user account.",
+      "User-uploaded designs and metadata are securely stored using cloud storage services. Images are securely linked directly to your authenticated user account.",
       "To optimize storage and security, we enforce an automatic image retention policy: uploaded design files are kept for 20 days, then automatically deleted. Designs you manually delete are also removed from active storage.",
     ],
   },
@@ -56,7 +56,7 @@ const policySections = [
     title: "6. Payment & Authentication Providers",
     body: [
       "Subscription processing and payment checkouts are securely handled by our merchant of record, Paddle. PodPilot does not collect, receive, or store your payment details.",
-      "User sign-ins, password security, and session authentication are handled securely through Supabase, using industry-standard protocols.",
+      "User sign-ins, password security, and session authentication are handled securely through our authentication provider, using industry-standard protocols.",
     ],
   },
   {

@@ -107,6 +107,12 @@ function BlogShell({ theme, setTheme, children }) {
   );
 }
 
+function AccountButton() {
+  const { user } = useAuth();
+  return user ? <LandingButton href="/dashboard">Open dashboard</LandingButton>
+    : <LandingButton href="/signup">Create account</LandingButton>;
+}
+
 function BlogIndex({ theme, setTheme }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const filteredPosts = useMemo(
@@ -185,7 +191,7 @@ function BlogIndex({ theme, setTheme }) {
           <h2>Ready to upload your next POD batch faster?</h2>
           <p>Import designs, review metadata, check risk, and upload to Redbubble or TeePublic from one workflow.</p>
           <div className="blog-cta-actions">
-            <LandingButton>Start Free</LandingButton>
+            <AccountButton />
             <LandingButton variant="secondary" href="/pricing">View Pricing</LandingButton>
           </div>
         </section>
@@ -400,7 +406,7 @@ function BlogArticle({ post, theme, setTheme, canonicalPath }) {
               </> : <>
               <h2>{renderContentWithLinks(post.cta)}</h2>
               <div className="blog-cta-actions">
-                <LandingButton>Start Free</LandingButton>
+                <AccountButton />
                 <LandingButton variant="secondary" href="/help">Learn More</LandingButton>
               </div>
               </>}

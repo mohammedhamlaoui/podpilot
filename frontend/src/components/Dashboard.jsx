@@ -107,7 +107,6 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
 
   return (
     <div className="pp-dashboard">
-      <PlatformIndependenceNotice key={userId || "guest"} userId={userId} />
       <div className="pp-dash-header">
         <div>
           <h1>Dashboard</h1>
@@ -115,6 +114,7 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
         </div>
         <div className="pp-dash-header-right">
           <AiCreditsHeaderPill summary={subscriptionSummary} />
+          <PlatformIndependenceNotice key={userId} userId={userId} />
 
           <a
             href={pricingUrl}

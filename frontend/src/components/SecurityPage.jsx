@@ -7,8 +7,8 @@ const securitySections = [
   {
     title: "1. Browser-Based Automation Architecture",
     body: [
-      "Unlike risky server-side automated scrapers, PodPilot functions as a browser-native uploading assistant. The upload workflows run entirely inside your own local browser window session using a secure browser extension helper.",
-      "This approach mimics natural human mouse and keyboard form inputs. No browser sessions, cookies, or marketplace accounts are shared with our central servers.",
+      "PodPilot helps fill out upload forms in your browser while you are signed in to the marketplace.",
+      "Your marketplace session stays in your browser.",
     ],
   },
   {
@@ -21,21 +21,21 @@ const securitySections = [
   {
     title: "3. Enterprise-Grade Session Security",
     body: [
-      "Account security, profile creation, and session authorization are handled securely via Supabase using enterprise-standard OAuth 2.0 and JSON Web Token (JWT) standards.",
-      "All communications between your browser, the extension helper, and our FastAPI servers are encrypted in transit using industry-standard HTTPS (TLS 1.3) protocols.",
+      "PodPilot checks your sign-in session before granting access to your workspace.",
+      "Your browser and the extension use HTTPS to communicate with PodPilot.",
     ],
   },
   {
     title: "4. Secure Payments & Merchant Privacy",
     body: [
-      "PodPilot is fully integrated with Paddle, our secure merchant of record, to process subscription checkouts and billing events.",
-      "PodPilot never stores, parses, or handles full credit card numbers or raw payment credentials. All payment operations take place directly inside Paddle's PCI-DSS compliant overlays.",
+      "A payment provider handles subscription checkout and billing.",
+      "PodPilot does not store your full card number.",
     ],
   },
   {
     title: "5. Private Design Storage & Automatic Deletion",
     body: [
-      "Your uploaded design files and bulk spreadsheet metadata are stored in isolated cloud buckets (using secure Cloudflare R2 object storage). Access keys are highly restricted, and no other users can access your workspace.",
+      "Your designs and spreadsheet data are linked to your account. Access to these files is restricted.",
       "You maintain absolute copyright ownership of your print-on-demand designs. You can request a permanent purge of all files and account logs from our databases at any time by contacting support.",
     ],
   },
@@ -90,23 +90,23 @@ export default function SecurityPage() {
             <div className="security-icon-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "3rem" }}>
               <div style={{ background: "rgba(124, 58, 237, 0.03)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(124, 58, 237, 0.08)" }}>
                 <EyeOff size={24} style={{ color: "#7C3AED", marginBottom: "0.5rem" }} />
-                <h3 style={{ fontWeight: 600, fontSize: "1.1rem", marginBottom: "0.25rem" }}>Zero Password Risk</h3>
+                <h3 style={{ fontWeight: 600, fontSize: "1.1rem", marginBottom: "0.25rem" }}>Marketplace passwords</h3>
                 <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>We never ask for your Redbubble or TeePublic password.</p>
               </div>
               <div style={{ background: "rgba(124, 58, 237, 0.03)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(124, 58, 237, 0.08)" }}>
                 <Key size={24} style={{ color: "#7C3AED", marginBottom: "0.5rem" }} />
                 <h3 style={{ fontWeight: 600, fontSize: "1.1rem", marginBottom: "0.25rem" }}>Secure Session Auth</h3>
-                <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>Authentication is securely managed by Supabase endpoints.</p>
+                <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>Your session identifies you when you open your workspace.</p>
               </div>
               <div style={{ background: "rgba(124, 58, 237, 0.03)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(124, 58, 237, 0.08)" }}>
                 <Server size={24} style={{ color: "#7C3AED", marginBottom: "0.5rem" }} />
                 <h3 style={{ fontWeight: 600, fontSize: "1.1rem", marginBottom: "0.25rem" }}>Protected Storage</h3>
-                <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>Design files are kept private in secure Cloudflare R2 buckets.</p>
+                <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>Your uploaded files are private to your workspace.</p>
               </div>
               <div style={{ background: "rgba(124, 58, 237, 0.03)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(124, 58, 237, 0.08)" }}>
                 <ShieldAlert size={24} style={{ color: "#7C3AED", marginBottom: "0.5rem" }} />
                 <h3 style={{ fontWeight: 600, fontSize: "1.1rem", marginBottom: "0.25rem" }}>Merchant Privacy</h3>
-                <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>Checkouts are handled by Paddle with full PCI-DSS encryption.</p>
+                <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.4 }}>Your payment details go directly to the payment provider.</p>
               </div>
             </div>
 

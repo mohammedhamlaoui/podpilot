@@ -1908,7 +1908,7 @@ function WorkspaceApp() {
 
   // ── Render gates ──────────────────────────────────────────────────────────
   if (!isValidRoute(window.location.pathname)) {
-    return <NotFoundPage isAuthenticated={isAuthenticated} theme={theme} />;
+    return <NotFoundPage theme={theme} setTheme={setTheme} />;
   }
 
   if (isPasswordRecovery) {
