@@ -27,7 +27,7 @@ def migrate():
                     on conflict (id) do nothing
                 """, {**row, "analysis_result": Jsonb(row["analysis_result"])})
                 actual = db.execute("select * from listing_analyses where id=%s", (row["id"],)).fetchone()
-                if actual != {**row, "imported": True}:
+                if not actual or not actual["imported"] or any(actual[k] != v for k, v in row.items()):
                     raise RuntimeError("Report verification failed")
             total += 1
     print("Verified reports:", total)

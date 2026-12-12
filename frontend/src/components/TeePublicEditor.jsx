@@ -1,3 +1,4 @@
+import { EditorDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1578,7 +1579,11 @@ export default function TeePublicEditor({
             </button>
           )}
 
-                              <button
+                              <EditorDoctor design={design} userId={userId} form={form} marketplace="teepublic"
+              disabled={isWorkspaceLocked || isAiGenerating || isGeneratingAll || riskLoading}
+              unsavedImage={Boolean(pendingReplacementFile || isPreviewCleared)}
+              update={patch => { markDirty(); setForm(current => ({...current,...patch})); }}/>
+            <button
             type="button"
             className="tp-toolbar-btn ai-generate-button pp-stabilized-btn pp-ai-check-btn"
             onClick={handleRiskCheck}

@@ -33,10 +33,10 @@ def insert(row):
         from psycopg.types.json import Jsonb
         return db.execute("""
             insert into listing_analyses(user_id,marketplace,original_title,original_description,
-                original_tags,overall_score,analysis_result)
+                original_tags,overall_score,analysis_result,design_id,image_revision)
             values (%(user_id)s,%(marketplace)s,%(original_title)s,%(original_description)s,
-                %(original_tags)s,%(overall_score)s,%(analysis_result)s) returning id
-        """, {**row, "analysis_result": Jsonb(row["analysis_result"])}).fetchone()["id"]
+                %(original_tags)s,%(overall_score)s,%(analysis_result)s,%(design_id)s,%(image_revision)s) returning id
+        """, {"design_id": None, "image_revision": None, **row, "analysis_result": Jsonb(row["analysis_result"])}).fetchone()["id"]
 
 
 def page(owner, offset, search, marketplace):
@@ -65,3 +65,12 @@ def remove(owner, item, delete_original):
                          (owner, item)).fetchone()
         if row and row["imported"]:
             delete_original()
+
+def latest(owner):
+    with session(owner) as db:
+        return db.execute("""
+            select distinct on (design_id) design_id,id,marketplace,overall_score,
+                   original_title,original_description,original_tags,image_revision
+            from listing_analyses where user_id=%s and design_id is not null
+            order by design_id,created_at desc,id desc
+        """, (owner,)).fetchall()

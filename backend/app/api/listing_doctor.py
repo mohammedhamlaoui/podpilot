@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from app.api.routes import (
     _refund_ai_token, _require_marketplace_access, _reserve_ai_token,
@@ -19,6 +19,10 @@ from app.services.listing_doctor import Listing, Report, StrictModel, analyze, c
 from app.services.supabase_service import admin_client
 
 router = APIRouter(prefix="/api/listing-doctor")
+
+
+class ReviewInput(Listing):
+    design_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,128}$")
 
 
 class Snapshot(StrictModel):
@@ -63,24 +67,32 @@ def reserve_guest(key):
 @router.post("/analyze")
 async def review(request: Request):
     key = guest_key(request)
-    listing = await parse_body(request, Listing, 32768)
+    payload = await parse_body(request, ReviewInput, 32768)
+    design_id = getattr(payload, "design_id", None)
+    listing = Listing.model_validate(payload.model_dump(exclude={"design_id"}))
+    image = revision = None
     user = None
     if "authorization" in request.headers:
         user = await get_current_user(request, request.headers["authorization"])
         await run_in_threadpool(_require_marketplace_access, user.id, listing.marketplace)
     else:
+        if design_id:
+            raise HTTPException(401, "Sign in to check a saved design.")
         await security.verify_guest(request)
 
     if not configured():
         raise HTTPException(503, "AI reviews are not configured right now. Please try again later.")
 
-    async with security.generation(request, user.id if user else None, listing.model_dump()):
+    async with security.generation(request, user.id if user else None, payload.model_dump()):
+        if design_id:
+            from app.services.doctor_image import prepare
+            image, revision = await prepare(user.id, design_id, listing.marketplace)
         if user:
             reservation = await run_in_threadpool(_reserve_ai_token, user.id)
         else:
             await run_in_threadpool(reserve_guest, key)
         try:
-            result = await security.bounded(analyze(listing))
+            result = await security.bounded(analyze(listing, image) if image else analyze(listing))
         except (Exception, asyncio.CancelledError) as error:
             if user:
                 await run_in_threadpool(_refund_ai_token, user.id, reservation, reason="listing_doctor")
@@ -91,7 +103,9 @@ async def review(request: Request):
 
     if user and store.enabled:
         try:
-            saved_id = await run_in_threadpool(store.insert, history_row(user.id, listing, result))
+            row = history_row(user.id, listing, result)
+            row.update(design_id=design_id, image_revision=revision)
+            saved_id = await run_in_threadpool(store.insert, row)
             return {**result, "history_id": str(saved_id)}
         except HTTPException:
             # A completed analysis remains usable even if persistence fails.
@@ -141,6 +155,11 @@ def history(offset: int = Query(0, ge=0), q: str = Query("", max_length=180),
     return execute(query.select("id,original_title,marketplace,overall_score,created_at")
                    .eq("user_id", user.id).order("created_at", desc=True).order("id", desc=True)
                    .range(offset, offset + 9))
+
+
+@router.get("/history/scores")
+def scores(user: AuthUser = Depends(get_current_user)):
+    return store.latest(user.id) if store.enabled else []
 
 
 @router.get("/history/{item_id}")

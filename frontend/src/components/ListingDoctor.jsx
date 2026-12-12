@@ -1,3 +1,4 @@
+import { DesignPicker, DoctorThumbnail, listingFor } from "./DesignDoctor";
 import GuestChallenge from "./GuestChallenge";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Sparkles, ArrowLeft, WandSparkles, RotateCcw, LoaderCircle, Heart } from "lucide-react";
@@ -149,6 +150,9 @@ export default function ListingDoctor() {
 }
 
 function DoctorPage({ user, loading }) {
+  const [picker, setPicker] = useState(false);
+  const [picked, setPicked] = useState(null);
+  const [linked, link] = useState(null);
   const [challenge, setChallenge] = useState("");
   const [challengeId, resetChallenge] = useState(0);
   const [form, setForm] = useState(empty);
@@ -179,8 +183,8 @@ function DoctorPage({ user, loading }) {
     if (id && user) {
       setBusy("Opening saved review…");
       api.get(endpoint + "/history/" + encodeURIComponent(id)).then(({data}) => {
-        if (active) show({ title: data.original_title, description: data.original_description,
-          tags: data.original_tags, marketplace: data.marketplace }, data.analysis_result, true);
+        if (active) { link(data.design_id || null); show({ title: data.original_title, description: data.original_description,
+          tags: data.original_tags, marketplace: data.marketplace }, data.analysis_result, true); }
       }).catch(() => { if (active) setError("Could not open this saved analysis."); })
         .finally(() => { if (active) setBusy(""); });
     } else if (params.has("resume") && user) {
@@ -204,9 +208,9 @@ function DoctorPage({ user, loading }) {
     setError("");
     track("listing_analysis_started");
     try {
-      const {data} = await api.post(endpoint + "/analyze", listing, {
+      const {data} = await api.post(endpoint + "/analyze", linked ? {...listing,design_id:linked} : listing, {
         headers: user ? {} : { "X-Turnstile-Token": challenge },
-        timeout: 65000,
+        timeout: linked ? 150000 : 65000,
       });
       const { history_id, ...report } = data;
       show(listing, report, Boolean(history_id));
@@ -257,25 +261,34 @@ function DoctorPage({ user, loading }) {
         <h1>Listing <em>Doctor<svg viewBox="0 0 170 12" aria-hidden="true"><path d="M4 10Q69 -2 166 7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></svg></em></h1>
         <p>Make your Print-on-Demand listings better with AI.</p>
       </div>
-      <article ref={panel} tabIndex={-1} aria-busy={!!busy}>
+      {user && !review && <nav className="dd-tabs" aria-label="Listing source">
+        <button type="button" disabled={!!busy} aria-pressed={!picker} onClick={()=>setPicker(false)}>Enter manually</button>
+        <button type="button" disabled={!!busy} aria-pressed={picker} onClick={()=>setPicker(true)}>My designs</button>
+      </nav>}
+      {picker ? <DesignPicker userId={user.id} onPick={d=>{
+        const {design_id,...copy}=listingFor(d);
+        setPicked(d); link(design_id); setForm(editable(copy)); setPicker(false); setError("");
+      }}/> : <article ref={panel} tabIndex={-1} aria-busy={!!busy}>
         {review && <button className="ld-back" disabled={!!busy} onClick={() => { setReview(null); setError(""); history.replaceState(null, "", "/listing-doctor"); }}><ArrowLeft size={16}/> Edit original</button>}
         <div className={review ? "ld-columns ld-results" : "ld-columns"}>
           {review && <Feedback {...review}/>}
           <form onSubmit={run}>
             <fieldset disabled={!!busy || loading}>
+              {linked && <div className="dd-linked">{picked?.id === linked && <DoctorThumbnail design={picked} userId={user.id}/>}Checking the saved artwork too
+                <button type="button" onClick={()=>link(null)}>Unlink image</button></div>}
               {review ? <h2>Optimized listing</h2> : <>
                 <div className="ld-form-head"><h2>Your listing</h2>
-                  <button type="button" onClick={() => { setForm({...form, ...example}); setError(""); }}><WandSparkles size={15}/> Try an example</button>
+                  <button type="button" onClick={() => { link(null); setForm({...form, ...example}); setError(""); }}><WandSparkles size={15}/> Try an example</button>
                 </div>
                 <div className="ld-label" id="ld-market">Marketplace</div>
                 <div className="ld-platforms" role="group" aria-labelledby="ld-market">{Object.entries(platforms).map(([key, label]) =>
-                  <button type="button" key={key} aria-pressed={form.marketplace === key} onClick={() => setForm({...form, marketplace:key})}>
+                  <button type="button" key={key} disabled={!!linked && key!==form.marketplace} aria-pressed={form.marketplace === key} onClick={() => setForm({...form, marketplace:key})}>
                     <img src={`/brand/${key}-logo.svg`} alt="" width="24" height="24"/>{label}</button>)}</div>
               </>}
               <Fields key={review ? "optimized" : "original"} value={review ? draft : form} change={review ? setDraft : setForm} optimized={!!review}/>
               {!loading && !user && <GuestChallenge key={challengeId} onToken={setChallenge}/>}
               <div className="ld-actions"><button className="ld-primary" type="submit" disabled={!user && !challenge}>{busy ? <LoaderCircle className="ld-spin" size={18}/> : <Sparkles size={18}/>}{review ? "Analyze optimized listing" : "Analyze Listing"}</button>
-                {!review && <button type="button" onClick={() => { setForm(empty); setError(""); }}><RotateCcw size={15}/> Clear form</button>}
+                {!review && <button type="button" onClick={() => { link(null); setForm(empty); setError(""); }}><RotateCcw size={15}/> Clear form</button>}
               </div>
               <small>{loading ? "\u00a0" : user ? "Checks save to your history, use one AI credit and require marketplace access." : "Your first analysis is free. No account needed. Daily limits apply."}</small>
               {review && user && <p><button type="button" disabled={saved} onClick={save}>{saved ? "Saved to history" : "Save original AI report"}</button> · <a href="/dashboard/doctor">History</a></p>}
@@ -289,7 +302,7 @@ function DoctorPage({ user, loading }) {
           </form>
           {!review && <Preview form={form} busy={busy}/>}
         </div>
-      </article>
+      </article>}
       <section id="how"><Heart size={20} aria-hidden="true"/><h2>How Listing Doctor works</h2>
         <p>Paste your listing, review six quality scores, then copy the edits that fit your design.</p>
         <div><section><h3>Just getting started?</h3>See how to describe your artwork and choose relevant tags in plain language.</section>

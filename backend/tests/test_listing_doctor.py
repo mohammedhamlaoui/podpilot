@@ -120,3 +120,39 @@ def test_no_guest_autosave(client):
             patch.object(api, "reserve_guest"), patch.object(api, "analyze", return_value=report):
         assert client.post(path, json=listing).json() == report
         save.assert_not_called()
+
+
+def test_guest_cannot_attach_design(client):
+    with patch.object(api, "reserve_guest") as guest:
+        assert client.post(path, json={**listing, "design_id": "abc"}).status_code == 401
+        guest.assert_not_called()
+
+
+def test_linked_design_ownership_before_credit(client):
+    from app.services import doctor_image
+    with patch.object(api, "get_current_user", return_value=user), patch.object(api, "_require_marketplace_access"), \
+            patch.object(api, "_reserve_ai_token") as reserve, \
+            patch.object(doctor_image.supabase_service, "get_design_for_user", return_value=None) as get:
+        response = client.post(path, json={**listing, "design_id":"xyz"}, headers={"Authorization":"Bearer dummy"})
+        assert response.status_code == 404
+        get.assert_called_once_with("xyz", user.id)
+        reserve.assert_not_called()
+
+
+def test_linked_review_sends_artwork_and_links_history(client):
+    from app.services import doctor_image
+    image = "data:image/jpeg;base64,AABB"
+    with patch.object(api, "get_current_user", return_value=user), patch.object(api, "_require_marketplace_access"), \
+            patch.object(api, "_reserve_ai_token"), patch.object(api, "_refund_ai_token"), \
+            patch.object(doctor_image, "prepare", return_value=(image,"abc123")), \
+            patch.object(api.store,"enabled",True), patch.object(api.store,"insert",return_value="saved") as save, \
+            patch.object(service.config, "OPENROUTER_API_KEY", "dummy"), patch.object(service,"limited",new_callable=AsyncMock) as post:
+        post.return_value = MagicMock(is_success=True)
+        post.return_value.json.return_value = {"choices":[{"message":{"content":json.dumps(report)}}]}
+        response = client.post(path, json={**listing, "design_id":"xyz"}, headers={"Authorization":"Bearer dummy"})
+        assert response.status_code == 200
+        content = post.call_args.kwargs["json"]["messages"][1]["content"]
+        assert content[1]["image_url"]["url"] == image
+        assert "design_id" not in content[0]["text"]
+        assert save.call_args.args[0]["design_id"] == "xyz"
+        assert save.call_args.args[0]["image_revision"] == "abc123"

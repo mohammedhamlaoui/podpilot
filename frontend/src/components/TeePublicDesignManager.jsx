@@ -1,3 +1,4 @@
+import { useDesignDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest, retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -270,6 +271,7 @@ export default function DesignManager({
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState([]);
+  const doctor = useDesignDoctor(userId, "teepublic");
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [createImageIds, setCreateImageIds] = useState([]);
@@ -2550,6 +2552,8 @@ export default function DesignManager({
           />
         </label>
         <div className="manager-toolbar-actions">
+          {doctor.panel}
+          {selectedIds.length > 0 && doctor.bulk(designs.filter(item=>selectedIds.includes(item.id)))}
           {selectedIds.length > 0 && (
             <LoadingButton
               type="button"
@@ -2642,6 +2646,7 @@ export default function DesignManager({
                   </td>
                   <td>
                     <strong className="table-title">{design.title || "Untitled design"}</strong>
+                    {doctor.badge(design)}
                     <span className="table-subtext table-subtext-visible">{design.filename}</span>
                     <span className="clamp-text">{design.description || "No description"}</span>
                   </td>
