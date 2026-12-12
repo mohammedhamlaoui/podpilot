@@ -401,7 +401,7 @@ export default function LandingPage({ theme, setTheme }) {
               Organize designs, prepare listings with AI tools, and run Redbubble and TeePublic upload queues from your browser.
             </p>
             <div className="landing-hero-actions">
-              <LandingButton href="/pricing" giftIcon>Get Started Now</LandingButton>
+              <LandingButton href={isAuthenticated ? "/dashboard" : "/signup"} giftIcon>Get Started Now</LandingButton>
               <LandingButton href={CHROME_WEB_STORE_URL} variant="secondary" extensionIcon>Chrome Extension</LandingButton>
             </div>
             <small>One workspace for your designs, listings, and upload queues.</small>
@@ -488,7 +488,7 @@ export default function LandingPage({ theme, setTheme }) {
         <div className="landing-container landing-final-inner">
           <h2>Ready to bulk upload POD designs with less copy-paste?</h2>
           <div className="landing-hero-actions">
-            <LandingButton href="/pricing" giftIcon>Get Started Now</LandingButton>
+            <LandingButton href={isAuthenticated ? "/dashboard" : "/signup"} giftIcon>Get Started Now</LandingButton>
             <LandingButton href={CHROME_WEB_STORE_URL} variant="secondary" extensionIcon>Chrome Extension</LandingButton>
           </div>
         </div>

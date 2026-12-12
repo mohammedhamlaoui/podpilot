@@ -10,14 +10,13 @@ export default function PreviewModeBanner() {
         <Icon name="lock" />
       </div>
       <div className="pp-preview-banner-copy">
-        <strong>Your workspace is in preview mode</strong>
-        <span>Choose a plan to unlock PodPilot.</span>
+        <strong>Choose a plan to start uploading</strong>
+        <span>You can explore your dashboard for free. A subscription is required to automate uploads to Redbubble or TeePublic.</span>
       </div>
       <div className="pp-preview-banner-actions">
         <a className="primary-button" href={pricingUrl}>
-          Choose a plan
+          Choose your plan
         </a>
-        <a className="secondary-button" href={pricingUrl}>View plans</a>
       </div>
     </section>
   );

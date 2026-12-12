@@ -38,7 +38,6 @@ async function scenario({ status, credits = false, failPortal = false, missingBi
     '../lib/paddle': exportsFor({ CHECKOUT_CONFIGURATION_ERROR_MESSAGE: 'Configuration error', closePaddleCheckout: noOp,
       isCheckoutConfigurationError: () => false, openPaddleCheckout: async () => noOp,
       initializePaddlePaymentLink: async () => noOp, isPaddleConfigured: () => true }),
-    '../lib/pendingCheckout': exportsFor({ setPendingCheckoutPlan: noOp }),
     '../api/client': exportsFor({ getCheckoutConfig: async () => {
       if (status) throw { response: { status, data: { detail: 'Test checkout response' } } };
       return { selected_price_id: 'pri_fixture' };

@@ -58,7 +58,6 @@ import {
   listDesigns,
   updateDesignStatus,
 } from "./api/client";
-import { getPendingCheckoutPlan, clearPendingCheckoutPlan } from "./lib/pendingCheckout";
 import { debugSubscriptionLog, getSubscriptionFlags, openPricing, entitlementDeadline, applySubscriptionDeadline } from "./lib/subscriptionAccess";
 import {
   DEVICE_SWITCH_MESSAGE,
@@ -243,9 +242,6 @@ const EDITOR_VIEW_KEYS = {
   redbubble: "podpilot:redbubble:lastView",
   teepublic: "podpilot:teepublic:lastView",
 };
-const CHECKOUT_DEBUG =
-  import.meta.env.DEV ||
-  import.meta.env.VITE_ENABLE_CHECKOUT_DEBUG === "true";
 const COMPARISON_ROUTES = [
   "/compare/podpilot-vs-merchghost-vs-merchtitans",
   "/customers/compare/podpilot-vs-merchghost-vs-merchtitans",
@@ -1593,27 +1589,10 @@ function WorkspaceApp() {
     void refreshSubscriptionAfterCheckout();
   }, [isAuthenticated, userId, refreshSubscriptionAfterCheckout]);
 
-  // Resume Paddle checkout right after login/signup if a plan was pending.
-  // Subscription checkout always returns to the dedicated inline page.
   useEffect(() => {
-    if (!isAuthenticated) return;
-    const pendingCheckout = getPendingCheckoutPlan();
-    if (!pendingCheckout) return;
-    const plan = pendingCheckout.plan;
-    const billingCycle = pendingCheckout.billing_cycle || "monthly";
-    if (window.location.pathname === "/checkout") {
-      clearPendingCheckoutPlan();
-      return;
+    if (isAuthenticated && ["/login", "/signup"].includes(window.location.pathname)) {
+      window.history.replaceState(null, "", "/dashboard" + window.location.search + window.location.hash);
     }
-    if (CHECKOUT_DEBUG) {
-      // eslint-disable-next-line no-console
-      console.log(`[AuthFlow] pendingCheckoutPlan=${plan} billing=${billingCycle}`);
-    }
-    clearPendingCheckoutPlan();
-    const urlPlan = plan === "all_platforms" ? "all-platforms" : plan;
-    const checkoutQuery = new URLSearchParams({ plan: urlPlan, billing: billingCycle });
-    if (pendingCheckout.promo_code) checkoutQuery.set("promo", pendingCheckout.promo_code);
-    window.location.assign(`/checkout?${checkoutQuery}`);
   }, [isAuthenticated]);
 
   function handleImportComplete(persistedDesigns) {
