@@ -656,3 +656,18 @@
 @media (max-width: 900px) {
   .pp-notifications { position: fixed; top: 15vh; right: 16px; max-height: 75vh; overflow: auto; }
 }
+
+dialog.pp-listing-result {
+  width: min(410px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  margin: auto;
+  max-height: 90dvh;
+  background: var(--pp-card, white);
+  color: var(--pp-text, #17162a);
+}
+.pp-listing-result::backdrop { background: rgb(10 8 25 / 55%); }
+.pp-listing-result .pp-loading-card { box-sizing: border-box; max-width: none; background: inherit; }
+.pp-listing-result .ai-credits-toast-content { text-align: left; grid-template-columns: auto minmax(0, 1fr); }
+.pp-listing-result .ai-credits-toast-cta { display: block; padding: 12px; }

@@ -1,3 +1,4 @@
+import ListingBatchDialog from "./ListingBatchDialog";
 import { EditorDoctor, useDesignDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest, retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
@@ -1550,9 +1551,6 @@ export default function DesignManager({
     setOpenCreateMenu(null);
   }
 
-  function renderAiListingModal() {
-    return null;
-  }
 
   async function handleRetryDesignCreate(item) {
     if (!requireUnlocked()) return;
@@ -1617,6 +1615,7 @@ export default function DesignManager({
     setAiResult(null);
     setAiRetrySeconds(0);
     setIsGeneratingAll(true);
+    setToast(null);
     setShowBatchProgressModal(true);
     setGeneratingAllIndex(0);
     setGeneratingAllTotal(total);
@@ -1703,7 +1702,6 @@ export default function DesignManager({
         setBatchItems(current => current.map(item => item.id === image.id ? { ...item, status: 'failed', error: msg } : item));
         if (creditsError) {
           stoppedForCredits = true;
-          showAiCreditsRequiredToast();
           setBatchItems(current => current.map(item => item.status === 'pending' ? { ...item, status: 'failed', error: msg } : item));
           break;
         }
@@ -2198,7 +2196,31 @@ export default function DesignManager({
       <section className="workflow-panel manager-panel create-page pp-unified-design-editor">
         {createImageIds.length === 0 && <div className="create-page-header"><button type="button" className="secondary-button icon-only-button editor-back-icon" onClick={onBackToDesigns} aria-label="Back to Designs" title="Back to Designs"><Icon name="arrowLeft" /></button></div>}
 
-        {renderAiListingModal()}
+        {toast && createPortal(
+          <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>,
+          document.body
+        )}
+        {showBatchProgressModal && (
+          <ListingBatchDialog
+            running={isGeneratingAll}
+            index={generatingAllIndex}
+            total={generatingAllTotal}
+            retrySeconds={aiRetrySeconds}
+            items={batchItems}
+            error={generatingAllError}
+            onStop={() => {
+              stopGeneratingAllRef.current = true;
+              setIsGeneratingAll(false);
+              setBatchItems(current => current.map(item => item.status === 'pending' || item.status === 'generating' ? { ...item, status: 'failed', error: 'Canceled by user.' } : item));
+              setGeneratingAllError("Generation stopped by user.");
+            }}
+            onClose={() => {
+              setShowBatchProgressModal(false);
+              setGeneratingAllError("");
+              setBatchItems([]);
+            }}
+          />
+        )}
         <CopyrightRiskModal
           open={riskModalOpen}
           loading={riskLoading}
@@ -2729,7 +2751,10 @@ export default function DesignManager({
           result={riskResult}
           onClose={closeRiskModal}
         />
-        {renderAiListingModal()}
+        {toast && createPortal(
+          <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>,
+          document.body
+        )}
 
         <form className="edit-panel" onSubmit={saveDesign}>
           <div className="edit-panel-heading">
@@ -2955,72 +2980,10 @@ export default function DesignManager({
 
   return (
     <section className="workflow-panel manager-panel marketplace-manager redbubble-manager">
-      {/* Toast */}
-      {toast && (
-        <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>
-      )}
-
-
-
-      {showBatchProgressModal && createPortal(
-        <div className="pp-loading-card-overlay">
-          <div className="pp-loading-card" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
-            {isGeneratingAll ? (
-              <>
-                <div className="pp-loading-card-spinner" />
-                <h3 className="pp-loading-card-title">
-                  {aiRetrySeconds > 0
-                    ? `Rate limited. Retrying listing ${generatingAllIndex} of ${generatingAllTotal} in ${aiRetrySeconds}s…`
-                    : `Generating listing ${generatingAllIndex} of ${generatingAllTotal}`}
-                </h3>
-                <p className="pp-loading-card-subtitle">
-                  Please wait while PodPilot prepares your designs.
-                </p>
-                <button
-                  type="button"
-                  className="pp-loading-card-btn secondary"
-                  onClick={() => {
-                    stopGeneratingAllRef.current = true;
-                    setIsGeneratingAll(false);
-                    setBatchItems(current => current.map(item => item.status === 'pending' || item.status === 'generating' ? { ...item, status: 'failed', error: 'Canceled by user.' } : item));
-                    setGeneratingAllError("Generation stopped by user.");
-                  }}
-                >
-                  Stop
-                </button>
-              </>
-            ) : (
-              <>
-                <h3 className="pp-loading-card-title">Batch Generation Completed</h3>
-                {generatingAllError && (
-                  <p className="pp-loading-card-subtitle" style={{ color: "var(--danger-color, #ef4444)" }}>
-                    {generatingAllError}
-                  </p>
-                )}
-                {batchItems.some(item => item.status === 'failed') && (
-                  <div className="pp-loading-card-failures">
-                    {batchItems.filter(item => item.status === 'failed').map((item) => (
-                      <div key={item.id} className="pp-loading-card-failure-row">
-                        <span className="pp-loading-card-failure-name">{item.name}</span>
-                        <span className="pp-loading-card-failure-reason">{item.error || 'Failed'}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="pp-loading-card-btn"
-                  onClick={() => { setShowBatchProgressModal(false); setGeneratingAllError(""); setBatchItems([]); }}
-                >
-                  Close
-                </button>
-              </>
-            )}
-          </div>
-        </div>,
-        document.body
-      )}
-
+      {toast && createPortal(
+          <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>,
+          document.body
+        )}
       <div className="manager-header">
         <div>
           <span className="marketplace-kicker">Active automation workspace</span>

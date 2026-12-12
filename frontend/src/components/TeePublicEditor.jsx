@@ -1,3 +1,4 @@
+import ListingBatchDialog from "./ListingBatchDialog";
 import { EditorDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest } from "../utils/retryRateLimitedUpload";
 import { confirmDesignRemoval } from "./confirmDesignRemoval";
@@ -632,6 +633,7 @@ export default function TeePublicEditor({
     setAiResult(null);
     setAiRetrySeconds(0);
     setIsGeneratingAll(true);
+    setToast(null);
     setShowBatchProgressModal(true);
     setGeneratingAllIndex(0);
     setGeneratingAllTotal(total);
@@ -722,7 +724,6 @@ export default function TeePublicEditor({
         setBatchItems(current => current.map(x => x.id === item.id ? { ...x, status: 'failed', error: msg } : x));
         if (creditsError) {
           stoppedForCredits = true;
-          showAiCreditsRequiredToast();
           setBatchItems(current => current.map(x => x.status === 'pending' ? { ...x, status: 'failed', error: msg } : x));
           break;
         }
@@ -1513,9 +1514,10 @@ export default function TeePublicEditor({
   return (
     <section className="tp-editor">
       {/* Toast */}
-      {toast && (
-        <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>
-      )}
+      {toast && createPortal(
+          <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>,
+          document.body
+        )}
 
       {/* Toolbar */}
       <div className="tp-toolbar">
@@ -1679,64 +1681,27 @@ export default function TeePublicEditor({
 
                         {null}
 
-      {showBatchProgressModal && createPortal(
-        <div className="pp-loading-card-overlay">
-          <div className="pp-loading-card" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
-            {isGeneratingAll ? (
-              <>
-                <div className="pp-loading-card-spinner" />
-                <h3 className="pp-loading-card-title">
-                  {aiRetrySeconds > 0
-                    ? `Rate limited. Retrying listing ${generatingAllIndex} of ${generatingAllTotal} in ${aiRetrySeconds}s…`
-                    : `Generating listing ${generatingAllIndex} of ${generatingAllTotal}`}
-                </h3>
-                <p className="pp-loading-card-subtitle">
-                  Please wait while PodPilot prepares your designs.
-                </p>
-                <button
-                  type="button"
-                  className="pp-loading-card-btn secondary"
-                  onClick={() => {
-                    stopGeneratingAllRef.current = true;
-                    setIsGeneratingAll(false);
-                    setBatchItems(current => current.map(item => item.status === 'pending' || item.status === 'generating' ? { ...item, status: 'failed', error: 'Canceled by user.' } : item));
-                    setGeneratingAllError("Generation stopped by user.");
-                  }}
-                >
-                  Stop
-                </button>
-              </>
-            ) : (
-              <>
-                <h3 className="pp-loading-card-title">Batch Generation Completed</h3>
-                {generatingAllError && (
-                  <p className="pp-loading-card-subtitle" style={{ color: "var(--danger-color, #ef4444)" }}>
-                    {generatingAllError}
-                  </p>
-                )}
-                {batchItems.some(item => item.status === 'failed') && (
-                  <div className="pp-loading-card-failures">
-                    {batchItems.filter(item => item.status === 'failed').map((item) => (
-                      <div key={item.id} className="pp-loading-card-failure-row">
-                        <span className="pp-loading-card-failure-name">{item.name}</span>
-                        <span className="pp-loading-card-failure-reason">{item.error || 'Failed'}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="pp-loading-card-btn"
-                  onClick={() => { setShowBatchProgressModal(false); setGeneratingAllError(""); setBatchItems([]); }}
-                >
-                  Close
-                </button>
-              </>
-            )}
-          </div>
-        </div>,
-        document.body
-      )}
+      {showBatchProgressModal && (
+          <ListingBatchDialog
+            running={isGeneratingAll}
+            index={generatingAllIndex}
+            total={generatingAllTotal}
+            retrySeconds={aiRetrySeconds}
+            items={batchItems}
+            error={generatingAllError}
+            onStop={() => {
+              stopGeneratingAllRef.current = true;
+              setIsGeneratingAll(false);
+              setBatchItems(current => current.map(item => item.status === 'pending' || item.status === 'generating' ? { ...item, status: 'failed', error: 'Canceled by user.' } : item));
+              setGeneratingAllError("Generation stopped by user.");
+            }}
+            onClose={() => {
+              setShowBatchProgressModal(false);
+              setGeneratingAllError("");
+              setBatchItems([]);
+            }}
+          />
+        )}
 
       {/* Main content */}
       <div className="tp-editor-body">
