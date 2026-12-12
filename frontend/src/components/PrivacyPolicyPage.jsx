@@ -22,6 +22,7 @@ const policySections = [
       "Print-On-Demand Assets: Design images you upload to the dashboard for scheduling.",
       "Billing & Payment Status: Subscription status, plan tier, and subscription lifecycle events processed via Paddle. We never collect or store full credit card numbers.",
       "Authentication Data: Session identifiers, token mappings, and authentication states processed securely via our authentication provider.",
+      "Login activity: We use your IP address, approximate country, browser, operating system, session activity times and extension connection status for account security and support. Device details are removed after 90 days of inactivity. We retain a hashed session reference to prevent reuse of revoked sessions.",
       "Technical Log Files: Application performance logs, browser extension communication parameters, and debug values to solve upload errors.",
     ],
   },

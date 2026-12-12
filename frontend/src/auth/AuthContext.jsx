@@ -1,3 +1,4 @@
+import useLoginPresence from "./useLoginPresence";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
@@ -5,6 +6,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  useLoginPresence(session);
   // Prerender and first client render must agree before the session is known.
   const [loading, setLoading] = useState(true);
 

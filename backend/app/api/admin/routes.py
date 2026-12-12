@@ -152,7 +152,15 @@ def admin_user_records(
     if extra_capability and extra_capability not in owner.capabilities:
         raise HTTPException(status_code=403, detail="This Owner session cannot access these records.")
     try:
-        return admin_data_service.user_records(user_id, kind, page=page, page_size=page_size, search=search, status=status)
+        from app.services import login_devices
+        if kind == "login-devices":
+            if "security.read" not in owner.capabilities:
+                raise HTTPException(403, "Security access required.")
+            return login_devices.records(user_id, page, page_size)
+        result = admin_data_service.user_records(user_id, kind, page=page, page_size=page_size, search=search, status=status)
+        if kind == "devices":
+            login_devices.annotate_uploads(user_id, result.get("items", []))
+        return result
     except HTTPException:
         raise
     except Exception as exc:
@@ -177,6 +185,26 @@ def add_user_note(
     if len(text) < 4:
         raise HTTPException(status_code=422, detail="Write at least four characters.")
     _record_user_action(owner.user_id, user_id, "user_note_added", text)
+    return {"ok": True}
+
+
+@router.post("/users/{user_id}/login-devices/{device_row_id}/revoke")
+def revoke_login_device(user_id: str, device_row_id: str, action: AccountAction,
+                        owner: AdminPrincipal = Depends(require_capability("users.sessions.revoke"))):
+    from app.services import login_devices
+    from uuid import UUID
+    require_recent_auth(owner)
+    try:
+        row_id = str(UUID(device_row_id))
+    except ValueError:
+        raise HTTPException(404, "Invalid device.")
+    if len(action.reason.strip()) < 4:
+        raise HTTPException(422, "A reason is required.")
+    _record_user_action(owner.user_id, user_id, "login_device_revoke_requested", action.reason,
+                        previous_state={"device_row_id": row_id})
+    login_devices.revoke(user_id, row_id)
+    _record_user_action(owner.user_id, user_id, "login_device_revoked", action.reason,
+                        new_state={"device_row_id": row_id})
     return {"ok": True}
 
 
