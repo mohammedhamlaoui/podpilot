@@ -269,6 +269,14 @@ api.interceptors.response.use(
   async (error) => {
     const status = Number(error?.response?.status);
     const originalConfig = error?.config || {};
+    if (status === 401 && error.response?.data?.detail === "login_session_revoked") {
+      const current = await supabase?.auth.getSession();
+      if (current?.data.session && originalConfig.headers?.Authorization === "Bearer " + current.data.session.access_token) {
+        clearProtectedResourceCache();
+        await supabase.auth.signOut({ scope: "local" });
+      }
+      return Promise.reject(error);
+    }
     const shouldRefresh =
       status === 401 &&
       !originalConfig.signal?.aborted &&

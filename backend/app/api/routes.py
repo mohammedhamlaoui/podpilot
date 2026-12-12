@@ -652,6 +652,16 @@ def whoami(user: AuthUser = Depends(get_current_user)) -> dict:
     return {"user_id": user.id, "email": user.email}
 
 
+@router.post("/api/device/presence")
+def device_presence(request: Request, user: AuthUser = Depends(get_current_user),
+                    connected: bool = False,
+                    device: Optional[str] = Header(default=None, alias="X-PodPilot-Device-Id", max_length=128)):
+    from app.services import login_devices
+    rate_limiter.enforce_user_limit(user.id, rate_limiter.RateLimit("login-presence", 60))
+    return login_devices.presence(user, request.headers.get("user-agent", ""),
+                                  rate_limiter.client_ip(request), device, connected)
+
+
 @router.get("/api/device/status")
 def get_device_status(
     request: Request,

@@ -77,11 +77,85 @@ function ActionDialog({ userId, action, onClose, onSuccess }: { userId: string; 
 }
 
 function DeviceTab({ userId }: { userId: string }) {
+  return <div style={{ display: "grid", gap: 20 }}>
+    <DevicePanel key={userId + "-login"} userId={userId} login />
+    <DevicePanel key={userId + "-upload"} userId={userId} login={false} />
+  </div>;
+}
+
+function DevicePanel({ userId, login }: { userId: string; login: boolean }) {
   const [pageNo, setPageNo] = useState(1);
-  const [selected, setSelected] = useState<Row>(); const [reason, setReason] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
-  const remote = useRemote(() => api<Page<Row>>(`/api/admin/users/${encodeURIComponent(userId)}/records/devices?page=${pageNo}&page_size=25`), [userId, pageNo]);
-  async function revoke() { if (!selected) return; setBusy(true); setError(""); try { await api(`/api/admin/users/${encodeURIComponent(userId)}/devices/${encodeURIComponent(String(selected.id))}/revoke`, { method: "POST", body: JSON.stringify({ reason: reason.trim() }) }); setSelected(undefined); setReason(""); remote.retry(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not disconnect the device."); } finally { setBusy(false); } }
-  return <><Panel title="Upload devices" description="One device can control browser uploads at a time. Disconnecting it stops the next upload step; this does not revoke the customer's login.">{remote.loading ? <Skeleton /> : remote.error ? <ErrorState error={remote.error} retry={remote.retry} /> : remote.data?.status === "unavailable" ? <EmptyState title="Device records unavailable" description={remote.data.reason || "The device source is unavailable."} /> : !remote.data?.items.length ? <EmptyState title="No upload device registered" description="A device appears after the customer starts upload automation." /> : <div className="customer-device-list">{remote.data.items.map(device => <article key={String(device.id)}><div className="customer-device-icon"><IconShieldLock size={20} /></div><div><strong>{display(device.device_label || "Browser extension")}</strong><span>{display(device.user_agent)}</span><small>Registered {date(device.created_at)} · Last active {date(device.last_seen_at)}</small></div>{device.revoked_at ? status("revoked") : <button className="button danger small" onClick={() => setSelected(device)}>Disconnect</button>}</article>)}</div>}<Pagination page={remote.data} onChange={setPageNo} /></Panel>{selected && <div className="modal-layer" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(undefined); }}><div className="modal" role="dialog" aria-modal="true" aria-label="Disconnect upload device"><header><div><span className="eyebrow">Upload control</span><h2>Disconnect this device?</h2></div><button className="icon-button" onClick={() => setSelected(undefined)} aria-label="Close"><IconX /></button></header><p>The current browser upload queue will stop before its next design. This action is audited and requires recent Owner authentication.</p><label>Reason<textarea rows={3} value={reason} onChange={event => setReason(event.target.value)} /></label>{error && <div className="inline-error">{error}</div>}<footer><button className="button secondary" onClick={() => setSelected(undefined)}>Cancel</button><button className="button danger" disabled={busy || reason.trim().length < 4} onClick={revoke}>{busy ? "Disconnecting…" : "Disconnect device"}</button></footer></div></div>}</>;
+  const [selected, setSelected] = useState<Row>();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const kind = login ? "login-devices" : "devices";
+  const base = `/api/admin/users/${encodeURIComponent(userId)}`;
+  const remote = useRemote(() => api<Page<Row>>(`${base}/records/${kind}?page=${pageNo}&page_size=10`), [userId, kind, pageNo]);
+  const action = login ? "Sign out" : "Disconnect";
+  function close() {
+    if (busy) return;
+    setSelected(undefined);
+    setReason("");
+    setError("");
+  }
+  async function revoke() {
+    if (!selected || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`${base}/${kind}/${encodeURIComponent(String(selected.id))}/revoke`, {
+        method: "POST", body: JSON.stringify({ reason: reason.trim() }),
+      });
+      setSelected(undefined);
+      setReason("");
+      remote.retry();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this device.");
+    } finally { setBusy(false); }
+  }
+  const page = remote.data;
+  return <Panel title={login ? "Login devices" : "Upload devices"} description={login
+    ? "One entry per browser session, including free accounts. Online means a check-in within the last 150 seconds."
+    : "Only one device can control uploads. Disconnecting it stops the next upload step without signing out."}>
+    <div style={{ padding: "12px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+      <small>{login ? <>Approximate country · <a href="https://db-ip.com" rel="noreferrer" target="_blank">IP Geolocation by DB-IP</a></>
+        : "Extension status reflects replies from the browser, not upload permission."}</small>
+      <button className="button secondary small" disabled={remote.loading} onClick={remote.retry}><IconRefresh size={15} /> Refresh</button>
+    </div>
+    {remote.loading ? <Skeleton /> : remote.error ? <ErrorState error={remote.error} retry={remote.retry} /> :
+      page?.status === "unavailable" ? <EmptyState title="Device records unavailable" description="Try refreshing the device list." /> :
+      !page?.items.length ? <EmptyState title={login ? "No login recorded yet" : "No upload device registered"}
+        description={login ? "A device appears when the user opens PodPilot while signed in." : "A device appears when the customer starts upload automation."} /> :
+      <div className="customer-device-list">{page.items.map(device => {
+        const revoked = Boolean(device.revoked_at);
+        const title = login ? display(device.browser) + " · " + display(device.os) : display(device.device_label || "Browser extension");
+        const country = typeof device.country === "string" && /^[A-Z]{2}$/.test(device.country)
+          ? new Intl.DisplayNames(["en"], { type: "region" }).of(device.country) : "Country unavailable";
+        return <article key={String(device.id)}>
+          <div className="customer-device-icon"><IconShieldLock size={20} /></div>
+          <div style={{ overflowWrap: "anywhere" }}>
+            <strong>{title}</strong>
+            <span>{login ? <>{status(revoked ? "revoked" : device.online ? "online" : "offline")} {country} · {display(device.ip)}</> : display(device.user_agent)}</span>
+            <small>{login ? "First seen " : "Registered "}{date(login ? device.first_seen : device.created_at)} · Last active {date(login ? device.last_seen : device.last_seen_at)}</small>
+            {!revoked && <small>Extension · {device.connected ? "Connected" : device.extension_seen ? "Last seen " + date(device.extension_seen) : "Not detected"}</small>}
+          </div>
+          {revoked ? <small>{login ? "Signed out" : "Disconnected"} · {date(device.revoked_at)}</small> :
+            <button className="button danger small" onClick={() => setSelected(device)}>{action}</button>}
+        </article>;
+      })}</div>}
+    <Pagination page={page} onChange={setPageNo} />
+    {selected && <div className="modal-layer"><div className="modal" role="dialog" aria-modal="true" aria-label={action}>
+      <header><h2>{action} this {login ? "session" : "device"}?</h2>
+        <button className="icon-button" onClick={close} aria-label="Close"><IconX /></button></header>
+      <p>{login ? "This session loses PodPilot API access immediately. The browser signs out on its next check-in. Other sessions are unaffected."
+        : "The current browser upload queue will stop before its next design."} This action is audited and requires recent Owner authentication.</p>
+      <label>Reason<textarea rows={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} /></label>
+      {error && <div className="inline-error">{error}</div>}
+      <footer><button className="button secondary" onClick={close}>Cancel</button>
+        <button className="button danger" disabled={busy || reason.trim().length < 4} onClick={revoke}>{busy ? "Working…" : action}</button></footer>
+    </div></div>}
+  </Panel>;
 }
 
 function Notes({ userId }: { userId: string }) {

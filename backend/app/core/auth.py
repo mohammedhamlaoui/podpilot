@@ -171,6 +171,10 @@ async def get_current_user(
             claims = {}
     except (IndexError, ValueError, TypeError, json.JSONDecodeError):
         claims = {}
+    from app.services import login_devices
+    if login_devices.ENABLED:
+        from starlette.concurrency import run_in_threadpool
+        await run_in_threadpool(login_devices.check, str(user_id), str(claims.get("session_id") or ""))
     return AuthUser(
         id=str(user_id),
         email=email,
