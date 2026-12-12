@@ -12,7 +12,7 @@ export default function AiCreditsRequiredToast({ onDismiss }) {
         <strong>You’re out of AI credits</strong>
         <span>Add credits to continue generating listings and running AI checks.</span>
       </div>
-      <a className="ai-credits-toast-cta" href={getAiCreditsCheckoutUrl()}>
+      <a className="ai-credits-toast-cta" href={getAiCreditsCheckoutUrl()} target="_blank" rel="noopener noreferrer">
         Get 1,000 AI credits
       </a>
       {onDismiss && (
