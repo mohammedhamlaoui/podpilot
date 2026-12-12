@@ -21,7 +21,7 @@ import { LoadingButton, ProgressLoader, SavingOverlay, TableSkeleton } from "./L
 import TrademarkModal from "./TrademarkModal";
 import { isLocalId } from "../utils/draftHelper";
 import { IconShieldSearch } from "@tabler/icons-react";
-import { BotMessageSquare, Info } from "lucide-react";
+import { ShieldCheck, Info } from "lucide-react";
 
 const EMPTY_FORM = {
   filename: "",
@@ -2288,9 +2288,9 @@ export default function DesignManager({
                 {riskLoading ? (
                   <span className="pp-spinner pp-spinner-sm pp-spinner-on-button" />
                 ) : (
-                  <BotMessageSquare size={20} />
+                  <ShieldCheck size={20} />
                 )}
-                <span>{riskLoading ? "Checking..." : "AI Check"}</span>
+                <span>{riskLoading ? "Checking..." : "AI Copyright Check"}</span>
               </button>
               <div className="toolbar-menu-wrap">
                 <button
@@ -2636,9 +2636,9 @@ export default function DesignManager({
               {riskLoading ? (
                 <span className="pp-spinner pp-spinner-sm pp-spinner-on-button" />
               ) : (
-                <BotMessageSquare size={20} />
+                <ShieldCheck size={20} />
               )}
-              <span>{riskLoading ? "Checking..." : "AI Check"}</span>
+              <span>{riskLoading ? "Checking..." : "AI Copyright Check"}</span>
             </button>
             <div className="toolbar-menu-wrap">
               <button

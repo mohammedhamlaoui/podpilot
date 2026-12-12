@@ -145,3 +145,36 @@
 @media(prefers-reduced-motion:reduce){
   .listing-doctor *{transition:none!important;animation:none!important}
 }
+.listing-doctor .ld-kicker {
+  display:block;
+  width:fit-content;
+  max-width:100%;
+  margin:0 auto 12px;
+  padding:6px 13px;
+  background:#efe8ff;
+  color:#6133b4;
+  font-size:clamp(12px,1.8vw,14px);
+  font-weight:700;
+  letter-spacing:.01em;
+  line-height:1.45;
+  border-radius:20px;
+}
+.listing-doctor .ld-hero p {max-width:620px;margin:16px auto 0;text-wrap:balance}
+.ld-hero strong {color:#612bb6}
+.listing-doctor .ld-guide {max-width:760px;margin:24px auto 12px;line-height:1.7}
+.ld-guide h2 {text-wrap:balance}
+.ld-guide h3 {margin-top:24px}
+.ld-guide .ld-example {margin:22px 0;padding:22px;border:1px solid var(--line);border-radius:20px;background:#fff}
+.ld-example h3 {margin:0 0 14px}
+.ld-example dl {display:grid;grid-template-columns:105px 1fr;gap:12px;margin:0}
+.ld-example dt {font-weight:700;color:var(--violet)}
+.ld-example dd {margin:0}
+.listing-doctor .ld-guide a {color:#6032b0;text-decoration:underline;text-underline-offset:3px}
+.ld-guide details {border-top:1px solid var(--line);padding:16px 0}
+.ld-guide details:first-of-type {margin-top:28px}
+.ld-guide summary {font-weight:700;cursor:pointer}
+@media(max-width:540px){
+  .ld-example dl {display:block}
+  .ld-example dd+dt {margin-top:10px}
+  .listing-doctor .ld-hero p {font-size:14px}
+}

@@ -13,9 +13,19 @@ import "../listing-doctor.css";
 export const doctorMeta = {
   canonicalPath: "/listing-doctor",
   canonicalUrl: "https://podpilot.space/listing-doctor",
-  seoTitle: "Free POD Listing SEO Checker | PodPilot Listing Doctor",
-  seoDescription: "Analyze your Redbubble and TeePublic listings with AI. Improve titles, descriptions and tags with actionable recommendations using PodPilot Listing Doctor.",
-  schemaGraph: [],
+  seoTitle: "Free Redbubble & TeePublic SEO Checker | PodPilot",
+  seoDescription: "Check your Redbubble or TeePublic listing for free. Get an AI review of your title, description and tags, plus edits to help shoppers find your designs.",
+  schemaGraph: [{
+    "@type": "WebApplication",
+    "@id": "https://podpilot.space/listing-doctor#app",
+    name: "PodPilot Listing Doctor",
+    url: "https://podpilot.space/listing-doctor",
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    publisher: { "@id": "https://podpilot.space/#organization" },
+    description: "An AI listing SEO checker for Redbubble and TeePublic titles, descriptions, tags and saved artwork.",
+    offers: { "@type": "Offer", name: "First guest analysis", price: "0", priceCurrency: "USD" },
+  }],
 };
 
 const empty = { marketplace: "redbubble", title: "", description: "", tags: "" };
@@ -258,8 +268,8 @@ function DoctorPage({ user, loading }) {
     <main>
       <div className="ld-hero">
         <div className="ld-mini"><DoctorCat ready={Boolean(form.title.trim() && form.description.trim() && split(form.tags).length)}/></div>
-        <h1>Listing <em>Doctor<svg viewBox="0 0 170 12" aria-hidden="true"><path d="M4 10Q69 -2 166 7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></svg></em></h1>
-        <p>Make your Print-on-Demand listings better with AI.</p>
+        <h1><span className="ld-kicker">Redbubble &amp; TeePublic SEO checker</span>Listing <em>Doctor<svg viewBox="0 0 170 12" aria-hidden="true"><path d="M4 10Q69 -2 166 7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></svg></em></h1>
+        <p>Help shoppers find your designs with clearer titles and more relevant tags. <strong>Better listing SEO can lead to more sales.</strong></p>
       </div>
       {user && !review && <nav className="dd-tabs" aria-label="Listing source">
         <button type="button" disabled={!!busy} aria-pressed={!picker} onClick={()=>setPicker(false)}>Enter manually</button>
@@ -305,8 +315,28 @@ function DoctorPage({ user, loading }) {
       </article>}
       <section id="how"><Heart size={20} aria-hidden="true"/><h2>How Listing Doctor works</h2>
         <p>Paste your listing, review six quality scores, then copy the edits that fit your design.</p>
-        <div><section><h3>Just getting started?</h3>See how to describe your artwork and choose relevant tags in plain language.</section>
-        <section><h3>Already selling?</h3>Check for repetition and compare saved versions as you refine your listings.</section></div>
+        <div><section><h3>Check your first listing for free</h3>Enter your title, description and tags. No account needed. See which words describe the artwork, which repeat and what a shopper might still want to know.</section>
+        <section><h3>Review a collection</h3>Sign in and choose My designs to compare saved artwork with its listing. Check several designs together, then apply edits in the editor. Each check uses one AI credit and requires marketplace access.</section></div>
+      </section>
+      <section className="ld-guide" aria-labelledby="ld-example">
+        <h2 id="ld-example">How to improve print-on-demand listing SEO</h2>
+        <p>Imagine a drawing of a sleepy orange cat curled around a coffee mug. A title like “Funny Cat Gift” leaves out the detail that might make a coffee lover stop scrolling.</p>
+        <div className="ld-example">
+          <h3>Try a more specific listing</h3>
+          <dl>
+            <dt>Title</dt><dd>Sleepy Orange Cat Hugging a Coffee Mug</dd>
+            <dt>Description</dt><dd>An orange tabby wraps both paws around a warm mug. A little morning humor for cat people who need coffee before conversation.</dd>
+            <dt>Tags</dt><dd>orange tabby, sleepy cat, coffee lover, morning humor, cat illustration</dd>
+          </dl>
+        </div>
+        <h3>Redbubble tags and keywords</h3>
+        <p>Start with the subject, then add details like the action and art style. For this design, “orange tabby” tells shoppers more than repeating “cat” in every tag. <a href="https://help.redbubble.com/hc/en-us/articles/360047166432-How-do-I-tag-my-designs">Redbubble allows up to 15 tags</a> of up to 50 characters each. Use only the ones that fit.</p>
+        <h3>Choosing a TeePublic main tag</h3>
+        <p>What would someone type to find this exact illustration? Try “sleepy cat” as the main tag, then add supporting tags such as “coffee lover”. Put your main tag first when using the checker. <a href="https://www.teepublic.com/blog/tagging-101">See TeePublic’s tagging guide</a>.</p>
+        <details><summary>What does my listing score mean?</summary>
+          <p>The score averages six checks for title, description, tags, keyword coverage, repetition and completeness. It measures listing quality. It cannot predict search position or guarantee sales.</p></details>
+        <details><summary>Does the AI see my artwork?</summary>
+          <p>Manual checks review text only. Choose a saved PodPilot design to include the image. Review the suggestions before saving, especially wording and visual details.</p></details>
       </section>
     </main>
   </div>;

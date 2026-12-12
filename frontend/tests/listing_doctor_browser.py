@@ -34,7 +34,7 @@ with sync_playwright() as pw:
         requests = []
         page.route("**/api/listing-doctor/analyze", lambda route: requests.append(route))
         page.goto(url)
-        assert page.title() == "Free POD Listing SEO Checker | PodPilot Listing Doctor"
+        assert page.title() == "Free Redbubble & TeePublic SEO Checker | PodPilot"
         if width < 760:
             expect(page.locator(".listing-doctor header nav")).to_be_hidden()
             expect(page.locator(".pp-whatsapp-widget")).to_be_hidden()

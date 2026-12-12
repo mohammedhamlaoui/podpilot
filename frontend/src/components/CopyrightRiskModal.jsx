@@ -45,10 +45,10 @@ export default function CopyrightRiskModal({ open, loading, error, result, onClo
             <span className="ai-risk-card-icon"><span className="pp-spinner pp-spinner-sm" /></span>
             <div>
               <strong>Checking...</strong>
-              <span>Reviewing listing risk</span>
+              <span>Reviewing copyright risk</span>
             </div>
           </div>
-          <p className="ai-risk-card-reason">AI risk check is informational only.</p>
+          <p className="ai-risk-card-reason">AI suggestions are informational and cannot confirm copyright clearance.</p>
         </>
       ) : error ? (
         <>
@@ -56,7 +56,7 @@ export default function CopyrightRiskModal({ open, loading, error, result, onClo
             <span className="ai-risk-card-icon"><Icon name="help" /></span>
             <div>
               <strong>REVIEW</strong>
-              <span>AI Check failed</span>
+              <span>AI Copyright Check failed</span>
             </div>
           </div>
           <p className="ai-risk-card-reason">{error}</p>
