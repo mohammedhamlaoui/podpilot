@@ -99,3 +99,24 @@ def test_owner_scope(client):
         assert client.get(route + "/" + item).json()["id"] == item
         assert client.delete(route + "/" + item).status_code == 200
         assert [c.args for c in query.eq.call_args_list].count(("user_id", user.id)) == 3
+
+
+@pytest.mark.parametrize("offline", [True, False])
+def test_autosave(client, offline):
+    result = {**report, "overall_score": 80}
+    with patch.object(api.store, "enabled", True), patch.object(api, "get_current_user", return_value=user), \
+            patch.object(api, "_require_marketplace_access"), patch.object(api, "_reserve_ai_token"), \
+            patch.object(api, "_refund_ai_token") as refund, patch.object(api, "analyze", return_value=result), \
+            patch.object(api.store, "insert", return_value="saved", side_effect=HTTPException(503) if offline else None) as save:
+        response = client.post(path, json=listing, headers={"Authorization": "Bearer dummy"})
+        assert response.json() == {**result, "history_id": None if offline else "saved"}
+        assert save.call_args.args[0]["user_id"] == user.id
+        assert save.call_args.args[0]["analysis_result"] == result
+        refund.assert_not_called()
+
+
+def test_no_guest_autosave(client):
+    with patch.object(api.store, "enabled", True), patch.object(api.store, "insert") as save, \
+            patch.object(api, "reserve_guest"), patch.object(api, "analyze", return_value=report):
+        assert client.post(path, json=listing).json() == report
+        save.assert_not_called()

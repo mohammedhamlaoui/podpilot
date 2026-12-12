@@ -54,6 +54,8 @@ function ReportDetails({ id }) {
 }
 
 export default function DoctorHistory({ summary }) {
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState({});
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
@@ -63,9 +65,10 @@ export default function DoctorHistory({ summary }) {
 
   useEffect(() => {
     let active = true;
+    setError("");
     setRows(null);
     setError("");
-    api.get(endpoint, { params: { offset } })
+    api.get(endpoint, { params: { offset, ...filters } })
       .then(({data}) => {
         if (!active) return;
         setRows(data);
@@ -73,7 +76,7 @@ export default function DoctorHistory({ summary }) {
       })
       .catch(() => { if (active) setError("Could not load history."); });
     return () => { active = false; };
-  }, [offset, revision]);
+  }, [offset, revision, filters]);
 
   async function remove(id) {
     if (!window.confirm("Delete this saved analysis?")) return;
@@ -103,9 +106,26 @@ export default function DoctorHistory({ summary }) {
     </div>
     {pendingReview() && <a className="dh-pending" href="/listing-doctor?resume=1">Review and save your free analysis →</a>}
     <h2>Saved analyses</h2>
+    <form className="dh-search" onSubmit={event => {
+      event.preventDefault();
+      setOffset(0);
+      setFilters({ ...filters, q: query.trim() });
+    }}>
+      <input type="search" aria-label="Search saved titles" placeholder="Search saved titles" maxLength={180}
+        value={query} onChange={event => setQuery(event.target.value)}/>
+      <select aria-label="Filter by marketplace" value={filters.marketplace || ""} onChange={event => {
+        setOffset(0);
+        setFilters({ q: query.trim(), marketplace: event.target.value || undefined });
+      }}>
+        <option value="">All marketplaces</option>
+        <option value="redbubble">Redbubble</option>
+        <option value="teepublic">TeePublic</option>
+      </select>
+      <button>Search</button>
+    </form>
     {error ? <p role="alert">{error} <button onClick={() => refresh(n => n + 1)}>Retry</button></p>
       : !rows ? <p role="status">Loading saved analyses…</p>
-      : !rows.length && <p>{offset ? "End of history." : "Check a listing and save your report to see it here."}</p>}
+      : !rows.length && <p>{offset ? "End of history." : filters.q || filters.marketplace ? "No matching reports." : "Your signed-in analyses will appear here automatically."}</p>}
     {rows?.map(row => {
       const open = expanded === row.id;
       const name = row.marketplace === "redbubble" ? "Redbubble" : "TeePublic";

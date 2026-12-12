@@ -208,8 +208,11 @@ function DoctorPage({ user, loading }) {
         headers: user ? {} : { "X-Turnstile-Token": challenge },
         timeout: 65000,
       });
-      show(listing, data);
-      history.replaceState(null, "", "/listing-doctor");
+      const { history_id, ...report } = data;
+      show(listing, report, Boolean(history_id));
+      if (history_id) track("listing_analysis_saved");
+      if (history_id === null) setError("Your report is ready, but autosave failed. Use Save original AI report to retry.");
+      history.replaceState(null, "", history_id ? "/listing-doctor?id=" + history_id : "/listing-doctor");
       track("listing_analysis_completed");
     } catch (e) {
       const detail = e.response?.data?.detail;
@@ -274,7 +277,7 @@ function DoctorPage({ user, loading }) {
               <div className="ld-actions"><button className="ld-primary" type="submit" disabled={!user && !challenge}>{busy ? <LoaderCircle className="ld-spin" size={18}/> : <Sparkles size={18}/>}{review ? "Analyze optimized listing" : "Analyze Listing"}</button>
                 {!review && <button type="button" onClick={() => { setForm(empty); setError(""); }}><RotateCcw size={15}/> Clear form</button>}
               </div>
-              <small>{loading ? "\u00a0" : user ? "Each check uses one AI credit and requires marketplace access." : "Your first analysis is free. No account needed. Daily limits apply."}</small>
+              <small>{loading ? "\u00a0" : user ? "Checks save to your history, use one AI credit and require marketplace access." : "Your first analysis is free. No account needed. Daily limits apply."}</small>
               {review && user && <p><button type="button" disabled={saved} onClick={save}>{saved ? "Saved to history" : "Save original AI report"}</button> · <a href="/dashboard/doctor">History</a></p>}
             </fieldset>
             {busy && <p role="status" className="ld-busy">{busy}</p>}

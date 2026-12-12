@@ -1,4 +1,6 @@
 import asyncio
+from typing import Literal
+from app.services import doctor_history as store
 import hmac
 from datetime import datetime, timezone
 from uuid import UUID
@@ -78,13 +80,23 @@ async def review(request: Request):
         else:
             await run_in_threadpool(reserve_guest, key)
         try:
-            return await security.bounded(analyze(listing))
+            result = await security.bounded(analyze(listing))
         except (Exception, asyncio.CancelledError) as error:
             if user:
                 await run_in_threadpool(_refund_ai_token, user.id, reservation, reason="listing_doctor")
             if isinstance(error, asyncio.CancelledError):
                 raise
             raise HTTPException(503, "AI review unavailable. Your listing is still here. Try again later.") from None
+
+
+    if user and store.enabled:
+        try:
+            saved_id = await run_in_threadpool(store.insert, history_row(user.id, listing, result))
+            return {**result, "history_id": str(saved_id)}
+        except HTTPException:
+            # A completed analysis remains usable even if persistence fails.
+            return {**result, "history_id": None}
+    return result
 
 
 def history_table():
@@ -98,31 +110,43 @@ def execute(query):
         raise HTTPException(503, "Listing history unavailable. Please try again later.") from None
 
 
+def history_row(owner, listing, result):
+    return {
+        "user_id": owner, "marketplace": listing.marketplace,
+        "original_title": listing.title, "original_description": listing.description,
+        "original_tags": listing.tags, "overall_score": result["overall_score"],
+        "analysis_result": result,
+    }
+
+
 @router.post("/history")
 async def save(request: Request, user: AuthUser = Depends(get_current_user)):
     subject = security.opaque(user.id)
     await security.gate([security.rule("history_save", subject, security.setting("SAVE_RPM", 10))], subject)
     snapshot = await parse_body(request, Snapshot, 65536)
-    listing = snapshot.listing
-    result = snapshot.report.result()
-    rows = await run_in_threadpool(execute, history_table().insert({
-        "user_id": user.id, "marketplace": listing.marketplace,
-        "original_title": listing.title, "original_description": listing.description,
-        "original_tags": listing.tags, "overall_score": result["overall_score"],
-        "analysis_result": result,
-    }))
+    row = history_row(user.id, snapshot.listing, snapshot.report.result())
+    if store.enabled:
+        return {"id": await run_in_threadpool(store.insert, row)}
+    rows = await run_in_threadpool(execute, history_table().insert(row))
     return {"id": rows[0]["id"]}
 
 
 @router.get("/history")
-def history(offset: int = Query(0, ge=0), user: AuthUser = Depends(get_current_user)):
-    return execute(history_table().select("id,original_title,marketplace,overall_score,created_at")
+def history(offset: int = Query(0, ge=0), q: str = Query("", max_length=180),
+            marketplace: Literal["redbubble", "teepublic"] | None = None,
+            user: AuthUser = Depends(get_current_user)):
+    if store.enabled:
+        return store.page(user.id, offset, q, marketplace)
+    query = history_table()
+    return execute(query.select("id,original_title,marketplace,overall_score,created_at")
                    .eq("user_id", user.id).order("created_at", desc=True).order("id", desc=True)
                    .range(offset, offset + 9))
 
 
 @router.get("/history/{item_id}")
 def open_report(item_id: UUID, user: AuthUser = Depends(get_current_user)):
+    if store.enabled:
+        return store.detail(user.id, item_id)
     rows = execute(history_table().select("*").eq("user_id", user.id).eq("id", str(item_id)))
     if not rows:
         raise HTTPException(404, "Analysis not found.")
@@ -131,5 +155,10 @@ def open_report(item_id: UUID, user: AuthUser = Depends(get_current_user)):
 
 @router.delete("/history/{item_id}")
 def remove(item_id: UUID, user: AuthUser = Depends(get_current_user)):
-    execute(history_table().delete().eq("user_id", user.id).eq("id", str(item_id)))
+    def delete_original():
+        execute(history_table().delete().eq("user_id", user.id).eq("id", str(item_id)))
+    if store.enabled:
+        store.remove(user.id, item_id, delete_original)
+    else:
+        delete_original()
     return {"ok": True}
