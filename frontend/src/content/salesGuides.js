@@ -7,6 +7,7 @@ const optimization = "pod-listing-optimization";
 export const salesGuides = [
   {
     slug: redbubble,
+    imageAlt: "Mountain artwork on a tote, mug and stickers",
     title: "How to Get More Sales on Redbubble",
     category: "Redbubble Guides",
     related: [diagnosis, tags, optimization],
@@ -51,6 +52,7 @@ export const salesGuides = [
   },
   {
     slug: teepublic,
+    imageAlt: "Tiger graphic on a charcoal T-shirt",
     title: "How to Get More Sales on TeePublic",
     category: "TeePublic Guides",
     related: [optimization, redbubble, "how-to-bulk-upload-designs-to-teepublic"],
@@ -94,6 +96,7 @@ export const salesGuides = [
   },
   {
     slug: diagnosis,
+    imageAlt: "Artist comparing a fox sticker with its product listing",
     title: "Why Are My Redbubble Designs Not Selling?",
     category: "Redbubble Guides",
     related: [redbubble, tags, optimization],
@@ -137,6 +140,7 @@ export const salesGuides = [
   },
   {
     slug: tags,
+    imageAlt: "Illustrated mushroom stickers alongside kraft tags",
     title: "Redbubble Tags Guide: How to Choose the Best Tags",
     category: "Redbubble Guides",
     related: [redbubble, diagnosis, teepublic],
@@ -182,6 +186,7 @@ export const salesGuides = [
   },
   {
     slug: optimization,
+    imageAlt: "Blue bicycle illustration on a tablet and printed T-shirt",
     title: "Print on Demand Listing Optimization: A Practical Guide",
     category: "Listing Optimization",
     related: [redbubble, teepublic, tags],
@@ -226,7 +231,6 @@ export const salesGuides = [
   ...guide,
   salesGuide: true,
   readTime: "2 min read",
-  image: "/brand/podpilot-og-v2.png",
-  imageAlt: "PodPilot for Redbubble and TeePublic sellers",
+  image: `/blog/${guide.slug}.jpg`,
   cta: "Optimize your Redbubble or TeePublic listing free with PodPilot.",
 }));

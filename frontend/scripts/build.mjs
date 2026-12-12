@@ -151,6 +151,22 @@ try {
     "/terms-of-service",
   ];
   const template = await readFile(path.join(distDir, "index.html"), "utf8");
+  // A real 404 replaces the implicit SPA fallback. Keep direct app links routable.
+  const appRoutes = [
+    "login", "signup", "email-confirmed", "reset-password", "extension-installed",
+    "extension-auth-success", "checkout", "thank-you", "dashboard", "dashboard/doctor",
+    "billing", "subscription", "profile", "affiliate", "tutorials", "admin", "admin/affiliates",
+    ...["redbubble", "teepublic"].flatMap(platform =>
+      ["", "/import", "/designs", "/editor"].map(tab => platform + tab)),
+  ];
+  const shell = template
+    .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex">')
+    .replace(/<link rel="canonical"[^>]*>/, "");
+  for (const route of [...appRoutes, "404"]) {
+    const file = path.join(distDir, route + ".html");
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, route === "404" ? shell.replace(/<title>.*?<\/title>/, "<title>Page not found | PodPilot</title>") : shell);
+  }
   for (const canonicalPath of new Set([...paths, ...publicAliases])) {
     await createPrerenderedHtml(routeModule, canonicalPath, template);
     console.log(`Prerendered ${canonicalPath}`);
