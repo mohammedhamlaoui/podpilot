@@ -30,7 +30,18 @@ const backendProxy = Object.fromEntries(
 );
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "podpilot-inter-display",
+      enforce: "pre",
+      transform(css, id) {
+        // Preserve Fontsource's unicode subsets and allow fallback on slow or failed loads.
+        if (!id.replaceAll("\\", "/").includes("/@fontsource/inter/") || !id.endsWith(".css")) return;
+        return css.replaceAll("font-display: swap", "font-display: block");
+      },
+    },
+  ],
   server: {
     host: "0.0.0.0",
     port: 5173,
