@@ -1,4 +1,7 @@
+import { salesGuides } from "./salesGuides.js";
+
 export const blogPosts = [
+  ...salesGuides,
   {
     title: "How to Bulk Upload Designs to Redbubble Faster",
     slug: "how-to-bulk-upload-designs-to-redbubble",

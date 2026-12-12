@@ -178,3 +178,9 @@
   .ld-example dd+dt {margin-top:10px}
   .listing-doctor .ld-hero p {font-size:14px}
 }
+.listing-doctor .ld-hero h1 {max-width:820px;margin:auto;font-size:clamp(28px,4.3vw,52px);text-wrap:balance}
+.ld-hero h1 em {white-space:nowrap}
+.ld-hero h1 em svg {height:10px;bottom:-6px}
+.ld-guide ul {padding-inline-start:20px}
+.ld-guide li+li {margin-top:8px}
+@media(max-width:480px){.listing-doctor .ld-hero h1{font-size:clamp(23px,6.6vw,29px)}}

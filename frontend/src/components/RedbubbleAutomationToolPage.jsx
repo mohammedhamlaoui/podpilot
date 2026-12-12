@@ -294,6 +294,7 @@ export default function RedbubbleAutomationToolPage() {
               <TextLink href="/blog/how-to-bulk-upload-designs-to-redbubble">
                 Read the Redbubble bulk upload guide
               </TextLink>
+              <p>Before uploading, <a href="/listing-doctor">check your listing SEO</a> or learn <a href="/blog/how-to-get-more-sales-on-redbubble">how to reach more buyers on Redbubble</a>.</p>
             </div>
             <aside className="rb-tool-batch-callout">
               <div className="rb-tool-queue-rail" aria-hidden="true">

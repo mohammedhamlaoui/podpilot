@@ -319,6 +319,7 @@ export default function TeePublicAutomationToolPage() {
               <TextLink href="/blog/how-to-bulk-upload-designs-to-teepublic">
                 Read the TeePublic bulk upload guide
               </TextLink>
+              <p>Before uploading, <a href="/listing-doctor">check your listing SEO</a> or learn <a href="/blog/how-to-get-more-sales-on-teepublic">how to reach more buyers on TeePublic</a>.</p>
             </div>
             <aside className="tp-tool-official-note">
               <span>Useful context</span>

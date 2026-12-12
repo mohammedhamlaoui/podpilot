@@ -24,7 +24,8 @@ export default function PublicFooter() {
           <a href="/redbubble-automation-tool" className="landing-footer-link">Redbubble Upload Automation</a>
           <a href="/teepublic-automation-tool" className="landing-footer-link">TeePublic Upload Automation</a>
           <a href="/ai-listing-generator" className="landing-footer-link">AI Listing Generator</a>
-          <a href="/blog" className="landing-footer-link">Blog</a>
+          <a href="/listing-doctor" className="landing-footer-link">Free Listing SEO Checker</a>
+          <a href="/blog" className="landing-footer-link">Sales and upload guides</a>
           <a href="/affiliate-program" className="landing-footer-link">Affiliate Program</a>
         </div>
         

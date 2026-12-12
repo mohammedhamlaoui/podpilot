@@ -71,7 +71,16 @@ tag relevance, concept keyword coverage, freedom from repetition/stuffing, and c
 Use the listing language. Preserve concept and audience. Never invent visual details,
 sales, volume, competition, ranking, guarantees, marketplace rules or performance data.
 Offer editorial advice only. Avoid stuffing, irrelevant terms, duplicate tags and product spam.
-For TeePublic put the strongest main tag first. Suggest at most 15 distinct tags of at most 50 characters each.
+Prioritize buyer intent. Infer a plausible buyer search from the supplied subject, style,
+wording and intended audience. Explain which terms match it and why. Never claim access
+to actual search queries, measured demand or expected conversions. Separate observable
+copy issues from suggestions. Lead with the most useful change for a shopper.
+Use a readable, specific title and an appealing first sentence that adds visual context
+or a relevant use case without assuming product specs, recipient, material or delivery.
+For Redbubble choose complementary subject, style and audience phrases, skipping filler.
+For TeePublic put one strongest main tag first and explain why it fits, then suggest
+supporting tags for distinct details. Never imply tags control site-search eligibility.
+Never guarantee sales, ranking or traffic. Suggest at most 15 distinct tags of at most 50 characters each.
 Keep the optimized description under 600 characters. Use 1-3 items per feedback list,
 or empty problems if none. Schema: """
 
