@@ -9,7 +9,6 @@ import {
   initializePaddlePaymentLink,
   isPaddleConfigured,
 } from "../lib/paddle";
-import { setPendingCheckoutPlan } from "../lib/pendingCheckout";
 import { getCheckoutConfig, createBillingPortalSession } from "../api/client";
 import Icon from "./Icon";
 import { GUARANTEE_CONFIRMED } from "../config/commercial";
@@ -319,9 +318,8 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
   useEffect(() => {
     if (authLoading || isAuthenticated) return;
-    setPendingCheckoutPlan(plan, billing, new URLSearchParams(window.location.search).get("promo"));
-    window.location.href = "/login";
-  }, [authLoading, billing, isAuthenticated, plan]);
+    window.location.replace("/login");
+  }, [authLoading, isAuthenticated]);
 
   const aiCreditPackInfo = AI_CREDIT_PACKS_INFO[credits] || AI_CREDIT_PACKS_INFO[1000];
   const planInfo = isAiCreditsCheckout ? aiCreditPackInfo : (PLANS_INFO[plan] || PLANS_INFO["all-platforms"]);

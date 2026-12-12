@@ -33,6 +33,15 @@ def test_public_header_first_paint():
                 header = page.locator("header").first
                 expect(header.get_by_text(label, exact=True)).to_be_visible(timeout=10000)
                 expect(header.locator(".account-placeholder")).to_have_count(0)
+                if path in ("/", "/pricing"):
+                    links = page.get_by_role("link", name="Get Started Now")
+                    expect(links.first).to_be_visible()
+                    for link in links.all():
+                        expect(link).to_have_attribute("href", "/signup")
+                    page.route(origin + "/signup", lambda route: route.fulfill(path=dist / "index.html"))
+                    links.first.click()
+                    expect(page).to_have_url(origin + "/signup")
+                    expect(page.get_by_text("Create your workspace", exact=True).first).to_be_visible()
                 page.close()
         finally:
             browser.close()

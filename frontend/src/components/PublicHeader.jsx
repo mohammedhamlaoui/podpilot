@@ -52,7 +52,7 @@ export default function PublicHeader({ theme, setTheme, guestCtaLabel = "Get Sta
           ) : (
             <>
               <a href={authHref} onClick={closeMobileMenu}>Login</a>
-              <LandingButton href="/pricing" giftIcon>{guestCtaLabel === "View plans" ? "Get Started Now" : guestCtaLabel}</LandingButton>
+              <LandingButton href={["View plans", "Get Started Now"].includes(guestCtaLabel) ? "/signup" : "/pricing"} giftIcon>{guestCtaLabel === "View plans" ? "Get Started Now" : guestCtaLabel}</LandingButton>
             </>
           )}
         </nav>
