@@ -1,7 +1,7 @@
 import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DoctorHistory from "./components/DoctorHistory";
-import { Stethoscope, CreditCard, HandCoins, CirclePlay } from "lucide-react";
+import { PanelsTopLeft, HeartPulse, WalletCards, Link2, MonitorPlay } from "lucide-react";
 import WorkspaceLoading from "./components/WorkspaceLoading";
 import AccountAccessGate from "./auth/AccountAccessGate";
 import { useAuth } from "./auth/AuthContext";
@@ -135,13 +135,13 @@ function syncDesignsToExtension(designs, session) {
 // MerchGhost-style: slim icon rail by default, expands on hover with labels.
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: "designs" },
-  { id: "doctor", label: "Listing Doctor", iconComponent: Stethoscope },
+  { id: "dashboard", label: "Dashboard", iconComponent: PanelsTopLeft },
+  { id: "doctor", label: "Listing Doctor", iconComponent: HeartPulse },
   { id: "redbubble", label: "Redbubble Upload", icon: "redbubble" },
   { id: "teepublic", label: "TeePublic Upload", icon: "teepublic" },
-  { id: "tutorials", label: "Tutorials", iconComponent: CirclePlay },
-  { id: "billing", label: "Billing & Subscriptions", iconComponent: CreditCard },
-  { id: "affiliate", label: "Affiliate Program", iconComponent: HandCoins },
+  { id: "tutorials", label: "Tutorials", iconComponent: MonitorPlay },
+  { id: "billing", label: "Billing & Subscriptions", iconComponent: WalletCards },
+  { id: "affiliate", label: "Affiliate Program", iconComponent: Link2 },
 ];
 
 const DEFAULT_PLATFORM_ACCESS = {
@@ -207,7 +207,7 @@ function Sidebar({ activeRoute, onNavigate, platformAccess }) {
                 aria-current={activeRoute === item.id ? "page" : undefined}
                 aria-disabled={locked || undefined}
               >
-                {ItemIcon ? <ItemIcon className="ui-icon" aria-hidden="true" /> : <Icon name={item.icon} />}
+                {ItemIcon ? <ItemIcon className="ui-icon" strokeWidth={1.85} aria-hidden="true" /> : <Icon name={item.icon} />}
                 {locked && <Icon name="lock" className="pp-sidebar-lock-icon" />}
                 <span className="pp-sidebar-label">{item.label}</span>
               </button>

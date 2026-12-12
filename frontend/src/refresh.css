@@ -583,3 +583,88 @@
   background: #142a23;
   border-color: #315a4c;
 }
+
+/* Size artwork against the frame, independent of the source image's intrinsic dimensions. */
+.pp-main :is(.create-preview, .design-preview-frame) {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  align-self: start;
+  min-height: 0;
+  overflow: hidden;
+}
+.pp-main :is(.create-preview, .design-preview-frame) > img {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(8px, 4%, 16px);
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
+}
+.pp-main :is(.tp-toolbar, .create-command-bar, .edit-toolbar) .pp-ai-check-btn {
+  width: auto;
+  min-width: max-content !important;
+  white-space: nowrap;
+}
+
+/* Coordinate the rail, labels and active marker without stretching the icons. */
+.pp-app {
+  --pp-side-dur: 235ms;
+  --pp-side-ease: cubic-bezier(.22,.85,.25,1);
+}
+.pp-sidebar .pp-sidebar-btn > .ui-icon {
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  transition: transform 190ms var(--pp-side-ease), color 170ms ease;
+}
+.pp-sidebar .pp-sidebar-btn > .platform-theme-icon {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.pp-sidebar .pp-sidebar-btn:is(:hover,:focus-visible) > .ui-icon {
+  transform: translateY(-1px) scale(1.09);
+}
+.pp-sidebar .pp-sidebar-btn:active > .ui-icon { transform: scale(.94); }
+.pp-sidebar .pp-sidebar-btn-active::before {
+  height: 52%;
+  animation: pp-nav-mark 260ms var(--pp-side-ease);
+}
+@keyframes pp-nav-mark {
+  from { opacity: 0; transform: translateY(-50%) scaleY(.18); }
+  to { opacity: 1; transform: translateY(-50%) scaleY(1); }
+}
+@media (min-width:901px) {
+  .pp-sidebar .pp-sidebar-label {
+    flex-shrink: 0;
+    max-width: 134px;
+    transition: opacity 135ms ease, transform 180ms var(--pp-side-ease), visibility 0s linear 130ms;
+  }
+  .pp-app:has(.pp-sidebar :focus-visible) {
+    grid-template-columns: var(--pp-side-expanded,220px) minmax(0,1fr);
+  }
+  .pp-sidebar:has(:focus-visible) { width:var(--pp-side-expanded,220px) !important; }
+  .pp-sidebar:is(:hover,:has(:focus-visible)) .pp-sidebar-label {
+    visibility:visible;
+    opacity:1 !important;
+    transform:translateX(0) !important;
+    transition-delay:55ms,40ms,0s;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pp-app, .pp-sidebar, .pp-sidebar *, .pp-sidebar .pp-sidebar-btn::before {
+    animation:none !important;
+    transition:none !important;
+  }
+  .pp-sidebar .pp-sidebar-btn:is(:hover,:focus-visible,:active) > .ui-icon { transform:none; }
+}

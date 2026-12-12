@@ -17,7 +17,7 @@ import { LoadingButton, ProgressLoader, SavingOverlay } from "./LoadingComponent
 import TrademarkModal from "./TrademarkModal";
 import { isLocalId } from "../utils/draftHelper";
 import { IconShieldSearch } from "@tabler/icons-react";
-import { BotMessageSquare, Info } from "lucide-react";
+import { ShieldCheck, Info } from "lucide-react";
 import {
   TEEPUBLIC_ALL_PRODUCT_KEYS,
   TEEPUBLIC_COLOR_PRODUCTS,
@@ -1592,9 +1592,9 @@ export default function TeePublicEditor({
             {riskLoading ? (
               <span className="pp-spinner pp-spinner-sm pp-spinner-on-button" />
             ) : (
-              <BotMessageSquare size={20} />
+              <ShieldCheck size={20} />
             )}
-            <span>{riskLoading ? "Checking..." : "AI Check"}</span>
+            <span>{riskLoading ? "Checking..." : "AI Copyright Check"}</span>
           </button>
 
           {/* Copy dropdown */}
