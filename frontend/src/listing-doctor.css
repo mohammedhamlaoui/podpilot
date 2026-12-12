@@ -12,14 +12,14 @@
   padding:0 clamp(16px,5vw,76px) 48px;
 }
 .listing-doctor :is(header,main){max-width:1080px;margin:auto}
-.listing-doctor :is(header,nav,header>div),.doctor-history>div{display:flex;align-items:center;gap:20px}
+.listing-doctor :is(header,nav,header>div){display:flex;align-items:center;gap:20px}
 .listing-doctor header{min-height:74px;justify-content:space-between}
 .listing-doctor nav{gap:32px}
-.listing-doctor :is(a,button),.doctor-history :is(a,button){font:inherit;font-weight:650;color:var(--violet,#7235da);cursor:pointer;background:none;border:0;text-decoration:none;padding:0}
+.listing-doctor :is(a,button){font:inherit;font-weight:650;color:var(--violet,#7235da);cursor:pointer;background:none;border:0;text-decoration:none;padding:0}
 .listing-doctor :is(button,.ld-primary){display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .2s,box-shadow .2s,transform .2s}
 .listing-doctor header a{color:var(--ink);font-size:14px}
 .listing-doctor header .landing-logo-link{font-size:22px;letter-spacing:-.05em}
-.listing-doctor a:hover,.doctor-history a:hover{text-decoration:underline}
+.listing-doctor a:hover{text-decoration:underline}
 .listing-doctor button:disabled{opacity:.68;cursor:default}
 .listing-doctor :is(button,a).ld-primary{background:#7c3aed;color:white;border-radius:15px;box-shadow:0 4px 0 #5e2cbd,0 8px 18px #7336cc22;padding:13px 20px;font-weight:700}
 .listing-doctor .ld-primary:hover:not(:disabled){background:#6f32d9;transform:translateY(-2px);text-decoration:none}
@@ -145,9 +145,3 @@
 @media(prefers-reduced-motion:reduce){
   .listing-doctor *{transition:none!important;animation:none!important}
 }
-.doctor-history>div{display:flex;align-items:center;gap:18px}
-.doctor-history{padding:18px;border:1px solid #8883af38;border-radius:16px}
-.doctor-history>div{flex-wrap:wrap;justify-content:space-between;margin:6px 0}
-.doctor-history a{overflow-wrap:anywhere}
-.doctor-history span{margin-left:auto}
-.doctor-history button,.doctor-history a{color:var(--pp-primary,#8952e7)}

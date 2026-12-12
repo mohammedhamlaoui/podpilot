@@ -443,7 +443,7 @@ export async function generateListingContent(designId, platform, currentMetadata
     platform,
     current_metadata: currentMetadata,
   }, {
-    timeout: 0,
+    timeout: 240000,
   });
   return response.data;
 }
@@ -456,7 +456,7 @@ export async function generateDraftListingContent(platform, currentMetadata = {}
 
   const response = await api.post("/api/ai/listing-content/draft", formData, {
     headers: { "Content-Type": "multipart/form-data" },
-    timeout: 0,
+    timeout: 240000,
   });
   return response.data;
 }

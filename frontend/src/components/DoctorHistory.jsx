@@ -1,43 +1,127 @@
 import { useEffect, useState } from "react";
+import { ArrowUpRight, ChevronDown, Plus, Stethoscope, Trash2 } from "lucide-react";
 import api from "../api/client";
 import { pendingReview } from "../lib/doctorEvents";
+import "../doctor-history.css";
 
-export default function DoctorHistory() {
+const endpoint = "/api/listing-doctor/history";
+const labels = {
+  title: "Title", description: "Description", tags: "Tags",
+  keywords: "Keywords", repetition: "Low repetition", completeness: "Completeness",
+};
+
+function ReportDetails({ id }) {
+  const [detail, setDetail] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setFailed(false);
+    api.get(endpoint + "/" + id, { signal: controller.signal })
+      .then(({ data }) => setDetail(data))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  if (failed) return <p role="alert">Could not load this report. <button onClick={() => retry(n => n + 1)}>Retry</button></p>;
+  if (!detail) return <p role="status">Opening report…</p>;
+  const { scores, recommendations, positives, problems, optimized } = detail.analysis_result;
+  return <div className="dh-details">
+    <h3>Quality breakdown</h3>
+    <div className="dh-scores">
+      {Object.entries(labels).map(([key, label]) => <div key={key}>
+        <strong>{scores[key]}/100</strong>{label}
+        <progress aria-label={label} value={scores[key]} max="100"/>
+      </div>)}
+    </div>
+    <div className="dh-notes">
+      {[["What works", positives], ["Issues", problems], ["Suggested edits", recommendations]].map(([label, notes]) =>
+        <section key={label}><h3>{label}</h3>
+          {notes.length ? <ul>{notes.map((note, i) => <li key={i}>{note}</li>)}</ul> : <p>No issues flagged.</p>}
+        </section>)}
+    </div>
+    <div className="dh-versions">
+      {[
+        ["Original", detail.original_title, detail.original_description, detail.original_tags],
+        ["AI suggestion", optimized.title, optimized.description, optimized.tags],
+      ].map(([label, title, description, tags]) => <section key={label}>
+        <h3>{label}</h3><strong>{title}</strong><p>{description}</p>
+        <div>{tags.map((tag, i) => <span key={i}>{tag}</span>)}</div>
+      </section>)}
+    </div>
+    <a href={"/listing-doctor?id=" + id}>Edit, copy or recheck <ArrowUpRight size={16}/></a>
+  </div>;
+}
+
+export default function DoctorHistory({ summary }) {
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
   const [revision, refresh] = useState(0);
+  const [expanded, expand] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
   useEffect(() => {
     let active = true;
     setRows(null);
     setError("");
-    api.get("/api/listing-doctor/history", { params: { offset } })
-      .then(({data}) => { if (active) setRows(data); })
+    api.get(endpoint, { params: { offset } })
+      .then(({data}) => {
+        if (!active) return;
+        setRows(data);
+        expand(data[0]?.id ?? null);
+      })
       .catch(() => { if (active) setError("Could not load history."); });
     return () => { active = false; };
   }, [offset, revision]);
 
   async function remove(id) {
     if (!window.confirm("Delete this saved analysis?")) return;
+    setDeleting(true);
     try {
-      await api.delete("/api/listing-doctor/history/" + id);
+      await api.delete(endpoint + "/" + id);
       if (rows.length === 1 && offset) setOffset(offset - 10);
       else refresh(n => n + 1);
     } catch { setError("Could not delete this analysis."); }
+    finally { setDeleting(false); }
   }
 
-  return <section className="pp-dash-section doctor-history">
-    <div><h2>Listing Doctor</h2><a href="/listing-doctor">Check a listing →</a></div>
-    {pendingReview() && <a href="/listing-doctor?resume=1">Review and save your free analysis</a>}
+  return <section className="doctor-history">
+    <div className="dh-head">
+      <div><h1>Listing Doctor</h1><p>Review saved analyses and reuse your best edits.</p></div>
+      <a href="/listing-doctor"><Plus size={18}/> Check a listing</a>
+    </div>
+    <div className="dh-credit">
+      <Stethoscope size={22}/>
+      <div><strong>AI credits</strong>
+        <p>One credit per analysis or recheck. Opening saved reports is free.</p>
+      </div>
+      {summary?.has_subscription && summary.daily_ai_tokens_remaining != null ?
+        <div><strong>{summary.daily_ai_tokens_remaining} / {summary.daily_ai_tokens_limit} daily credits left</strong>
+          <p>{Number(summary.ai_tokens || 0).toLocaleString()} extra · Daily reset at 00:00 UTC</p></div>
+        : <a href="/pricing">View plans</a>}
+    </div>
+    {pendingReview() && <a className="dh-pending" href="/listing-doctor?resume=1">Review and save your free analysis →</a>}
+    <h2>Saved analyses</h2>
     {error ? <p role="alert">{error} <button onClick={() => refresh(n => n + 1)}>Retry</button></p>
       : !rows ? <p role="status">Loading saved analyses…</p>
-      : !rows.length && <p>{offset ? "End of history." : "Your saved analyses will appear here."}</p>}
-    {rows?.map(row => <div key={row.id}>
-      <a href={"/listing-doctor?id=" + row.id}>{row.original_title}</a>
-      <span>{row.marketplace} · {new Date(row.created_at).toLocaleDateString()} · {row.overall_score}/100</span>
-      <button onClick={() => remove(row.id)}>Delete</button>
-    </div>)}
-    <div>{offset > 0 && <button onClick={() => setOffset(offset - 10)}>Previous</button>}
-    {rows?.length === 10 && <button onClick={() => setOffset(offset + 10)}>Next</button>}</div>
+      : !rows.length && <p>{offset ? "End of history." : "Check a listing and save your report to see it here."}</p>}
+    {rows?.map(row => {
+      const open = expanded === row.id;
+      const name = row.marketplace === "redbubble" ? "Redbubble" : "TeePublic";
+      return <article key={row.id}>
+        <div className="dh-row">
+          <button className="dh-toggle" aria-expanded={open} onClick={() => expand(open ? null : row.id)}>
+            <img src={"/brand/" + row.marketplace + "-logo.svg"} width="36" height="36" alt=""/>
+            <span><strong>{row.original_title}</strong><small>{name} · {new Date(row.created_at).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"})}</small></span>
+            <b>{row.overall_score}<small>/100</small></b><ChevronDown size={18}/>
+          </button>
+          <button className="dh-delete" title="Delete report" aria-label={"Delete report for " + row.original_title} disabled={deleting} onClick={() => remove(row.id)}><Trash2 size={17}/></button>
+        </div>
+        {open && <ReportDetails id={row.id}/>}
+      </article>;
+    })}
+    <footer>{offset > 0 && <button disabled={deleting} onClick={() => setOffset(offset - 10)}>Previous</button>}
+      {rows?.length === 10 && <button disabled={deleting} onClick={() => setOffset(offset + 10)}>Next</button>}</footer>
   </section>;
 }

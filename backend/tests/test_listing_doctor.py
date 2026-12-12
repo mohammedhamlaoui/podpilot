@@ -22,7 +22,9 @@ def client():
     app = FastAPI()
     app.include_router(api.router)
     app.dependency_overrides[get_current_user] = lambda: user
-    with patch.object(api.limits, "enforce_user_limit"), patch.object(api, "configured", return_value=True), TestClient(app) as session:
+    with (patch.object(api, "configured", return_value=True),
+          patch.object(api.security, "gate"), patch.object(api.security, "verify_guest"),
+          TestClient(app) as session):
         yield session
 
 
@@ -41,7 +43,7 @@ def test_size(client):
     json.dumps({**report, "optimized": {**report["optimized"], "tags": ["cat", "Cat"]}})])
 def test_guest_provider(client, content):
     with patch.object(api, "reserve_guest"), patch.object(service.config, "OPENROUTER_API_KEY", "dummy"), \
-            patch.object(service.httpx.AsyncClient, "post", new_callable=AsyncMock) as post:
+            patch.object(service, "limited", new_callable=AsyncMock) as post:
         post.return_value = MagicMock()
         post.return_value.json.return_value = {"choices": [{"message": {"content": content}}]}
         result = client.post(path, json=listing)

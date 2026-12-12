@@ -9,6 +9,7 @@ from typing import Any, Optional
 from urllib.parse import quote
 
 import httpx
+from app.services.ai_http import limited
 
 from app.core.config import AI_MODEL, AI_PROVIDER, GEMINI_API_KEY
 
@@ -124,8 +125,8 @@ async def _download_image(image_url: str, filename: str = "") -> Optional[tuple[
     if not image_url:
         return None
     try:
-        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
-            response = await client.get(image_url)
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
+            response = await limited(client, "GET", image_url, maximum=MAX_INLINE_IMAGE_BYTES)
     except httpx.HTTPError:
         return None
 
@@ -170,10 +171,21 @@ def parse_image_base64(image_base64: str) -> Optional[tuple[bytes, str]]:
         raise AICopyrightImageTooLarge("Image is too large for AI risk check.")
     if not image_bytes:
         raise AICopyrightRiskError("Image is empty.")
+    from io import BytesIO
+    from PIL import Image
+    try:
+        with Image.open(BytesIO(image_bytes), formats=["PNG", "JPEG", "WEBP"]) as image:
+            if image.width * image.height > 100_000_000 or image.get_format_mimetype() != mime_type.replace("image/jpg", "image/jpeg"):
+                raise ValueError()
+            image.verify()
+    except Exception:
+        raise AICopyrightRiskError("Invalid image data.") from None
     return image_bytes, mime_type
 
 
 def _parse_json_response(text: str) -> dict[str, Any]:
+    if not isinstance(text, str) or len(text) > 32768:
+        raise AICopyrightRiskError("Invalid response.")
     raw = (text or "").strip()
     if raw.startswith("```"):
         raw = raw.strip("`").strip()
@@ -297,6 +309,7 @@ async def check_copyright_risk(
     payload = {
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {
+            "maxOutputTokens": 1600,
             "temperature": 0.18,
             "topP": 0.8,
             "response_mime_type": "application/json",
@@ -305,7 +318,7 @@ async def check_copyright_risk(
 
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(url, params={"key": GEMINI_API_KEY}, json=payload)
+            response = await limited(client, "POST", url, headers={"x-goog-api-key": GEMINI_API_KEY}, json=payload)
     except httpx.HTTPError as error:
         raise AICopyrightRiskError("Could not reach Gemini AI. Try again in a moment.") from error
 

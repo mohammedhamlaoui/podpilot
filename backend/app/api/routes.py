@@ -18,7 +18,6 @@ import logging
 import mimetypes
 import threading
 import time
-from contextlib import contextmanager
 import httpx
 from pathlib import Path
 from typing import Any, Optional
@@ -28,7 +27,9 @@ logger = logging.getLogger("podpilot.routes")
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+import asyncio
+from pydantic import BaseModel, Field, ConfigDict, ValidationError, field_validator
+from app.services import ai_security as security
 
 from app.core.auth import AuthUser, get_current_user
 from app.core import config as app_config
@@ -53,10 +54,11 @@ from app.services import ai_telemetry_service, cdn_service, device_session_servi
 from app.services.ai_copyright_service import (
     AICopyrightImageTooLarge,
     AICopyrightRiskError,
+    parse_image_base64,
     MAX_INLINE_IMAGE_BASE64_CHARS,
     check_copyright_risk,
 )
-from app.services.ai_listing_service import AIListingError, generate_listing_content
+from app.services.ai_listing_service import generate_listing_content
 from app.services.excel_parser import ExcelParserError, parse_excel_designs
 from app.services.logging_utils import error_type as safe_error_type, safe_r2_key, short_id, short_user_id
 
@@ -89,10 +91,31 @@ IMAGE_CONTENT_TYPE_BY_EXTENSION = {
 }
 
 
-class AIListingContentIn(BaseModel):
-    design_id: str = Field(min_length=1)
-    platform: str = "redbubble"
-    current_metadata: dict[str, Any] = Field(default_factory=dict)
+class AIInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+
+    @field_validator("supporting_tags", "detected_trademark_terms", check_fields=False)
+    @classmethod
+    def validate_tags(cls, value):
+        tags = value.split(",") if isinstance(value, str) else value
+        if len(tags) > 100 or any(len(tag) > 256 for tag in tags):
+            raise ValueError("Invalid tag list.")
+        return value
+
+
+class ListingMetadata(AIInput):
+    filename: str = Field(default="", max_length=512)
+    title: str = Field(default="", max_length=500)
+    description: str = Field(default="", max_length=4000)
+    primary_tag: str = Field(default="", max_length=500)
+    main_tag: str = Field(default="", max_length=500)
+    supporting_tags: list[str] | str = Field(default_factory=list)
+
+
+class AIListingContentIn(AIInput):
+    design_id: str = Field(min_length=1, max_length=128)
+    platform: str = Field(default="redbubble", pattern="^(redbubble|teepublic)$")
+    current_metadata: ListingMetadata = Field(default_factory=ListingMetadata)
 
 
 class DesignBatchDeleteIn(BaseModel):
@@ -113,17 +136,17 @@ class UploadSessionItemStatusIn(BaseModel):
     error_message: Optional[str] = Field(default=None, max_length=4000)
 
 
-class AICopyrightCheckIn(BaseModel):
-    platform: str = "redbubble"
-    design_id: Optional[str] = None
+class AICopyrightCheckIn(AIInput):
+    platform: str = Field(default="redbubble", pattern="^(redbubble|teepublic)$")
+    design_id: Optional[str] = Field(default=None, max_length=128)
     title: str = Field(default="", max_length=500)
     description: str = Field(default="", max_length=4000)
     main_tag: str = Field(default="", max_length=500)
     primary_tag: str = Field(default="", max_length=500)
     supporting_tags: list[str] | str = Field(default_factory=list)
     detected_trademark_terms: list[str] | str = Field(default_factory=list)
-    image_url: Optional[str] = None
-    image_r2_key: Optional[str] = None
+    image_url: None = None
+    image_r2_key: Optional[str] = Field(default=None, max_length=1024)
     image_base64: Optional[str] = Field(
         default=None,
         max_length=MAX_INLINE_IMAGE_BASE64_CHARS + 128,
@@ -163,32 +186,6 @@ def _require_active_subscription(user_id: str) -> None:
 def _require_trademark_access(user_id: str) -> None:
     rate_limiter.enforce_user_limit(user_id, rate_limiter.TRADEMARK_CHECK)
     _require_active_subscription(user_id)
-
-
-_AI_GENERATION_LOCK = threading.Lock()
-_ACTIVE_AI_GENERATION_USERS: set[str] = set()
-
-
-@contextmanager
-def _ai_generation_slot(user_id: str):
-    """Allow at most one active provider-backed AI generation per user."""
-    key = str(user_id or "").strip()
-    with _AI_GENERATION_LOCK:
-        if key in _ACTIVE_AI_GENERATION_USERS:
-            logger.info(
-                "ai_generation_rejected_concurrent user=%s",
-                short_user_id(user_id),
-            )
-            raise HTTPException(
-                status_code=429,
-                detail="An AI generation is already running for this account. Please wait for it to finish.",
-            )
-        _ACTIVE_AI_GENERATION_USERS.add(key)
-    try:
-        yield
-    finally:
-        with _AI_GENERATION_LOCK:
-            _ACTIVE_AI_GENERATION_USERS.discard(key)
 
 
 def _reserve_ai_token(user_id: str) -> dict[str, Any]:
@@ -1886,11 +1883,11 @@ def get_design_image_url(
 
 @router.post("/api/ai/listing-content")
 async def generate_ai_listing_content(
+    request: Request,
     payload: AIListingContentIn,
     user: AuthUser = Depends(get_current_user),
 ) -> dict:
     """Generate listing metadata for an owned design using backend-only AI keys."""
-    rate_limiter.enforce_user_limit(user.id, rate_limiter.AI_GENERATE)
     platform = _validate_marketplace(payload.platform)
     _require_marketplace_access(user.id, platform)
     logger.info(
@@ -1907,7 +1904,11 @@ async def generate_ai_listing_content(
     if design_marketplace != platform:
         raise HTTPException(status_code=400, detail="Design does not belong to this platform.")
 
-    with _ai_generation_slot(user.id):
+    for field in ("image_r2_key", "ai_preview_r2_key"):
+        if design.get(field):
+            security.require_owned_key(user.id, design[field])
+
+    async with security.generation(request, user.id, payload.model_dump()):
         from app.services.image_preview_service import ensure_ai_preview_for_design
 
         logger.info("[PodPilot][AI Listing] start designId=%s", short_id(payload.design_id))
@@ -1928,14 +1929,17 @@ async def generate_ai_listing_content(
         reservation = _reserve_ai_token(user.id)
         provider_started = time.perf_counter()
         try:
-            result = await generate_listing_content(
+            result = await security.bounded(generate_listing_content(
                 design=design,
                 platform=platform,
-                current_metadata=payload.current_metadata,
+                current_metadata=payload.current_metadata.model_dump(exclude_unset=True),
                 image_url=image_url,
                 fallback_image_url=fallback_image_url if cdn_image_url else "",
-            )
-        except AIListingError as error:
+            ))
+        except asyncio.CancelledError:
+            _refund_ai_token(user.id, reservation, reason="ai_cancelled")
+            raise
+        except Exception as error:
             ai_telemetry_service.record_request(
                 user_id=user.id, provider=app_config.AI_LISTING_PROVIDER,
                 model=app_config.OPENROUTER_MODEL, feature="listing_content",
@@ -1946,9 +1950,9 @@ async def generate_ai_listing_content(
             logger.warning(
                 "[PodPilot][AI Listing] failed designId=%s reason=%s",
                 short_id(payload.design_id),
-                str(error)[:240],
+                safe_error_type(error),
             )
-            raise HTTPException(status_code=503, detail=str(error)) from error
+            raise HTTPException(status_code=503, detail="AI request could not be completed.") from None
 
         ai_telemetry_service.record_request(
             user_id=user.id, provider=app_config.AI_LISTING_PROVIDER,
@@ -1966,6 +1970,7 @@ async def generate_ai_listing_content(
 
 @router.post("/api/ai/listing-content/draft")
 async def generate_ai_listing_content_draft(
+    request: Request,
     platform: str = Form("redbubble"),
     current_metadata: str = Form("{}"),
     file: UploadFile | None = File(default=None),
@@ -1977,7 +1982,11 @@ async def generate_ai_listing_content_draft(
     dependency keeps the feature behind the same account boundary as saved
     design generation.
     """
-    rate_limiter.enforce_user_limit(user.id, rate_limiter.AI_GENERATE)
+    form = await request.form()
+    if any(k not in {"file", "current_metadata", "platform"} or len(form.getlist(k)) != 1 for k in form):
+        raise HTTPException(422, "Invalid draft fields.")
+    if len(platform) > 20 or len(current_metadata) > 32768 or (file and len(file.filename or "") > 512):
+        raise HTTPException(413, "Draft metadata too large.")
     platform = _validate_marketplace(platform)
     _require_marketplace_access(user.id, platform)
     logger.info(
@@ -1987,11 +1996,9 @@ async def generate_ai_listing_content_draft(
         file is not None,
     )
     try:
-        metadata = json.loads(current_metadata or "{}")
-    except json.JSONDecodeError as error:
+        metadata = ListingMetadata.model_validate_json(current_metadata or "{}").model_dump(exclude_unset=True)
+    except ValidationError as error:
         raise HTTPException(status_code=400, detail="Invalid current metadata.") from error
-    if not isinstance(metadata, dict):
-        raise HTTPException(status_code=400, detail="Invalid current metadata.")
 
     image_bytes = None
     image_mime_type = ""
@@ -2000,18 +2007,21 @@ async def generate_ai_listing_content_draft(
         if file.filename and not metadata.get("filename"):
             metadata["filename"] = file.filename
 
-    with _ai_generation_slot(user.id):
+    async with security.generation(request, user.id, {"platform": platform, "metadata": metadata}, image_bytes):
         reservation = _reserve_ai_token(user.id)
         provider_started = time.perf_counter()
         try:
-            result = await generate_listing_content(
+            result = await security.bounded(generate_listing_content(
                 design={"filename": metadata.get("filename", ""), "marketplace": platform},
                 platform=platform,
                 current_metadata=metadata,
                 image_bytes=image_bytes,
                 image_mime_type=image_mime_type,
-            )
-        except AIListingError as error:
+            ))
+        except asyncio.CancelledError:
+            _refund_ai_token(user.id, reservation, reason="ai_cancelled")
+            raise
+        except Exception as error:
             ai_telemetry_service.record_request(
                 user_id=user.id, provider=app_config.AI_LISTING_PROVIDER,
                 model=app_config.OPENROUTER_MODEL, feature="listing_draft",
@@ -2025,7 +2035,7 @@ async def generate_ai_listing_content_draft(
                 platform,
                 safe_error_type(error),
             )
-            raise HTTPException(status_code=503, detail=str(error)) from error
+            raise HTTPException(status_code=503, detail="AI request could not be completed.") from None
 
         ai_telemetry_service.record_request(
             user_id=user.id, provider=app_config.AI_LISTING_PROVIDER,
@@ -2049,11 +2059,11 @@ def _normalize_tags_for_ai(value: list[str] | str) -> list[str]:
 
 @router.post("/api/ai/copyright-check")
 async def ai_copyright_check(
+    request: Request,
     payload: AICopyrightCheckIn,
     user: AuthUser = Depends(get_current_user),
 ) -> dict:
     """Run an informational AI copyright/IP risk check for a design."""
-    rate_limiter.enforce_user_limit(user.id, rate_limiter.AI_GENERATE)
     platform = _validate_marketplace(payload.platform)
     _require_marketplace_access(user.id, platform)
     logger.info(
@@ -2064,6 +2074,14 @@ async def ai_copyright_check(
         bool(payload.image_r2_key),
         bool(payload.image_base64),
     )
+
+    if payload.image_base64:
+        try:
+            parse_image_base64(payload.image_base64)
+        except AICopyrightImageTooLarge:
+            raise HTTPException(413, "Image too large.") from None
+        except AICopyrightRiskError:
+            raise HTTPException(422, "Invalid image.") from None
 
     design: dict[str, Any] = {}
     image_url = ""
@@ -2080,12 +2098,7 @@ async def ai_copyright_check(
         image_r2_key = image_r2_key or str(design.get("image_r2_key") or "")
 
     if image_r2_key:
-        user_prefix = f"users/{user.id}/"
-        if not image_r2_key.startswith(user_prefix):
-            raise HTTPException(
-                status_code=403,
-                detail="R2 key does not belong to the authenticated user.",
-            )
+        security.require_owned_key(user.id, image_r2_key)
         try:
             image_url = r2_service.signed_get_url(image_r2_key)
         except r2_service.R2Error:
@@ -2102,15 +2115,15 @@ async def ai_copyright_check(
         "detected_trademark_terms": _normalize_tags_for_ai(payload.detected_trademark_terms),
     }
 
-    with _ai_generation_slot(user.id):
+    async with security.generation(request, user.id, payload.model_dump()):
         reservation = _reserve_ai_token(user.id)
         provider_started = time.perf_counter()
         try:
-            result = await check_copyright_risk(
+            result = await security.bounded(check_copyright_risk(
                 metadata=metadata,
                 image_url=image_url,
                 image_base64=payload.image_base64 or "",
-            )
+            ))
         except AICopyrightImageTooLarge as error:
             ai_telemetry_service.record_request(
                 user_id=user.id, provider=app_config.AI_PROVIDER,
@@ -2125,8 +2138,11 @@ async def ai_copyright_check(
                 short_id(payload.design_id),
                 platform,
             )
-            raise HTTPException(status_code=413, detail=str(error)) from error
-        except AICopyrightRiskError as error:
+            raise HTTPException(status_code=413, detail="AI request could not be completed.") from None
+        except asyncio.CancelledError:
+            _refund_ai_token(user.id, reservation, reason="ai_cancelled")
+            raise
+        except Exception as error:
             ai_telemetry_service.record_request(
                 user_id=user.id, provider=app_config.AI_PROVIDER,
                 model=app_config.AI_MODEL, feature="copyright_check",
@@ -2141,7 +2157,7 @@ async def ai_copyright_check(
                 platform,
                 safe_error_type(error),
             )
-            raise HTTPException(status_code=503, detail=str(error)) from error
+            raise HTTPException(status_code=503, detail="AI request could not be completed.") from None
 
         ai_telemetry_service.record_request(
             user_id=user.id, provider=app_config.AI_PROVIDER,

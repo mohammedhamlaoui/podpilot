@@ -99,6 +99,15 @@ OPENROUTER_API_KEY = _optional("OPENROUTER_API_KEY", "")
 
 OPENROUTER_MODEL = _optional("OPENROUTER_MODEL", "rekaai/reka-edge")
 AI_LISTING_PROVIDER = _optional("AI_LISTING_PROVIDER", "openrouter").lower().strip()
+
+
+def allowed_listing_model(model: str) -> str:
+    allowed = _optional("AI_ALLOWED_MODELS", OPENROUTER_MODEL).split(",")
+    if not model or model not in {item.strip() for item in allowed} or "://" in model:
+        raise ValueError("Unapproved listing model")
+    return model
+
+
 OPENROUTER_FREE_FALLBACK_MODEL = _optional(
     "OPENROUTER_FREE_FALLBACK_MODEL",
     "openrouter/free",

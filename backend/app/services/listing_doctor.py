@@ -3,6 +3,7 @@ import json
 from typing import Annotated, Literal
 
 import httpx
+from app.services.ai_http import limited
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.core import config
@@ -83,11 +84,11 @@ async def analyze(listing: Listing) -> dict:
     if not configured():
         raise RuntimeError("Listing provider unavailable")
     async with httpx.AsyncClient(timeout=40) as client:
-        response = await client.post(
+        response = await limited(client, "POST",
             "https://openrouter.ai/api/v1/chat/completions",
             headers={"Authorization": f"Bearer {config.OPENROUTER_API_KEY}"},
             json={
-                "model": config.OPENROUTER_MODEL,
+                "model": config.allowed_listing_model(config.OPENROUTER_MODEL),
                 "max_tokens": 1700,
                 "temperature": 0.2,
                 "messages": [
@@ -96,6 +97,7 @@ async def analyze(listing: Listing) -> dict:
                 ],
             },
         )
-        response.raise_for_status()
+        if not response.is_success:
+            raise RuntimeError("AI service unavailable")
         content = response.json()["choices"][0]["message"]["content"]
     return Report.model_validate(_parse_json_response(content)).result()

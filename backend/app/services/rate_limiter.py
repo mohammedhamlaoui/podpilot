@@ -108,18 +108,7 @@ def _hit(key: str, rate_limit: RateLimit) -> None:
 
 
 def client_ip(request: Request) -> str:
-    headers = request.headers
-    for header_name in (
-        "cf-connecting-ip",
-        "true-client-ip",
-        "x-forwarded-for",
-        "x-real-ip",
-    ):
-        raw = headers.get(header_name)
-        if raw:
-            value = raw.split(",", 1)[0].strip()
-            if value:
-                return value
+    # Uvicorn resolves the client only for the configured trusted proxy.
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

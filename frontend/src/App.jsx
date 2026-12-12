@@ -1,6 +1,7 @@
 import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CreditCard, HandCoins, CirclePlay } from "lucide-react";
+import DoctorHistory from "./components/DoctorHistory";
+import { Stethoscope, CreditCard, HandCoins, CirclePlay } from "lucide-react";
 import WorkspaceLoading from "./components/WorkspaceLoading";
 import AccountAccessGate from "./auth/AccountAccessGate";
 import { useAuth } from "./auth/AuthContext";
@@ -135,6 +136,7 @@ function syncDesignsToExtension(designs, session) {
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: "designs" },
+  { id: "doctor", label: "Listing Doctor", iconComponent: Stethoscope },
   { id: "redbubble", label: "Redbubble Upload", icon: "redbubble" },
   { id: "teepublic", label: "TeePublic Upload", icon: "teepublic" },
   { id: "tutorials", label: "Tutorials", iconComponent: CirclePlay },
@@ -221,7 +223,7 @@ function Sidebar({ activeRoute, onNavigate, platformAccess }) {
 
 // ── Main App ────────────────────────────────────────────────────────────────
 
-const VALID_ROUTES = ["tutorials", "dashboard", "redbubble", "teepublic", "billing", "affiliate", "profile", "admin", "admin-affiliates"];
+const VALID_ROUTES = ["doctor", "tutorials", "dashboard", "redbubble", "teepublic", "billing", "affiliate", "profile", "admin", "admin-affiliates"];
 const VALID_TABS = ["designs", "import"];
 const SUBSCRIPTION_POLL_INTERVAL_MS = 30000;
 const SUBSCRIPTION_POLL_ATTEMPTS = 2;
@@ -476,6 +478,7 @@ function readRouteFromLocation() {
 function buildPath(route, tab, editorPlatform = "") {
   const safeRoute = VALID_ROUTES.includes(route) ? route : "dashboard";
   const safeTab = VALID_TABS.includes(tab) ? tab : "designs";
+  if (safeRoute === "doctor") return "/dashboard/doctor";
   if (safeRoute === "dashboard") return "/dashboard";
   if (safeRoute === "admin") return "/admin";
   if (safeRoute === "admin-affiliates") return "/admin/affiliates";
@@ -534,7 +537,7 @@ function isValidRoute(pathname) {
   }
   
   if (first === "dashboard") {
-    return segments.length === 1;
+    return segments.length === 1 || (segments.length === 2 && segments[1] === "doctor");
   }
   
   if (first === "redbubble" || first === "teepublic") {
@@ -2131,6 +2134,7 @@ function WorkspaceApp() {
         {activeRoute === "tutorials" && <TutorialsPage />}
 
         {/* Dashboard */}
+        {activeRoute === "doctor" && <DoctorHistory key={userId} summary={subscriptionSummary} />}
         {activeRoute === "dashboard" && (
           <Dashboard
             userId={userId}

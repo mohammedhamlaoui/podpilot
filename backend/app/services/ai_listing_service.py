@@ -9,6 +9,7 @@ from typing import Any, Optional
 from urllib.parse import quote
 
 import httpx
+from app.services.ai_http import limited
 
 from app.core.config import DEBUG
 from app.services.logging_utils import error_type as safe_error_type, short_id
@@ -151,8 +152,8 @@ async def _download_image(image_url: str, filename: str) -> Optional[tuple[bytes
         return None
 
     try:
-        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
-            response = await client.get(image_url)
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
+            response = await limited(client, "GET", image_url, maximum=MAX_INLINE_IMAGE_BYTES)
     except httpx.HTTPError:
         return None
 
@@ -357,10 +358,10 @@ async def generate_listing_content(
         logger.warning(
             "[PodPilot][AI Listing] failed designId=%s reason=%s duration_ms=%d",
             design_id,
-            str(error)[:240],
+            safe_error_type(error),
             int((time.perf_counter() - started_at) * 1000),
         )
-        raise AIListingError(f"AI listing generation failed. Error: {error}") from error
+        raise AIListingError("AI listing generation failed.") from None
 
     logger.info(
         "[PodPilot][AI Listing] success designId=%s duration_ms=%d",

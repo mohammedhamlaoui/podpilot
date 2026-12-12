@@ -76,6 +76,9 @@ async def get_current_user(
     Raises 401 if the Authorization header is missing, malformed, or rejected
     by Supabase.
     """
+    verified = getattr(request.state, "ai_user", None)
+    if isinstance(verified, AuthUser):
+        return verified
     path = request.url.path
     token = _extract_bearer(authorization, path)
 
@@ -153,7 +156,9 @@ async def get_current_user(
     except HTTPException:
         raise
     except Exception:
-        # Preserve customer availability before the additive migration exists.
+        if getattr(request.state, "ai_guarded", False):
+            raise HTTPException(503, "Account verification unavailable.") from None
+        # Preserve existing behavior for unrelated endpoints.
         pass
     # Supabase has already authenticated the bearer token above. Decode only
     # the non-secret assurance/session claims after that verification succeeds;

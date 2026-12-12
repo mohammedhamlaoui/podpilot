@@ -13,12 +13,15 @@ from app.api.affiliate import router as affiliate_router
 from app.api.paddle_webhook import router as paddle_webhook_router
 from app.api.admin.routes import router as admin_router
 from app.api.routes import router
+from app.services.ai_security import AIRequestGuard, ROUTES as AI_ROUTES
 from app.api.listing_doctor import router as doctor_router
 from app.core.config import ALLOWED_ORIGINS, DEBUG
 from app.services import logging_utils, platform_settings_service, supabase_service
 
 # Configure logging so podpilot.delete and other loggers show in console.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+# HTTPX info messages include signed storage URLs and request query strings.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 app = FastAPI(
     title="PodPilot API",
@@ -40,6 +43,8 @@ async def validation_exception_handler(request, exc):
                 status_code=413,
                 content={"detail": "Image is too large for AI risk check."},
             )
+    if request.url.path.rstrip("/") in AI_ROUTES:
+        return JSONResponse(status_code=422, content={"detail": "Invalid AI request."})
     return JSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors())})
 
 
@@ -53,7 +58,7 @@ SECURITY_HEADERS = {
 
 @app.middleware("http")
 async def add_request_id(request, call_next):
-    incoming = request.headers.get("x-request-id")
+    incoming = None if request.url.path.rstrip("/") in AI_ROUTES else request.headers.get("x-request-id")
     req_id = (incoming or uuid.uuid4().hex[:12]).strip()[:64] or uuid.uuid4().hex[:12]
     request.state.request_id = req_id
     token = logging_utils.set_request_id(req_id)
@@ -102,7 +107,7 @@ async def enforce_platform_controls(request, call_next):
             content={"detail": "Upload workflows are temporarily disabled."},
             headers={"Retry-After": "300"},
         )
-    ai_path = path.startswith("/api/ai/") or path == "/api/listing-doctor/analyze"
+    ai_path = path.startswith("/api/ai/") or path.rstrip("/") == "/api/listing-doctor/analyze"
     if ai_path and not platform_settings_service.enabled("ai_listing_enabled"):
         return JSONResponse(
             status_code=503,
@@ -114,6 +119,7 @@ async def enforce_platform_controls(request, call_next):
 # CORS — explicit allow-list for the dashboard origins, regex for the
 # Chrome extension. `allow_credentials=True` so the browser may send the
 # Authorization header on cross-origin XHRs from the dashboard.
+app.add_middleware(AIRequestGuard)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,

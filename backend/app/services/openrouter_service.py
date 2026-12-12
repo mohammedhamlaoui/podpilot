@@ -7,6 +7,7 @@ import mimetypes
 import re
 from typing import Any, Optional
 import httpx
+from app.services.ai_http import limited
 from PIL import Image, ImageOps
 
 import app.core.config as config
@@ -128,6 +129,8 @@ Rules:
 
 
 def _parse_json_response(text: str) -> dict[str, Any]:
+    if not isinstance(text, str) or not text or len(text) > 32768:
+        raise OpenRouterListingError("Invalid provider content.")
     raw = (text or "").strip()
     if raw.startswith("```"):
         raw = raw.strip("`").strip()
@@ -357,6 +360,15 @@ def _clean_and_normalize_metadata(
     data: dict[str, Any], platform: str, *, metadata: Optional[dict[str, str]] = None, require_tags_array: bool = False
 ) -> dict[str, Any]:
     """Normalize model output gently while preserving safe user-facing metadata."""
+    for name in ("title", "description", "primary_tag", "main_tag", "main_keyword"):
+        if name in data and not isinstance(data[name], str):
+            raise OpenRouterListingError("Invalid provider field.")
+    for name in ("tags", "supporting_tags"):
+        values = data.get(name, [])
+        if not isinstance(values, (str, list)) or (isinstance(values, list) and (
+            len(values) > 100 or any(not isinstance(value, str) for value in values)
+        )):
+            raise OpenRouterListingError("Invalid provider tags.")
     metadata = metadata or {}
     title = _stringify(data.get("title"))
     description = _stringify(data.get("description"))
@@ -444,8 +456,8 @@ async def _download_image(image_url: str, filename: str) -> Optional[bytes]:
         return None
 
     try:
-        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
-            response = await client.get(image_url)
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
+            response = await limited(client, "GET", image_url, maximum=MAX_SOURCE_IMAGE_BYTES)
     except httpx.HTTPError:
         return None
 
@@ -533,9 +545,8 @@ async def generate_listing_openrouter(
             image_hash_prefix = hashlib.sha256(ai_image_bytes).hexdigest()[:12]
             image_payload_base64 = f"data:image/jpeg;base64,{base64.b64encode(ai_image_bytes).decode('ascii')}"
             logger.info(
-                "[PodPilot][AI Listing] received designId=%s filename=%s imageBytes=%d imageHashPrefix=%s",
+                "[PodPilot][AI Listing] received designId=%s imageBytes=%d imageHashPrefix=%s",
                 short_id(design.get("id")),
-                metadata.get("filename", ""),
                 len(ai_image_bytes),
                 image_hash_prefix,
             )
@@ -547,9 +558,8 @@ async def generate_listing_openrouter(
             )
     else:
         logger.info(
-            "[PodPilot][AI Listing] received designId=%s filename=%s imageBytes=0 imageHashPrefix=",
+            "[PodPilot][AI Listing] received designId=%s imageBytes=0 imageHashPrefix=",
             short_id(design.get("id")),
-            metadata.get("filename", ""),
         )
 
     prompt_str = _build_prompt(platform, metadata, bool(image_payload_base64))
@@ -563,7 +573,7 @@ async def generate_listing_openrouter(
             }
         })
 
-    selected_model = model or config.OPENROUTER_MODEL or "rekaai/reka-edge"
+    selected_model = config.allowed_listing_model(model or config.OPENROUTER_MODEL)
     payload = {
         "model": selected_model,
         "messages": [
@@ -595,7 +605,7 @@ async def generate_listing_openrouter(
         # First attempt
         try:
             async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-                response = await client.post(
+                response = await limited(client, "POST",
                     "https://openrouter.ai/api/v1/chat/completions",
                     json=payload,
                     headers=headers
@@ -619,10 +629,13 @@ async def generate_listing_openrouter(
             logger.info(
                 "ai_listing_provider=%s ai_listing_model=%s",
                 provider_label,
-                data.get("model") or selected_model,
+                selected_model,
             )
         except Exception as first_error:
-            if isinstance(first_error, OpenRouterListingError) and "AI provider authentication failed" in str(first_error):
+            if isinstance(first_error, httpx.HTTPError) or (
+                isinstance(first_error, OpenRouterListingError)
+                and str(first_error).startswith(("AI provider authentication failed", "OpenRouter API returned status"))
+            ):
                 raise first_error
             # Retry once
             logger.warning("[PodPilot][AI Listing] retry designId=%s reason=%s", short_id(design.get("id")), safe_error_type(first_error))
@@ -658,7 +671,7 @@ async def generate_listing_openrouter(
             # Retry without response_format so routed free models that do not
             # support structured outputs can still return repairable JSON.
             async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-                response = await client.post(
+                response = await limited(client, "POST",
                     "https://openrouter.ai/api/v1/chat/completions",
                     json=retry_payload,
                     headers=headers
@@ -680,10 +693,10 @@ async def generate_listing_openrouter(
             logger.info(
                 "ai_listing_provider=%s ai_listing_model=%s",
                 provider_label,
-                data.get("model") or selected_model,
+                selected_model,
             )
     except Exception as final_error:
-        logger.warning("[PodPilot][AI Listing] fallback designId=%s reason=%s", short_id(design.get("id")), str(final_error)[:240])
+        logger.warning("[PodPilot][AI Listing] fallback designId=%s reason=%s", short_id(design.get("id")), safe_error_type(final_error))
         try:
             normalized = _fallback_listing(metadata)
             normalized = _clean_and_normalize_metadata(

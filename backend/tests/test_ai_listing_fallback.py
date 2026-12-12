@@ -96,7 +96,9 @@ class AIListingFallbackTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch.object(openrouter_service.config, "OPENROUTER_API_KEY", "test-key"),
+            patch.object(openrouter_service.config, "OPENROUTER_MODEL", "openrouter/free"),
             patch.object(openrouter_service.httpx, "AsyncClient", FakeAsyncClient),
+            patch.object(openrouter_service, "limited", lambda client, method, url, **kw: client.post(url, **kw)),
             patch.object(openrouter_service, "_download_image", AsyncMock(return_value=b"image-bytes")),
             patch.object(openrouter_service, "_compress_image_for_ai", return_value=b"jpeg-bytes"),
         ):
@@ -139,7 +141,7 @@ class AIListingFallbackTests(unittest.IsolatedAsyncioTestCase):
             patch.object(ai_listing_service, "OPENROUTER_API_KEY", "test-key"),
             patch.object(openrouter_service, "generate_listing_openrouter", AsyncMock(side_effect=provider_error)),
         ):
-            with self.assertRaisesRegex(ai_listing_service.AIListingError, "OpenRouter API returned status code 429"):
+            with self.assertRaisesRegex(ai_listing_service.AIListingError, "AI listing generation failed"):
                 await ai_listing_service.generate_listing_content(
                     design={"id": "design-3"},
                     platform="teepublic",

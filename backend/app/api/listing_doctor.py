@@ -8,11 +8,11 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
 from app.api.routes import (
-    _ai_generation_slot, _refund_ai_token, _require_marketplace_access, _reserve_ai_token,
+    _refund_ai_token, _require_marketplace_access, _reserve_ai_token,
 )
 from app.core.auth import AuthUser, get_current_user
 from app.core.config import SUPABASE_SERVICE_ROLE_KEY
-from app.services import rate_limiter as limits
+from app.services import ai_security as security
 from app.services.listing_doctor import Listing, Report, StrictModel, analyze, configured
 from app.services.supabase_service import admin_client
 
@@ -47,36 +47,38 @@ def guest_key(request):
 
 def reserve_guest(key):
     try:
-        allowed = admin_client().rpc("take_listing_doctor_attempt", {"client_key": key}).execute().data
+        allowed = admin_client().rpc("ai_guest_attempt", {
+            "client_key": key, "ip_cap": security.setting("GUEST_DAILY", 2),
+            "total_cap": security.setting("GUEST_GLOBAL_DAILY", 100),
+        }).execute().data
     except Exception:
         raise HTTPException(503, "Free checks are temporarily unavailable.") from None
     if allowed is not True:
+        security.event("guest_daily_limit", key)
         raise HTTPException(429, "Free check limit reached. Try tomorrow or sign in to use plan credits.")
 
 
 @router.post("/analyze")
 async def review(request: Request):
     key = guest_key(request)
-    limits.enforce_user_limit(key, limits.RateLimit("doctor_requests", 20))
     listing = await parse_body(request, Listing, 32768)
     user = None
     if "authorization" in request.headers:
         user = await get_current_user(request, request.headers["authorization"])
-        limits.enforce_user_limit(user.id, limits.AI_GENERATE)
         await run_in_threadpool(_require_marketplace_access, user.id, listing.marketplace)
     else:
-        limits.enforce_user_limit(key, limits.RateLimit("doctor_guest", 3))
+        await security.verify_guest(request)
 
     if not configured():
         raise HTTPException(503, "AI reviews are not configured right now. Please try again later.")
 
-    with _ai_generation_slot(user.id if user else key):
+    async with security.generation(request, user.id if user else None, listing.model_dump()):
         if user:
             reservation = await run_in_threadpool(_reserve_ai_token, user.id)
         else:
             await run_in_threadpool(reserve_guest, key)
         try:
-            return await analyze(listing)
+            return await security.bounded(analyze(listing))
         except (Exception, asyncio.CancelledError) as error:
             if user:
                 await run_in_threadpool(_refund_ai_token, user.id, reservation, reason="listing_doctor")
@@ -98,7 +100,8 @@ def execute(query):
 
 @router.post("/history")
 async def save(request: Request, user: AuthUser = Depends(get_current_user)):
-    limits.enforce_user_limit(user.id, limits.RateLimit("doctor_save", 10))
+    subject = security.opaque(user.id)
+    await security.gate([security.rule("history_save", subject, security.setting("SAVE_RPM", 10))], subject)
     snapshot = await parse_body(request, Snapshot, 65536)
     listing = snapshot.listing
     result = snapshot.report.result()
@@ -113,7 +116,6 @@ async def save(request: Request, user: AuthUser = Depends(get_current_user)):
 
 @router.get("/history")
 def history(offset: int = Query(0, ge=0), user: AuthUser = Depends(get_current_user)):
-    limits.enforce_user_limit(user.id, limits.EXPENSIVE_LIST)
     return execute(history_table().select("id,original_title,marketplace,overall_score,created_at")
                    .eq("user_id", user.id).order("created_at", desc=True).order("id", desc=True)
                    .range(offset, offset + 9))

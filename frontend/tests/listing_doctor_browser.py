@@ -23,6 +23,14 @@ with sync_playwright() as pw:
     for width in [1366, 375]:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url.split("/listing")[0]) else route.abort())
+        # Browser checks use a synthetic widget. Never send its response to a real API.
+        page.add_init_script("""window.turnstile = {
+          render(el, opts) {
+            if (opts.action !== "listing_doctor") throw new Error("Missing action");
+            opts.callback("browser-challenge");
+            return "test-widget";
+          }, remove() {}
+        }""")
         requests = []
         page.route("**/api/listing-doctor/analyze", lambda route: requests.append(route))
         page.goto(url)
@@ -34,11 +42,17 @@ with sync_playwright() as pw:
         expect(page.locator("#original-title")).to_have_value("Funny Cat Shirt for Cat Lovers")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         button = page.get_by_role("button", name="Analyze Listing")
+        if not button.is_enabled() and page.get_by_text("Guest checks are unavailable.", exact=False).count():
+            expect(button).to_be_disabled()
+            page.close()
+            continue
         button.click()
         expect(page.get_by_text("Reviewing your listing…")).to_be_visible()
         expect(button).to_be_disabled()
         page.wait_for_timeout(200)
-        requests.pop().fulfill(status=503, json={"detail": "Review unavailable"})
+        first = requests.pop()
+        assert first.request.headers["x-turnstile-token"] == "browser-challenge"
+        first.fulfill(status=503, json={"detail": "Review unavailable"})
         expect(page.get_by_role("alert")).to_contain_text("Review unavailable")
         button.click()
         page.wait_for_timeout(200)

@@ -1,3 +1,4 @@
+import GuestChallenge from "./GuestChallenge";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Sparkles, ArrowLeft, WandSparkles, RotateCcw, LoaderCircle, Heart } from "lucide-react";
 import AccountPlaceholder from "./AccountPlaceholder";
@@ -148,6 +149,8 @@ export default function ListingDoctor() {
 }
 
 function DoctorPage({ user, loading }) {
+  const [challenge, setChallenge] = useState("");
+  const [challengeId, resetChallenge] = useState(0);
   const [form, setForm] = useState(empty);
   const [review, setReview] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -190,6 +193,7 @@ function DoctorPage({ user, loading }) {
 
   async function run(event) {
     event.preventDefault();
+    if (busy || loading || (!user && !challenge)) return;
     const source = review ? draft : form;
     const listing = { ...source, title: source.title.trim(), description: source.description.trim(), tags: split(source.tags) };
     if (!listing.title || !listing.description || !listing.tags.length || listing.tags.length > 40 || listing.tags.some(t => t.length > 80)) {
@@ -200,7 +204,10 @@ function DoctorPage({ user, loading }) {
     setError("");
     track("listing_analysis_started");
     try {
-      const {data} = await api.post(endpoint + "/analyze", listing);
+      const {data} = await api.post(endpoint + "/analyze", listing, {
+        headers: user ? {} : { "X-Turnstile-Token": challenge },
+        timeout: 65000,
+      });
       show(listing, data);
       history.replaceState(null, "", "/listing-doctor");
       track("listing_analysis_completed");
@@ -208,7 +215,10 @@ function DoctorPage({ user, loading }) {
       const detail = e.response?.data?.detail;
       setError(typeof detail === "string" ? detail : "Could not analyze your listing. Please try again.");
       track("listing_analysis_failed");
-    } finally { setBusy(""); }
+    } finally {
+      if (!user) { setChallenge(""); resetChallenge(n => n + 1); }
+      setBusy("");
+    }
   }
 
   async function save() {
@@ -260,17 +270,18 @@ function DoctorPage({ user, loading }) {
                     <img src={`/brand/${key}-logo.svg`} alt="" width="24" height="24"/>{label}</button>)}</div>
               </>}
               <Fields key={review ? "optimized" : "original"} value={review ? draft : form} change={review ? setDraft : setForm} optimized={!!review}/>
-              <div className="ld-actions"><button className="ld-primary" type="submit">{busy ? <LoaderCircle className="ld-spin" size={18}/> : <Sparkles size={18}/>}{review ? "Analyze optimized listing" : "Analyze Listing"}</button>
+              {!loading && !user && <GuestChallenge key={challengeId} onToken={setChallenge}/>}
+              <div className="ld-actions"><button className="ld-primary" type="submit" disabled={!user && !challenge}>{busy ? <LoaderCircle className="ld-spin" size={18}/> : <Sparkles size={18}/>}{review ? "Analyze optimized listing" : "Analyze Listing"}</button>
                 {!review && <button type="button" onClick={() => { setForm(empty); setError(""); }}><RotateCcw size={15}/> Clear form</button>}
               </div>
               <small>{loading ? "\u00a0" : user ? "Each check uses one AI credit and requires marketplace access." : "Your first analysis is free. No account needed. Daily limits apply."}</small>
-              {review && user && <p><button type="button" disabled={saved} onClick={save}>{saved ? "Saved to dashboard" : "Save original AI report"}</button> · <a href="/dashboard">History</a></p>}
+              {review && user && <p><button type="button" disabled={saved} onClick={save}>{saved ? "Saved to history" : "Save original AI report"}</button> · <a href="/dashboard/doctor">History</a></p>}
             </fieldset>
             {busy && <p role="status" className="ld-busy">{busy}</p>}
             {error && <p role="alert">{error} <a href={user ? "/pricing" : "/login"}>{user ? "View plans" : "Log in"}</a></p>}
             {review && !user && <div className="ld-cta"><h3>Save your analysis and optimize more listings with PodPilot.</h3>
               <a className="ld-primary" href="/signup" onClick={signup}>Create free account</a>
-              <p>Return to your dashboard in this tab within an hour to save this report. Further account checks need marketplace access and AI credits.</p></div>}
+              <p>Open Listing Doctor in your dashboard sidebar in this tab within an hour to save this report. Further account checks need marketplace access and AI credits.</p></div>}
             {review && <p><a href={"/" + review.listing.marketplace + "/import"}>Import your designs</a> and automate uploads with an eligible <a href="/pricing">plan</a>.</p>}
           </form>
           {!review && <Preview form={form} busy={busy}/>}
