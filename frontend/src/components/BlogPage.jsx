@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { LogoMark, LandingButton, UserMenu } from "./LandingPage";
 import { blogPosts, getBlogPost } from "../content/blogPosts";
@@ -41,6 +41,7 @@ const seoAliasHeadings = {
 
 const seoAliasLinks = {
   "/ai-listing-generator": [
+    { label: "Review your draft with Listing Doctor", href: "/listing-doctor" },
     { label: "Redbubble upload automation", href: "/redbubble-automation-tool" },
     { label: "TeePublic upload automation", href: "/teepublic-automation-tool" },
     { label: "Pricing", href: "/pricing" },
@@ -112,11 +113,11 @@ function BlogIndex({ theme, setTheme }) {
     () => activeCategory === "All" ? blogPosts : blogPosts.filter((post) => post.category === activeCategory),
     [activeCategory],
   );
-  const featured = blogPosts[6];
+  const featured = getBlogPost("how-to-get-more-sales-on-redbubble");
 
   useSeo({
-    title: "POD Upload Automation Blog",
-    description: "Practical guides for Redbubble and TeePublic sellers who want faster metadata prep, safer checks, and browser-based POD upload automation.",
+    title: "Redbubble and TeePublic Sales, SEO and Upload Guides",
+    description: "Find practical Redbubble and TeePublic guides to attract shoppers, improve listing SEO, troubleshoot slow sales and prepare designs for upload.",
     canonical: "/blog",
   });
 
@@ -125,14 +126,14 @@ function BlogIndex({ theme, setTheme }) {
       <main className="blog-main">
         <section className="blog-hero">
           <span className="blog-badge">PODPILOT BLOG</span>
-          <h1>POD Upload Automation Guides</h1>
+          <h1>Print-on-Demand Sales and SEO Guides</h1>
           <p>
-            Practical guides for Redbubble and TeePublic sellers who want faster metadata prep,
-            safer checks, and browser-based upload automation.
+            Find buyers, improve your listings and prepare your designs for Redbubble and TeePublic.
           </p>
           <div className="blog-hero-links" aria-label="Popular PodPilot SEO guides">
-            <a href="/redbubble-upload-automation">Redbubble upload automation</a>
-            <a href="/teepublic-upload-automation">TeePublic upload automation</a>
+            <a href="/listing-doctor">Check your listing SEO free</a>
+            <a href="/redbubble-automation-tool">Redbubble upload automation</a>
+            <a href="/teepublic-automation-tool">TeePublic upload automation</a>
             <a href="/ai-listing-generator">AI listing generator</a>
           </div>
         </section>
@@ -165,7 +166,7 @@ function BlogIndex({ theme, setTheme }) {
         <section className="blog-grid" aria-label="All blog guides">
           {filteredPosts.map((post) => (
             <article className="blog-card" key={post.slug}>
-              <a className="blog-card-image" href={`/blog/${post.slug}`}>
+              <a className="blog-card-image" href={post.slug === "ai-listing-generator-for-print-on-demand" ? "/ai-listing-generator" : `/blog/${post.slug}`}>
                 <img src={post.image} alt={post.imageAlt} loading="lazy" decoding="async" />
               </a>
               <div className="blog-card-body">
@@ -173,7 +174,7 @@ function BlogIndex({ theme, setTheme }) {
                   <span>{post.category}</span>
                   <span>{post.readTime}</span>
                 </div>
-                <h2><a href={`/blog/${post.slug}`}>{post.title}</a></h2>
+                <h2><a href={post.slug === "ai-listing-generator-for-print-on-demand" ? "/ai-listing-generator" : `/blog/${post.slug}`}>{post.title}</a></h2>
                 <p>{post.metaDescription}</p>
               </div>
             </article>
@@ -282,39 +283,12 @@ function BlogArticle({ post, theme, setTheme, canonicalPath }) {
     canonical,
     ogImage: `https://podpilot.space${post.image}`,
     ogType: "article",
+    jsonLd: [articleSchema, breadcrumbSchema, ...(faqSchema ? [faqSchema] : [])],
   });
 
-  useEffect(() => {
-    const schemas = [
-      { id: "blog-article-jsonld", data: articleSchema },
-      { id: "blog-breadcrumb-jsonld", data: breadcrumbSchema },
-      ...(faqSchema ? [{ id: "blog-faq-jsonld", data: faqSchema }] : []),
-    ];
-    const activeIds = new Set(schemas.map((schema) => schema.id));
-
-    ["blog-article-jsonld", "blog-breadcrumb-jsonld", "blog-faq-jsonld"].forEach((id) => {
-      if (!activeIds.has(id)) {
-        document.getElementById(id)?.remove();
-      }
-    });
-
-    schemas.forEach(({ id, data }) => {
-      let el = document.getElementById(id);
-      if (!el) {
-        el = document.createElement("script");
-        el.id = id;
-        el.type = "application/ld+json";
-        document.head.appendChild(el);
-      }
-      el.textContent = JSON.stringify(data, null, 2);
-    });
-
-    return () => {
-      schemas.forEach(({ id }) => document.getElementById(id)?.remove());
-    };
-  }, [articleSchema, breadcrumbSchema, faqSchema]);
-
-  const related = blogPosts.filter((item) => item.slug !== post.slug).slice(0, 3);
+  const related = post.related
+    ? post.related.map(getBlogPost).filter(Boolean)
+    : blogPosts.filter(item => item.slug !== post.slug && (item.category === post.category || item.slug === "pod-listing-optimization")).slice(0, 3);
 
   return (
     <BlogShell theme={theme} setTheme={setTheme}>
@@ -335,17 +309,6 @@ function BlogArticle({ post, theme, setTheme, canonicalPath }) {
           </figure>
 
           <div className="blog-article-content">
-            <aside className="blog-seo-box">
-              <strong>Target keyword</strong>
-              <span>{post.targetKeyword}</span>
-              <strong>Related searches</strong>
-              <div>
-                {post.secondaryKeywords.map((keyword) => (
-                  <span className="blog-keyword-chip" key={keyword}>{keyword}</span>
-                ))}
-              </div>
-            </aside>
-
             <p className="blog-intro">{renderContentWithLinks(post.intro)}</p>
 
             <nav className="blog-toc" aria-label="Table of contents">
@@ -422,20 +385,25 @@ function BlogArticle({ post, theme, setTheme, canonicalPath }) {
               </section>
             )}
 
-            <section className="blog-note">
+            {!post.salesGuide && <section className="blog-note">
               <h2>Keep the workflow practical</h2>
               <p>
                 PodPilot is built for Redbubble and TeePublic sellers who want fewer repeated upload steps.
                 Trademark and AI risk checks are informational only, and you should review carefully before publishing.
               </p>
-            </section>
+            </section>}
 
             <section className="blog-article-cta">
+              {post.salesGuide ? <>
+                <h2><a href="/listing-doctor" style={{color:"inherit"}}>{post.cta}</a></h2>
+                <div className="blog-cta-actions"><LandingButton href="/listing-doctor">Check my listing</LandingButton></div>
+              </> : <>
               <h2>{renderContentWithLinks(post.cta)}</h2>
               <div className="blog-cta-actions">
                 <LandingButton>Start Free</LandingButton>
                 <LandingButton variant="secondary" href="/help">Learn More</LandingButton>
               </div>
+              </>}
             </section>
           </div>
         </article>
@@ -444,7 +412,7 @@ function BlogArticle({ post, theme, setTheme, canonicalPath }) {
           <h2>Related guides</h2>
           <div className="blog-related-grid">
             {related.map((item) => (
-              <a className="blog-related-card" href={`/blog/${item.slug}`} key={item.slug}>
+              <a className="blog-related-card" href={item.slug === "ai-listing-generator-for-print-on-demand" ? "/ai-listing-generator" : `/blog/${item.slug}`} key={item.slug}>
                 <img src={item.image} alt={item.imageAlt} loading="lazy" decoding="async" />
                 <span>{item.category}</span>
                 <strong>{item.title}</strong>

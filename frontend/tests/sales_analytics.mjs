@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+globalThis.location = {hostname:"podpilot.space", pathname:"/blog/redbubble-tags-guide", search:"?private=hidden"};
+globalThis.document = {referrer:"https://www.google.com/search?q=hidden", createElement:()=>({}), head:{append(){}}, cookie:""};
+globalThis.window = {history:{pushState(){},replaceState(){}},addEventListener(){},dispatchEvent(){}};
+globalThis.CustomEvent = class {};
+globalThis.localStorage = {getItem(k){return this[k]},setItem(k,v){this[k]=v},removeItem(k){delete this[k]}};
+globalThis.sessionStorage = {removeItem(k){delete this[k]}};
+const events = name => window.dataLayer.filter(row=>row[0]==="event" && row[1]===name);
+const { initializeConsent, saveConsent } = await import("../src/lib/consent.js");
+const { recordDoctorSignup, track, recordFirstImport } = await import("../src/lib/doctorEvents.js");
+
+initializeConsent();
+track("listing_analysis_completed");
+assert.equal(events("listing_analysis_completed").length,0);
+saveConsent({analytics:true});
+assert.equal(events("organic_visit").length,1);
+assert.equal(events("page_view")[0][2].page_referrer,"https://www.google.com/");
+location.pathname="/listing-doctor";
+window.history.pushState();
+sessionStorage.doctorSignup=Date.now()+10000;
+recordDoctorSignup();
+const rows=[{id:"hidden"}];
+for(let i=0;i<2;i++) await recordFirstImport("hidden",rows,async()=>({designs:rows}));
+await recordFirstImport("other",rows,async()=>({designs:rows.concat({id:"old"})}));
+for(const event of ["first_design_import","sign_up","listing_signup_completed","organic_visit"])
+  assert.equal(events(event).length,1,event);
+assert.ok(!JSON.stringify(window.dataLayer).includes("hidden"));
+saveConsent({analytics:false});
+track("listing_analysis_started");
+assert.equal(events("listing_analysis_started").length,0);
+console.log("Consent, organic attribution, privacy and conversion checks passed");

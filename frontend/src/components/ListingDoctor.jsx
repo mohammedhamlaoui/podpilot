@@ -1,3 +1,4 @@
+import { readConsent } from "../lib/consent";
 import { DesignPicker, DoctorThumbnail, listingFor } from "./DesignDoctor";
 import GuestChallenge from "./GuestChallenge";
 import { useEffect, useRef, useState } from "react";
@@ -13,8 +14,8 @@ import "../listing-doctor.css";
 export const doctorMeta = {
   canonicalPath: "/listing-doctor",
   canonicalUrl: "https://podpilot.space/listing-doctor",
-  seoTitle: "Free Redbubble & TeePublic SEO Checker | PodPilot",
-  seoDescription: "Check your Redbubble or TeePublic listing for free. Get an AI review of your title, description and tags, plus edits to help shoppers find your designs.",
+  seoTitle: "Redbubble & TeePublic SEO Tool to Reach More Buyers | PodPilot",
+  seoDescription: "Improve your Redbubble and TeePublic listings with AI. Optimize titles, descriptions and tags to help relevant shoppers discover your designs. Try PodPilot free.",
   schemaGraph: [{
     "@type": "WebApplication",
     "@id": "https://podpilot.space/listing-doctor#app",
@@ -26,6 +27,14 @@ export const doctorMeta = {
     description: "An AI listing SEO checker for Redbubble and TeePublic titles, descriptions, tags and saved artwork.",
     offers: { "@type": "Offer", name: "First guest analysis", price: "0", priceCurrency: "USD" },
   }],
+};
+
+const doctorSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": "https://podpilot.space/#organization", name: "PodPilot", url: "https://podpilot.space/" },
+    ...doctorMeta.schemaGraph,
+  ],
 };
 
 const empty = { marketplace: "redbubble", title: "", description: "", tags: "" };
@@ -173,7 +182,19 @@ function DoctorPage({ user, loading }) {
   const [saved, setSaved] = useState(false);
   const viewed = useRef(false);
   const panel = useRef(null);
-  useSeo({ title: doctorMeta.seoTitle, description: doctorMeta.seoDescription, canonical: doctorMeta.canonicalPath });
+  useSeo({ title: doctorMeta.seoTitle, description: doctorMeta.seoDescription, canonical: doctorMeta.canonicalPath, jsonLd: doctorSchema });
+
+  useEffect(() => {
+    function recordView() {
+      if (!viewed.current && readConsent()?.analytics) {
+        viewed.current = true;
+        track("listing_doctor_view");
+      }
+    }
+    recordView();
+    window.addEventListener("podpilot:consent-change", recordView);
+    return () => window.removeEventListener("podpilot:consent-change", recordView);
+  }, []);
 
   function show(listing, report, stored = false) {
     setForm(editable(listing));
@@ -185,8 +206,7 @@ function DoctorPage({ user, loading }) {
 
   useEffect(() => {
     if (loading) return;
-    if (!viewed.current) track("listing_doctor_view");
-    viewed.current = true;
+
     let active = true;
     const params = new URLSearchParams(location.search);
     const id = params.get("id");
@@ -268,8 +288,9 @@ function DoctorPage({ user, loading }) {
     <main>
       <div className="ld-hero">
         <div className="ld-mini"><DoctorCat ready={Boolean(form.title.trim() && form.description.trim() && split(form.tags).length)}/></div>
-        <h1><span className="ld-kicker">Redbubble &amp; TeePublic SEO checker</span>Listing <em>Doctor<svg viewBox="0 0 170 12" aria-hidden="true"><path d="M4 10Q69 -2 166 7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></svg></em></h1>
-        <p>Help shoppers find your designs with clearer titles and more relevant tags. <strong>Better listing SEO can lead to more sales.</strong></p>
+        <span className="ld-kicker">Listing Doctor · Free first check</span>
+        <h1>Optimize Your POD Listings to <em>Reach More Buyers<svg viewBox="0 0 170 12" aria-hidden="true"><path d="M4 10Q69 -2 166 7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></svg></em></h1>
+        <p>Check your Redbubble or TeePublic title, description and tags with AI. <strong>Try your first listing free, no signup required.</strong></p>
       </div>
       {user && !review && <nav className="dd-tabs" aria-label="Listing source">
         <button type="button" disabled={!!busy} aria-pressed={!picker} onClick={()=>setPicker(false)}>Enter manually</button>
@@ -320,6 +341,7 @@ function DoctorPage({ user, loading }) {
       </section>
       <section className="ld-guide" aria-labelledby="ld-example">
         <h2 id="ld-example">How to improve print-on-demand listing SEO</h2>
+        <p>A shopper who searches for “orange cat coffee art” has a specific picture in mind. Naming those details helps the right person discover your work. A clear description and an accurate preview can then help them decide whether to buy. If visits rise without sales, check how the design looks on the product before rewriting more tags.</p>
         <p>Imagine a drawing of a sleepy orange cat curled around a coffee mug. A title like “Funny Cat Gift” leaves out the detail that might make a coffee lover stop scrolling.</p>
         <div className="ld-example">
           <h3>Try a more specific listing</h3>
@@ -333,6 +355,12 @@ function DoctorPage({ user, loading }) {
         <p>Start with the subject, then add details like the action and art style. For this design, “orange tabby” tells shoppers more than repeating “cat” in every tag. <a href="https://help.redbubble.com/hc/en-us/articles/360047166432-How-do-I-tag-my-designs">Redbubble allows up to 15 tags</a> of up to 50 characters each. Use only the ones that fit.</p>
         <h3>Choosing a TeePublic main tag</h3>
         <p>What would someone type to find this exact illustration? Try “sleepy cat” as the main tag, then add supporting tags such as “coffee lover”. Put your main tag first when using the checker. <a href="https://www.teepublic.com/blog/tagging-101">See TeePublic’s tagging guide</a>.</p>
+        <h3>What should you work on next?</h3>
+        <ul>
+          <li>Need more visits? Try these guides to <a href="/blog/how-to-get-more-sales-on-redbubble">reaching Redbubble buyers</a> and <a href="/blog/how-to-get-more-sales-on-teepublic">promoting a TeePublic storefront</a>.</li>
+          <li>Getting views but no orders? Check <a href="/blog/why-redbubble-designs-arent-selling">why your Redbubble designs aren’t selling</a>.</li>
+          <li>Preparing a collection? Learn <a href="/blog/redbubble-tags-guide">how to choose Redbubble tags</a> or use the <a href="/blog/pod-listing-optimization">print-on-demand listing checklist</a>.</li>
+        </ul>
         <details><summary>What does my listing score mean?</summary>
           <p>The score averages six checks for title, description, tags, keyword coverage, repetition and completeness. It measures listing quality. It cannot predict search position or guarantee sales.</p></details>
         <details><summary>Does the AI see my artwork?</summary>

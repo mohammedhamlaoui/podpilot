@@ -1,3 +1,4 @@
+import { recordFirstImport } from "./lib/doctorEvents";
 import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DoctorHistory from "./components/DoctorHistory";
@@ -1619,6 +1620,7 @@ function WorkspaceApp() {
     const marketplace = activeRoute === "teepublic" ? "teepublic" : "redbubble";
     const importedDesigns = Array.isArray(persistedDesigns) ? persistedDesigns : [];
     if (importedDesigns.length > 0) {
+      void recordFirstImport(userId, importedDesigns, listDesigns);
       prependMarketplaceDesigns(marketplace, importedDesigns);
     }
     setActiveTab("designs");
