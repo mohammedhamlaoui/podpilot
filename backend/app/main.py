@@ -17,6 +17,7 @@ from app.services.ai_security import AIRequestGuard, ROUTES as AI_ROUTES
 from app.api.auth_challenge import router as auth_challenge_router
 from app.api.contact import router as contact_router
 from app.api.listing_doctor import router as doctor_router
+from app.api.pod_trends import router as trends_router
 from app.core.config import ALLOWED_ORIGINS, DEBUG
 from app.services import logging_utils, platform_settings_service, supabase_service
 
@@ -132,6 +133,7 @@ app.add_middleware(
 
 app.include_router(router)
 app.include_router(doctor_router)
+app.include_router(trends_router)
 app.include_router(contact_router)
 app.include_router(auth_challenge_router)
 app.include_router(billing_router)

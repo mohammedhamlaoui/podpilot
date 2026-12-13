@@ -178,7 +178,15 @@ function DoctorPage({ user, loading }) {
   const [linked, link] = useState(null);
   const [challenge, setChallenge] = useState("");
   const [challengeId, resetChallenge] = useState(0);
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(() => {
+    if (typeof window === "undefined" || new URLSearchParams(location.search).get("from") !== "trends") return empty;
+    try {
+      return JSON.parse(sessionStorage.getItem("pod-trend-listing")) || empty;
+    } catch { return empty; }
+  });
+  useEffect(() => {
+    try { sessionStorage.removeItem("pod-trend-listing"); } catch {}
+  }, []);
   const [review, setReview] = useState(null);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState("");

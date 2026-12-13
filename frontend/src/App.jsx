@@ -22,6 +22,8 @@ import TeePublicImport from "./components/TeePublicImport";
 import LoginPage from "./components/LoginPage";
 import LandingPage from "./components/LandingPage";
 import ListingDoctor from "./components/ListingDoctor";
+import PodTrends from "./components/PodTrends";
+import { TrendingUp as TrendsIcon } from "lucide-react";
 import PricingPage from "./components/PricingPage";
 import CheckoutPage from "./components/CheckoutPage";
 import ComparisonPage from "./components/ComparisonPage";
@@ -138,6 +140,7 @@ function syncDesignsToExtension(designs, session) {
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", iconComponent: PanelsTopLeft },
   { id: "doctor", label: "Listing Doctor", iconComponent: HeartPulse },
+  { id: "trends", label: "POD Trends", iconComponent: TrendsIcon },
   { id: "redbubble", label: "Redbubble Upload", icon: "redbubble" },
   { id: "teepublic", label: "TeePublic Upload", icon: "teepublic" },
   { id: "tutorials", label: "Tutorials", iconComponent: MonitorPlay },
@@ -224,7 +227,7 @@ function Sidebar({ activeRoute, onNavigate, platformAccess }) {
 
 // ── Main App ────────────────────────────────────────────────────────────────
 
-const VALID_ROUTES = ["doctor", "tutorials", "dashboard", "redbubble", "teepublic", "billing", "affiliate", "profile", "admin", "admin-affiliates"];
+const VALID_ROUTES = ["doctor", "trends", "tutorials", "dashboard", "redbubble", "teepublic", "billing", "affiliate", "profile", "admin", "admin-affiliates"];
 const VALID_TABS = ["designs", "import"];
 const SUBSCRIPTION_POLL_INTERVAL_MS = 30000;
 const SUBSCRIPTION_POLL_ATTEMPTS = 2;
@@ -477,6 +480,7 @@ function buildPath(route, tab, editorPlatform = "") {
   const safeRoute = VALID_ROUTES.includes(route) ? route : "dashboard";
   const safeTab = VALID_TABS.includes(tab) ? tab : "designs";
   if (safeRoute === "doctor") return "/dashboard/doctor";
+  if (safeRoute === "trends") return "/dashboard/trends";
   if (safeRoute === "dashboard") return "/dashboard";
   if (safeRoute === "admin") return "/admin";
   if (safeRoute === "admin-affiliates") return "/admin/affiliates";
@@ -535,7 +539,7 @@ function isValidRoute(pathname) {
   }
   
   if (first === "dashboard") {
-    return segments.length === 1 || (segments.length === 2 && segments[1] === "doctor");
+    return segments.length === 1 || (segments.length === 2 && ["doctor", "trends"].includes(segments[1]));
   }
   
   if (first === "redbubble" || first === "teepublic") {
@@ -2119,6 +2123,7 @@ function WorkspaceApp({ theme, setTheme }) {
 
         {/* Dashboard */}
         {activeRoute === "doctor" && <DoctorHistory key={userId} summary={subscriptionSummary} />}
+        {activeRoute === "trends" && <PodTrends key={userId} />}
         {activeRoute === "dashboard" && (
           <Dashboard
             userId={userId}
