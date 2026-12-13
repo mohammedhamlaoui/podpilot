@@ -2,7 +2,7 @@
 import httpx
 from app.services import trend_store as store
 from app.services.pod_trends import fetch
-from app.services.public_signals import fetch_events, fetch_wiki
+from app.services.public_signals import fetch_events, fetch_wiki, fetch_space
 
 
 def refresh(client, provider="google"):
@@ -17,6 +17,8 @@ def refresh(client, provider="google"):
                 print("wiki: next report not yet published.")
                 return 0
             day, entries = batch
+        elif provider == "nasa":
+            day, entries = fetch_space(client, today)
         elif provider == "calendar":
             day, entries = fetch_events(client, today)
         else:
@@ -35,7 +37,7 @@ def main():
     store.initialize()
     failed = False
     with httpx.Client() as client:
-        for provider in ("google", "wiki", "calendar"):
+        for provider in ("google", "wiki", "calendar", "nasa"):
             try:
                 if refresh(client, provider):
                     failed = True

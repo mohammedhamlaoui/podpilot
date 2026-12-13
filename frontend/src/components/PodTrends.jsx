@@ -31,6 +31,7 @@ const names = {
   google: "Google Trending Searches",
   wiki: "Wikimedia Pageviews",
   calendar: "Nager.Date",
+  nasa: "NASA / JPL",
 };
 const metric = (row) =>
   row.views_ceil
@@ -38,6 +39,49 @@ const metric = (row) =>
     : row.traffic
       ? row.traffic + " approx. traffic"
       : "Traffic unavailable";
+
+function HistoryChart({ history, end }) {
+  if (!history?.length || !end || !history[0].views_ceil) return null;
+  const peak = Math.max(...history.map((r) => r.views_ceil));
+  const byDay = new Map(
+    history.map((row) => [row.snapshot_day, row.views_ceil]),
+  );
+  const days = Array.from({ length: 90 }, (_, i) =>
+    new Date(Date.parse(end) - (89 - i) * 86400000).toISOString().slice(0, 10),
+  );
+  return (
+    <figure className="pt-chart">
+      <figcaption>US Wikipedia · {history.length} days listed in 90</figcaption>
+      <div
+        role="img"
+        aria-label="Daily approximate article views. Blank days mean no observation."
+      >
+        {days.map((day) => (
+          <span
+            key={day}
+            title={
+              day +
+              " · " +
+              (byDay.get(day)?.toLocaleString("en-US") ?? "Not observed")
+            }
+            style={{
+              height: byDay.has(day)
+                ? Math.max(3, (byDay.get(day) / peak) * 100) + "%"
+                : "0%",
+            }}
+          />
+        ))}
+      </div>
+      <footer>
+        <span>{date(days[0])}</span>
+        <span>{date(end)}</span>
+      </footer>
+      <small>
+        Blank days have no observation. Bar heights use this article’s own peak.
+      </small>
+    </figure>
+  );
+}
 
 function Summary({ item }) {
   return (
@@ -48,7 +92,26 @@ function Summary({ item }) {
           {item.status}
         </span>
       </div>
-      <h2>{item.term}</h2>
+      <h2>{item.topic_count ? item.niche : item.term}</h2>
+      {item.topic_count ? (
+        <div className="pt-evidence">
+          <small>
+            Source topic · {item.topic_count}{" "}
+            {item.topic_count === 1 ? "match" : "matches"} in this theme
+          </small>
+          <br />
+          <b>{item.term}</b>
+        </div>
+      ) : item.niche ? (
+        <div className="pt-evidence">Related theme · {item.niche}</div>
+      ) : null}
+      {item.related?.length > 0 && (
+        <div className="pt-keywords">
+          {item.related.slice(0, 4).map((word) => (
+            <span key={word}>{word}</span>
+          ))}
+        </div>
+      )}
       <p>
         <strong>{metric(item)}</strong>
       </p>
@@ -63,7 +126,7 @@ function Summary({ item }) {
       </small>
       <p>
         {item.appearances} {item.appearances === 1 ? "snapshot" : "snapshots"} ·
-        First seen {date(item.first_seen)}
+        First seen {date(item.first_seen)} · Last seen {date(item.snapshot_day)}
       </p>
     </>
   );
@@ -72,6 +135,7 @@ function Summary({ item }) {
 function Detail({ item, close }) {
   const modal = useRef(null);
   const [history, setHistory] = useState(null);
+  const [end, setEnd] = useState(null);
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -83,7 +147,10 @@ function Detail({ item, close }) {
         params: { days: 90, source: item.source },
         signal: controller.signal,
       })
-      .then(({ data }) => setHistory(data.history))
+      .then(({ data }) => {
+        setHistory(data.history);
+        setEnd(data.period_end);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       });
@@ -101,16 +168,55 @@ function Detail({ item, close }) {
         </button>
       </div>
       <Summary item={item} />
-      <p>
-        {item.keyword ? (
-          <>
-            <b>“{item.keyword}”</b> matched our {item.category.toLowerCase()}{" "}
-            rules. This is a theme for research.
-          </>
-        ) : (
-          "No POD category matched this title."
-        )}
-      </p>
+      {item.keyword ? (
+        <>
+          <p>
+            <b>{item.niche}</b> is an inferred theme. The metric belongs to the
+            original topic only.
+          </p>
+          <p>
+            <strong>{item.matched_field || "Title"}</strong> ·{" "}
+            {item.matched_text || item.keyword}
+          </p>
+          {item.matched_field === "Wikipedia category" && (
+            <p>
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href={
+                  "https://en.wikipedia.org/wiki/Category:" +
+                  encodeURIComponent(item.matched_text.replaceAll(" ", "_"))
+                }
+              >
+                View Wikipedia category
+              </a>
+            </p>
+          )}
+          {item.qid && (
+            <p>
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href={"https://www.wikidata.org/wiki/" + item.qid}
+              >
+                Wikidata · {item.qid}
+              </a>{" "}
+              {item.description}{" "}
+              {item.metadata_date && (
+                <small>
+                  {" "}
+                  · Retrieved {date(item.metadata_date.slice(0, 10))}
+                </small>
+              )}
+            </p>
+          )}
+          {item.related?.length > 0 && (
+            <p>Related keywords · {item.related.join(", ")}</p>
+          )}
+        </>
+      ) : (
+        <p>No theme identified in available evidence.</p>
+      )}
       <div className="pt-rights">
         <ShieldAlert size={18} /> No rights check performed. Review trademarks,
         names, team logos and copyrighted artwork before selling.{" "}
@@ -129,6 +235,7 @@ function Detail({ item, close }) {
       <a href={item.source_url} target="_blank" rel="noopener noreferrer">
         Original {item.source_name} report <ExternalLink size={14} />
       </a>
+      <HistoryChart history={history} end={end} />
       <h3>Sightings · 90 days</h3>
       {!history && !error && <p role="status">Loading history…</p>}
       {error && (
@@ -173,14 +280,14 @@ function Detail({ item, close }) {
         <button
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(item.term);
+              await navigator.clipboard.writeText(item.niche || item.term);
               setCopied(true);
             } catch {
-              window.prompt("Copy topic", item.term);
+              window.prompt("Copy topic", item.niche || item.term);
             }
           }}
         >
-          {copied ? "Copied" : "Copy topic"}
+          {copied ? "Copied" : item.niche ? "Copy theme" : "Copy topic"}
         </button>
         <a
           href="/listing-doctor?from=trends"
@@ -190,9 +297,9 @@ function Detail({ item, close }) {
                 "pod-trend-listing",
                 JSON.stringify({
                   marketplace: "redbubble",
-                  title: item.term,
+                  title: item.niche || item.term,
                   description: "",
-                  tags: item.term,
+                  tags: item.niche || item.term,
                 }),
               );
             } catch {}
@@ -205,7 +312,7 @@ function Detail({ item, close }) {
   );
 }
 
-function Calendar({ items }) {
+function Calendar({ items, source }) {
   return (
     <div className="pt-calendar">
       {items.map((event) => {
@@ -217,7 +324,16 @@ function Calendar({ items }) {
         return (
           <article key={event.term + event.date}>
             <time dateTime={event.date}>{date(event.date)}</time>
-            <strong>{event.term}</strong>
+            <strong>
+              {event.term}
+              {event.time_tdb && (
+                <small>
+                  <br />
+                  {event.time_tdb} TDB ·{" "}
+                  {Number(event.distance_au).toPrecision(4)} AU
+                </small>
+              )}
+            </strong>
             <span>
               {days === 0
                 ? "Today"
@@ -230,7 +346,7 @@ function Calendar({ items }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Nager.Date <ExternalLink size={13} />
+              {names[source]} <ExternalLink size={13} />
             </a>
           </article>
         );
@@ -240,16 +356,30 @@ function Calendar({ items }) {
 }
 
 function Results({ source, filters, select }) {
+  const [theme, setTheme] = useState("");
+  const panel = useRef(null);
+  const jump = (page, next = theme) => {
+    setTheme(next);
+    setOffset(page);
+    panel.current?.scrollIntoView({ block: "start" });
+  };
   const [data, setData] = useState(null);
   const [offset, setOffset] = useState(0);
   const [retry, setRetry] = useState(0);
-  const events = source === "calendar";
+  const events = source === "calendar" || source === "nasa";
   useEffect(() => {
     const controller = new AbortController();
     setData(null);
     api
       .get(events ? "/api/trends/events" : "/api/trends", {
-        params: events ? {} : { ...filters, source, offset },
+        params: events
+          ? { source }
+          : {
+              ...filters,
+              source,
+              offset,
+              ...(theme ? { theme, pod: false } : {}),
+            },
         signal: controller.signal,
       })
       .then(({ data }) => {
@@ -259,7 +389,7 @@ function Results({ source, filters, select }) {
         if (!controller.signal.aborted) setData({ state: "offline" });
       });
     return () => controller.abort();
-  }, [source, events, filters, offset, retry]);
+  }, [source, events, filters, offset, retry, theme]);
   if (!data) return <p role="status">Loading {names[source]}…</p>;
   if (data.state === "offline")
     return (
@@ -268,9 +398,16 @@ function Results({ source, filters, select }) {
         <button onClick={() => setRetry(retry + 1)}>Retry</button>
       </p>
     );
-  const total = filters.pod ? data.matches : data.total;
+  const grouped = filters.pod && !theme;
+  const total = grouped ? (data.niches ?? data.matches) : data.total;
   return (
-    <section className="pt-source">
+    <section className="pt-source" ref={panel}>
+      {theme && (
+        <div className="pt-row">
+          <strong>Source topics · {theme}</strong>
+          <button onClick={() => jump(0, "")}>Back to themes</button>
+        </div>
+      )}
       <div className="pt-row">
         <h2>{names[source]}</h2>
         <small>
@@ -290,11 +427,12 @@ function Results({ source, filters, select }) {
       {events ? (
         <>
           <p>
-            Nationwide US public holidays · Observed dates may differ from
-            celebration dates. Calendar entries are planning reminders only.
+            {source === "nasa"
+              ? "Astronomy calendar · Predicted near-Earth flybys within five lunar distances over the next 90 days. Times use JPL’s TDB scale. These are global events, with no visibility or hazard assessment."
+              : "Nationwide US public holidays · Observed dates may differ from celebration dates. Calendar entries are planning reminders only."}
           </p>
           {data.items.length ? (
-            <Calendar items={data.items} />
+            <Calendar items={data.items} source={source} />
           ) : (
             <p>No upcoming dates available.</p>
           )}
@@ -304,12 +442,24 @@ function Results({ source, filters, select }) {
           <p>
             {source === "google"
               ? "Hourly US search snapshots · Google supplies approximate traffic buckets."
-              : "Daily US readership of English Wikipedia articles · Approximate views for " +
+              : "Daily US readership of English Wikipedia articles · Latest report " +
                 (data.snapshot_day
                   ? date(data.snapshot_day)
                   : "the latest available day") +
                 ". Reports can lag."}
           </p>
+          {source === "wiki" && data.coverage !== undefined && (
+            <p className="pt-coverage">
+              {data.coverage}/90 daily reports available.{" "}
+              {data.missing_days?.length > 0 && (
+                <>
+                  No report for{" "}
+                  {data.missing_days.slice(0, 4).map(date).join(", ")}
+                  {data.missing_days.length > 4 ? " and more dates" : ""}.
+                </>
+              )}
+            </p>
+          )}
           {data.last_success && (
             <dl className="pt-stats">
               {[
@@ -317,7 +467,10 @@ function Results({ source, filters, select }) {
                   source === "google" ? "Unique searches" : "Unique articles",
                   data.total,
                 ],
-                ["POD matches", data.matches],
+                [
+                  grouped ? "Distinct themes" : "POD matches",
+                  grouped ? (data.niches ?? data.matches) : data.matches,
+                ],
                 ["New topics", data.new_topics],
                 ["Recurring", data.total - data.new_topics],
               ].map(([label, n]) => (
@@ -334,6 +487,14 @@ function Results({ source, filters, select }) {
                 {data.items.map((item) => (
                   <article key={item.id}>
                     <Summary item={item} />
+                    {item.topic_count > 1 && (
+                      <button
+                        className="pt-related"
+                        onClick={() => jump(0, item.niche)}
+                      >
+                        See all {item.topic_count} source topics
+                      </button>
+                    )}
                     <button className="pt-primary" onClick={() => select(item)}>
                       View details <ArrowUpRight size={16} />
                     </button>
@@ -342,10 +503,7 @@ function Results({ source, filters, select }) {
               </div>
               {total > 24 && (
                 <div className="pt-row">
-                  <button
-                    disabled={!offset}
-                    onClick={() => setOffset(offset - 24)}
-                  >
+                  <button disabled={!offset} onClick={() => jump(offset - 24)}>
                     Previous
                   </button>
                   <small>
@@ -353,7 +511,7 @@ function Results({ source, filters, select }) {
                   </small>
                   <button
                     disabled={offset + 24 >= total}
-                    onClick={() => setOffset(offset + 24)}
+                    onClick={() => jump(offset + 24)}
                   >
                     Next
                   </button>
@@ -409,7 +567,7 @@ export default function PodTrends() {
   );
   const sources =
     tab === "events"
-      ? ["calendar"]
+      ? ["calendar", "nasa"]
       : filters.source === "all"
         ? ["google", "wiki"]
         : [filters.source];
@@ -417,8 +575,8 @@ export default function PodTrends() {
     <div className="pod-trends">
       <h1>PodPilot POD Trends</h1>
       <p>
-        Explore US searches, Wikipedia readership and upcoming holidays. These
-        signals do not verify POD demand, sales or competition.
+        Explore US searches, Wikipedia readership, holidays and astronomy
+        events. These signals do not verify POD demand, sales or competition.
       </p>
       <div className="pt-tabs" role="group" aria-label="Trend views">
         {tabs.map(([id, label, Icon]) => (
@@ -432,6 +590,7 @@ export default function PodTrends() {
                 category: "",
                 source: "all",
                 pod: id === "pod",
+                days: id === "pod" ? "90" : "0",
               });
             }}
           >
@@ -463,7 +622,7 @@ export default function PodTrends() {
           </div>
           <p>
             {tab === "pod"
-              ? "Cards show keyword matches only. Check trademarks and artwork rights before designing. "
+              ? "Each inferred theme shows one source topic. Views and search traffic measure that topic only. Check trademarks and artwork rights. "
               : ""}
             Counts cover all topics in each filtered source. Recurring means
             seen in multiple snapshots.{" "}

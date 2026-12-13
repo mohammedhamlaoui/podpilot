@@ -138,3 +138,59 @@ def test_rollback():
     with pytest.raises(Exception):
         store.save("google",now.date(),[row,row])
     assert api.read(0)["total"]==0
+
+
+def test_niche_evidence():
+    from app.services.niche_rules import extract
+    assert extract("World Chess Championship 2026",{}, {})["niche"]=="Chess"
+    assert extract("Army Black Knights football",{}, {})["niche"]=="Football"
+    assert extract("Michael J. Fox",{"description":"Canadian-American actor"},{}) is None
+    assert extract("Boston Marathon bombing",{}, {}) is None
+    assert extract("HTTP cookie",{}, {}) is None
+    assert extract("Santa Claus",{}, {})["niche"]=="Christmas"
+    assert extract("Nancy Grace Roman Space Telescope",{}, {})["niche"]=="Astronomy"
+    assert extract("Cane Corso",{},{"cane corso":("Animals","Dog enthusiasts","Dog breeds originating in Italy")})["matched_field"]=="Wikipedia category"
+    assert extract("Article",{"qid":"Q12","description":"American chess player"}, {})["matched_field"]=="Wikidata"
+    assert extract("Unknown",{"categories":["American football teams"]}, {}) is None
+    assert extract("Unknown",{"categories":["Space telescopes"]}, {})["niche"]=="Astronomy"
+
+
+def test_archive_is_idempotent_and_sorted_by_report_date():
+    store.claim("wiki")
+    day=now.date()
+    row=dict(term="Cat",term_key="cat",category="Animals",keyword="cat",views_ceil=900,news=[])
+    store.save("wiki",day,[row])
+    earlier=day-timedelta(days=4)
+    past=dict(row,views_ceil=400)
+    stamp=(now+timedelta(days=1)).isoformat()
+    assert store.import_wiki_day(earlier,stamp,[past])==1
+    assert store.import_wiki_day(earlier,stamp,[past])==0
+    data=api.read(90,source="wiki")
+    assert data["coverage"]==2 and len(data["missing_days"])==88
+    item=data["items"][0]
+    assert item["first_seen"]==earlier.isoformat() and item["views_ceil"]==900
+    assert api.read(0,source="wiki")["items"][0]["views_ceil"]==900
+    assert [r["views_ceil"] for r in api.detail(item["id"],90,"wiki")["history"]]==[900,400]
+
+
+def test_niche_grouping():
+    store.claim("google")
+    store.save("google",now.date(),p.parse(feed("Chess","World Chess Championship 2026","Other"),now))
+    data=api.read(0,pod=True)
+    assert (data["total"],data["matches"],data["niches"])==(3,2,1)
+    assert len(data["items"])==1 and data["items"][0]["topic_count"]==2
+
+
+def test_jpl_source():
+    from app.services.public_signals import fetch_space
+    body=dict(signature=dict(version="1.5",source="NASA/JPL SBDB Close Approach Data API"),
+              count=1,fields=["cd","des","dist"],data=[[now.strftime("%Y-%b-%d %H:%M"),"Test","0.005"]])
+    with httpx.Client(transport=httpx.MockTransport(lambda req:httpx.Response(200,json=body))) as client:
+        day,rows=fetch_space(client,now.date())
+        assert day==now.date() and rows[0]["source_url"].startswith("https://ssd-api.jpl.nasa.gov/")
+        store.claim("nasa")
+        store.save("nasa",day,rows)
+        assert api.events("nasa")["items"][0]["distance_au"]=="0.005"
+        body["signature"]["version"]="unknown"
+        with pytest.raises(p.FeedError):
+            fetch_space(client,day)
