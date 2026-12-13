@@ -322,3 +322,68 @@
     font-size: 12px;
   }
 }
+.pt-evidence {
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pt-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.pt-keywords span {
+  font-size: 12px;
+  background: #f3edff;
+  color: #6332b3;
+  padding: 4px 9px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.pt-chart {
+  margin: 22px 0;
+  font-size: 13px;
+}
+.pt-chart > div {
+  display: flex;
+  align-items: end;
+  height: 90px;
+  gap: 1px;
+  border-bottom: 1px solid #c7bddb;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 29px,
+    #9486bf22 29px 30px
+  );
+}
+.pt-chart > div span {
+  flex: 1;
+  background: var(--pt);
+  border-radius: 3px 3px 0 0;
+}
+.pt-chart footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 4px 0;
+}
+.pod-trends .pt-coverage {
+  padding: 10px 14px;
+  border-left: 3px solid var(--pt);
+  background: #8c58fb0a;
+}
+@media (min-width: 851px) {
+  .pt-calendar article {
+    grid-template-columns: 130px minmax(0, 1fr) 118px 135px;
+  }
+}
+.pod-trends .pt-related {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--pt);
+}
+.pt-source {
+  scroll-margin-top: 24px;
+}

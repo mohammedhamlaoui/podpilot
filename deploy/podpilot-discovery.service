@@ -1,0 +1,10 @@
+[Unit]
+Description=PodPilot local trend metadata and Wikipedia archive maintenance
+After=docker.service network-online.target podpilot-trends.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/podpilot/deploy
+ExecStart=/usr/bin/docker compose -f compose.oracle.yml exec -T api python -m scripts.update_discovery
+TimeoutStartSec=25min

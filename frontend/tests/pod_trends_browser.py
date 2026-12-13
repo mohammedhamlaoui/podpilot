@@ -15,7 +15,10 @@ window.get=async(path,{params}={})=>{
  if(mode==="offline") throw Error();
  const stamp="2026-01-01T00:00:00Z";
  const observation={snapshot_day:"2026-01-01",term:"cat",category:"Animals",keyword:"cat",published_at:stamp,fetched_at:stamp,traffic:"200+",news:[{title:"Source article",url:"https://example.com",publisher:"Publisher"}]};
- if(path.endsWith("events"))return {data:{items:[{term:"Test holiday",date:"2027-01-01",source_url:"https://example.org"}],state:"ready"}}; const item={source:params.source,...observation,id:"test",country:"US",appearances:2,first_seen:"2025-12-29",status:"Recurring",source_name:"Google Trending Searches",history:[observation]};
+ if(path.endsWith("events"))return {data:{items:[{term:params.source==="nasa"?"Test flyby":"Test holiday",date:"2027-01-01",source_url:"https://example.org"}],state:"ready"}}; const item={source:params.source,...observation,id:"test",country:"US",appearances:2,first_seen:"2025-12-29",status:"Recurring",source_name:"Google Trending Searches",history:[observation]};
+ if(params.source==="wiki"){
+  Object.assign(item,{niche:"Cat enthusiasts",topic_count:1,views_ceil:800,keyword:"cat",related:["cats"],qid:"Q146",period_end:"2026-01-01",history:[{...observation,views_ceil:800,article_url:"https://example.org"}]});
+ }
  if(path.endsWith("/test"))return {data:item};
  return {data:{total:1,matches:1,new_topics:0,state:mode,items:mode==="ready"?[item]:[],last_success:stamp,stale:mode==="ready"}};
 };
@@ -60,7 +63,14 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         page.get_by_text("POD Opportunities").click()
         expect(page.locator("article")).to_have_count(2)
         assert page.evaluate("filters.pod")
+        page.get_by_label("Data source").select_option("wiki")
+        expect(page.get_by_text("Cat enthusiasts",exact=True)).to_be_visible()
+        page.get_by_text("View details").click()
+        expect(dialog).to_contain_text("Wikidata")
+        expect(dialog.get_by_role("img")).to_be_visible()
+        page.keyboard.press("Escape")
         page.get_by_text("Upcoming Events").click()
+        expect(page.get_by_text("Test flyby")).to_be_visible()
         expect(page.get_by_text("Test holiday")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     browser.close()

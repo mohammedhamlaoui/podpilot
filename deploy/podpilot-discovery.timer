@@ -1,0 +1,10 @@
+[Unit]
+Description=Enrich the newest public trend records after collection
+
+[Timer]
+OnCalendar=*-*-* *:05:00 UTC
+Persistent=true
+Unit=podpilot-discovery.service
+
+[Install]
+WantedBy=timers.target

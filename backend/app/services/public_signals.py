@@ -78,3 +78,33 @@ def fetch_events(client, today):
     if not events:
         raise FeedError("No upcoming dates")
     return today, [events[key] for key in sorted(events)]
+
+
+NASA = "https://ssd-api.jpl.nasa.gov/cad.api"
+
+
+def fetch_space(client, today):
+    """JPL close approaches are predictions in TDB, not local visibility or hazard alerts."""
+    from datetime import datetime
+    end = today + timedelta(days=90)
+    params = {"date-min":today.isoformat(), "date-max":end.isoformat(), "dist-max":"5LD", "sort":"date"}
+    response = client.get(NASA, params=params, headers=HEADERS, timeout=20)
+    body = json_response(response)
+    if body["signature"].get("version") != "1.5" or body["signature"].get("source") != "NASA/JPL SBDB Close Approach Data API":
+        raise FeedError("Unexpected JPL report")
+    if body.get("count") == 0:
+        return today, []
+    rows = body["data"]
+    if len(rows) != int(body["count"]):
+        raise FeedError("Incomplete JPL data")
+    events = []
+    for row in rows:
+        event = dict(zip(body["fields"],row,strict=True))
+        name = clean(event["des"],80)
+        when = datetime.strptime(event["cd"],"%Y-%b-%d %H:%M")
+        if name and today <= when.date() <= end and 0 < float(event["dist"]) < 0.014:
+            events.append(dict(date=when.date().isoformat(),term="Earth flyby · "+name,
+                               time_tdb=event["cd"],distance_au=event["dist"],source_url=str(response.url)))
+    if not events:
+        raise FeedError("Invalid JPL records")
+    return today, events
