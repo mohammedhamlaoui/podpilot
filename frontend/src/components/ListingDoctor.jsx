@@ -2,6 +2,7 @@ import { AiCreditsDialog } from "./AiCreditsRequiredToast";
 import { isAiCreditsError } from "../utils/aiCredits";
 import { readConsent } from "../lib/consent";
 import { DesignPicker, DoctorThumbnail, listingFor } from "./DesignDoctor";
+import ThemeToggle from "./ThemeToggle";
 import GuestChallenge from "./GuestChallenge";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Sparkles, ArrowLeft, WandSparkles, RotateCcw, LoaderCircle, Heart } from "lucide-react";
@@ -287,6 +288,7 @@ function DoctorPage({ user, loading }) {
 
   return <div className="listing-doctor">
     <header><LogoMark/><nav><a href="#how">How it works</a><a href="/redbubble-automation-tool">For Redbubble</a><a href="/teepublic-automation-tool">For TeePublic</a></nav>
+      <ThemeToggle className="ld-theme" />
       {loading ? <AccountPlaceholder /> : user ? <a className="ld-primary" href="/dashboard">Dashboard</a> : <div><a href="/login">Log in</a><a className="ld-primary" href="/signup" onClick={signup}>Create free account</a></div>}
     </header>
     <main>

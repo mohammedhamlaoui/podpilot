@@ -1,6 +1,13 @@
+import { createContext, useContext } from "react";
 import { Moon, Sun } from "lucide-react";
 
+export const SiteTheme = createContext({theme: "light"});
+
 export default function ThemeToggle({ theme, setTheme, className = "" }) {
+  const site = useContext(SiteTheme);
+  theme ??= site.theme;
+  setTheme ??= site.setTheme;
+  if (!setTheme) return null;
   const toggleTheme = (e) => {
     e.stopPropagation();
     setTheme((prev) => (prev === "light" ? "dark" : "light"));

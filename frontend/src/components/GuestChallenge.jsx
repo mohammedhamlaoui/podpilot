@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { SiteTheme } from "./ThemeToggle";
+import { useContext, useEffect, useRef, useState } from "react";
 
 const sitekey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 let ready;
@@ -17,6 +18,7 @@ function loadWidget() {
 }
 
 export default function GuestChallenge({ onToken, action = "listing_doctor" }) {
+  const { theme } = useContext(SiteTheme);
   const target = useRef(null);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -32,7 +34,7 @@ export default function GuestChallenge({ onToken, action = "listing_doctor" }) {
       if (!active) return;
       clearTimeout(timeout);
       widget = api.render(target.current, {
-        sitekey, action, size: "flexible", retry: "never",
+        sitekey, action, theme, "response-field": false, size: "flexible", retry: "never",
         callback: token => { if (active) { setFailed(false); onToken(token); } },
         "expired-callback": invalidate, "error-callback": invalidate,
         "timeout-callback": invalidate,
@@ -40,10 +42,11 @@ export default function GuestChallenge({ onToken, action = "listing_doctor" }) {
     }).catch(invalidate);
     return () => {
       active = false;
+      onToken("");
       clearTimeout(timeout);
       if (widget !== undefined) window.turnstile?.remove(widget);
     };
-  }, [attempt, onToken, action]);
+  }, [attempt, onToken, action, theme]);
   if (!sitekey && action === "contact") return <p role="status">Verification unavailable. Please email support@podpilot.space.</p>;
   if (!sitekey) return <p role="status">Guest checks are unavailable. <a href="/login">Sign in</a> or try later.</p>;
   return <div>

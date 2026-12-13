@@ -30,6 +30,7 @@ export default function PublicHeader({ theme, setTheme, guestCtaLabel = "Get Sta
     <header className="landing-nav" style={{ position: "sticky", top: 0, zIndex: 100, backdropFilter: "blur(12px)" }}>
       <div className="landing-container landing-nav-inner">
         <LogoMark />
+        <ThemeToggle theme={theme} setTheme={setTheme} className="mobile-theme" />
 
         <nav className={`landing-nav-links${mobileOpen ? " is-open" : ""}`} aria-label="Public navigation">
           {publicNavItems.map((item) => (
@@ -42,9 +43,7 @@ export default function PublicHeader({ theme, setTheme, guestCtaLabel = "Get Sta
               {item.label}
             </a>
           ))}
-          {setTheme && (
-            <ThemeToggle theme={theme} setTheme={setTheme} className="landing-theme-toggle" />
-          )}
+          <ThemeToggle theme={theme} setTheme={setTheme} className="landing-theme-toggle" />
           {auth.loading ? <AccountPlaceholder /> : isAuthenticated ? (
             <UserMenu email={customerEmail} onSignOut={signOut} />
           ) : (
