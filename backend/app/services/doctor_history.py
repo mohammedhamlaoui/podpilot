@@ -42,7 +42,7 @@ def insert(row):
 def page(owner, offset, search, marketplace):
     with session(owner) as db:
         return db.execute("""
-            select id,original_title,marketplace,overall_score,created_at from listing_analyses
+            select id,design_id,original_title,marketplace,overall_score,created_at from listing_analyses
             where user_id=%s and (%s::text is null or marketplace=%s)
             and strpos(lower(original_title),lower(%s)) > 0
             order by created_at desc,id desc limit 10 offset %s

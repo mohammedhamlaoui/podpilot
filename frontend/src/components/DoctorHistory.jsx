@@ -10,6 +10,30 @@ const labels = {
   keywords: "Keywords", repetition: "Low repetition", completeness: "Completeness",
 };
 
+function HistoryThumbnail({ row }) {
+  const [image, setImage] = useState("");
+  useEffect(() => {
+    if (!row.design_id) return;
+    const controller = new AbortController();
+    let url;
+    api.get("/api/designs/" + encodeURIComponent(row.design_id) + "/thumbnail", {
+      responseType: "blob", signal: controller.signal,
+    }).then(({ data }) => {
+      if (controller.signal.aborted || !data?.size) return;
+      url = URL.createObjectURL(data);
+      setImage(url);
+    }).catch(() => { /* Deleted or unavailable designs keep the marketplace logo. */ });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [row.design_id]);
+
+  return <img src={image || "/brand/" + row.marketplace + "-logo.svg"}
+    className={image ? "dh-artwork" : undefined} width="36" height="36" alt=""
+    onError={image ? () => setImage("") : undefined}/>;
+}
+
 function ReportDetails({ id }) {
   const [detail, setDetail] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -132,7 +156,7 @@ export default function DoctorHistory({ summary }) {
       return <article key={row.id}>
         <div className="dh-row">
           <button className="dh-toggle" aria-expanded={open} onClick={() => expand(open ? null : row.id)}>
-            <img src={"/brand/" + row.marketplace + "-logo.svg"} width="36" height="36" alt=""/>
+            <HistoryThumbnail row={row}/>
             <span><strong>{row.original_title}</strong><small>{name} · {new Date(row.created_at).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"})}</small></span>
             <b>{row.overall_score}<small>/100</small></b><ChevronDown size={18}/>
           </button>
