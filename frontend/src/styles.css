@@ -19392,7 +19392,7 @@ dialog.ai-credits-dialog {
 
 /* Keep the switch accessible even on routes without the standard header. */
 .standalone-theme { position: fixed; top: 14px; right: 16px; z-index: 99; }
-body:has(.theme-toggle-btn:not(.standalone-theme)) .standalone-theme,
+body:has(.pp-app, .pp-session-launch, .pp-page-loader, .pp-workspace-loader, .theme-toggle-btn:not(.standalone-theme)) .standalone-theme,
 .landing-nav .mobile-theme { display: none; }
 @media (max-width: 980px) {
   .landing-nav .mobile-theme { display: inline-flex; margin-left: auto; margin-right: 10px; }
@@ -19439,14 +19439,26 @@ body:has(.theme-toggle-btn:not(.standalone-theme)) .standalone-theme,
 [data-theme=dark] .contact-page .contact-form-card [role=alert] { color: #ffabb7; }
 [data-theme=dark] .contact-page .contact-success { color: #86efca !important; background: #10332a !important; }
 
-.pp-sidebar .sidebar-theme {
-  width: 100%;
-  justify-content: flex-start;
-  border-radius: 12px;
-  height: 44px;
-  background: transparent;
+[data-theme="dark"] button.ai-generate-button {
+  background: #241a37 !important;
+  border-color: #543c79 !important;
+  color: #d3baff !important;
   box-shadow: none;
-  border: 0;
-  color: var(--pp-muted);
 }
-.pp-sidebar .sidebar-theme:hover { background: #8754ed1a; color: var(--pp-primary); }
+[data-theme="dark"] button.ai-generate-button:hover:not(:disabled) {
+  background: #382550 !important;
+  border-color: #9769da !important;
+}
+[data-theme="dark"] .create-config-card-heading button.local-design-remove-button-header {
+  background: #212126 !important;
+  border: 1px solid #44444d !important;
+  color: #dfdfe7 !important;
+}
+[data-theme="dark"] .create-config-card-heading button.local-design-remove-button-header:hover {
+  background: #451f30 !important;
+  border-color: #904261 !important;
+  color: #ffb1c7 !important;
+}
+[data-theme="dark"] :is(button.ai-generate-button,button.local-design-remove-button-header) svg {
+  color: inherit !important;
+}

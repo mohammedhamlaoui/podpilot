@@ -1,6 +1,6 @@
 import { Images, UploadCloud } from "lucide-react";
 
-export default function CreateImageDropzone({ dropzone, uploading, error }) {
+export default function CreateImageDropzone({ dropzone, uploading, error, maxDesigns }) {
   const { getRootProps, getInputProps, isDragActive, isDragReject, open } = dropzone;
   const state = uploading ? "uploading" : isDragReject ? "reject" : isDragActive ? "active" : "idle";
   const title = {
@@ -27,7 +27,7 @@ export default function CreateImageDropzone({ dropzone, uploading, error }) {
           <p>Drag images here to create designs in bulk.</p>
           <div className="create-image-dropzone-details">
             <small>PNG or JPG</small>
-            <small>Up to 50 designs per session</small>
+            <small>Up to {maxDesigns} designs per session</small>
           </div>
         </div>
         <button type="button" className="primary-button create-image-dropzone-button" disabled={uploading}
