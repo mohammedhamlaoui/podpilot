@@ -20,7 +20,7 @@ const pricingPlans = [
       "AI copyright review",
       "Trademark Check",
       "30 Daily AI Tokens",
-      "Account and subscription management",
+      "SEO Listing Check",
     ],
   },
   {
@@ -33,7 +33,7 @@ const pricingPlans = [
       "AI copyright review",
       "Trademark Check",
       "75 Daily AI Tokens",
-      "Account and subscription management",
+      "SEO Listing Check",
     ],
     featured: true,
   },
@@ -47,7 +47,7 @@ const pricingPlans = [
       "AI copyright review",
       "Trademark Check",
       "30 Daily AI Tokens",
-      "Account and subscription management",
+      "SEO Listing Check",
     ],
   },
 ];

@@ -5,7 +5,6 @@ import { useMemo } from "react";
 import Icon from "./Icon";
 import { Sparkles, CreditCard, Puzzle, UserRound, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
 import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
-import ThemeToggle from "./ThemeToggle";
 import { getPricingUrl } from "../lib/subscriptionAccess";
 
 
@@ -74,7 +73,7 @@ function AiCreditsHeaderPill({ summary }) {
   );
 }
 
-export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleDesigns, teepublicDesigns, onNavigate, isLoading = false, isRefreshing = false, theme, setTheme, platformAccess, subscriptionSummary = null, isWorkspaceLocked = false }) {
+export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleDesigns, teepublicDesigns, onNavigate, isLoading = false, isRefreshing = false, platformAccess, subscriptionSummary = null, isWorkspaceLocked = false }) {
   const pricingUrl = getPricingUrl();
   const canUseRedbubble = Boolean(platformAccess?.redbubble);
   const canUseTeePublic = Boolean(platformAccess?.teepublic);
@@ -136,7 +135,6 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
             <span>Get Extension</span>
           </a>
 
-          <ThemeToggle theme={theme} setTheme={setTheme} className="pp-dash-theme-toggle" />
 
           <button
             type="button"

@@ -27,8 +27,9 @@ with sync_playwright() as pw:
   p.get_by_text('Could not confirm delivery' if status==502 else 'Message sent.',exact=False).first.wait_for()
   assert p.locator('textarea[name=message]').input_value()==('test only' if status==502 else '')
  print("form passed")
- for route in ["contact","listing-doctor","login","pricing","help-center","blog","teepublic-automation-tool","privacy-policy"]:
-  p.route("**/"+route,lambda r:r.fulfill(path="index.html",content_type="text/html"))
+ for route in ["contact","listing-doctor","affiliate-program","login","pricing","help-center","blog","teepublic-automation-tool","privacy-policy"]:
+  page_file = route + ".html" if os.path.exists(route + ".html") else "index.html"
+  p.route("**/"+route,lambda r:r.fulfill(path=page_file,content_type="text/html"))
   p.goto(f"http://127.0.0.1:{server.server_port}/"+route)
   for width in [390,1440]:
    p.set_viewport_size(dict(width=width,height=820))

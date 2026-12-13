@@ -3,7 +3,7 @@ import { Moon, Sun } from "lucide-react";
 
 export const SiteTheme = createContext({theme: "light"});
 
-export default function ThemeToggle({ theme, setTheme, className = "" }) {
+export default function ThemeToggle({ theme, setTheme, className = "", showLabel = false }) {
   const site = useContext(SiteTheme);
   theme ??= site.theme;
   setTheme ??= site.setTheme;
@@ -25,6 +25,9 @@ export default function ThemeToggle({ theme, setTheme, className = "" }) {
       title={isLight ? "Switch to dark mode" : "Switch to light mode"}
     >
       <ThemeIcon className="ui-icon theme-toggle-icon" strokeWidth={1.8} aria-hidden="true" />
+      {showLabel && (
+        <span className="pp-sidebar-label">{isLight ? "Dark mode" : "Light mode"}</span>
+      )}
     </button>
   );
 }

@@ -142,3 +142,33 @@
 @media (prefers-reduced-motion: reduce) {
   .affiliate-simple-button { transition: none; }
 }
+
+[data-theme=dark] .affiliate-simple {
+  --affiliate-ink: #f6f3ff;
+  --affiliate-muted: #c4bdd5;
+  --affiliate-purple: #c3a3ff;
+  --affiliate-line: #413854;
+  color-scheme: dark;
+  background: #100e17;
+}
+[data-theme=dark] .affiliate-simple-button { background: #7136df; color: white; }
+[data-theme=dark] .affiliate-simple-visual {
+  border-color: var(--affiliate-line);
+  background: linear-gradient(135deg,#201b30,#2a1e42);
+}
+[data-theme=dark] .affiliate-simple-estimate { background: #16121f; }
+[data-theme=dark] .affiliate-simple :is(.affiliate-simple-flow>span,.affiliate-simple-panel,.affiliate-simple-cards article,.affiliate-simple-summary>div) {
+  background: #211c2e;
+  border-color: var(--affiliate-line);
+  color: var(--affiliate-ink);
+}
+[data-theme=dark] .affiliate-simple :is(.affiliate-simple-note,.affiliate-simple-calculator-note,.affiliate-simple-panel-icon,.affiliate-simple-icon,.affiliate-simple-summary>.is-featured,.affiliate-simple-breakdown>div) {
+  background: #352750;
+  border-color: #59437d;
+  color: #e4d7ff;
+}
+[data-theme=dark] .affiliate-simple-panel-head { border-color: var(--affiliate-line); }
+[data-theme=dark] .affiliate-simple-mix-row label { color: var(--affiliate-ink); }
+[data-theme=dark] .affiliate-simple :is(.affiliate-simple-summary small,.affiliate-simple-breakdown small) { color: var(--affiliate-muted); }
+[data-theme=dark] .affiliate-simple-breakdown strong { color: #e2d2ff; }
+[data-theme=dark] .affiliate-simple-live { color: #71e9bd; }

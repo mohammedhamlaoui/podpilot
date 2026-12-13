@@ -19438,3 +19438,15 @@ body:has(.theme-toggle-btn:not(.standalone-theme)) .standalone-theme,
 [data-theme=dark] .contact-page .contact-field :is(input,textarea,select):focus { outline: 2px solid #ae87ff; }
 [data-theme=dark] .contact-page .contact-form-card [role=alert] { color: #ffabb7; }
 [data-theme=dark] .contact-page .contact-success { color: #86efca !important; background: #10332a !important; }
+
+.pp-sidebar .sidebar-theme {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 12px;
+  height: 44px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: var(--pp-muted);
+}
+.pp-sidebar .sidebar-theme:hover { background: #8754ed1a; color: var(--pp-primary); }

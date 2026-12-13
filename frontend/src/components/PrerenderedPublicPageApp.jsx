@@ -1,3 +1,4 @@
+import { SiteTheme } from "./ThemeToggle";
 import { readConsent } from "../lib/consent";
 import { useEffect, useState } from "react";
 import { AuthProvider } from "../auth/AuthContext";
@@ -24,29 +25,31 @@ export const PRERENDERED_PUBLIC_ROUTES = Object.keys(publicPages);
 export default function PrerenderedPublicPageApp({ route }) {
   const [theme, setTheme] = useState("light");
   const PublicPage = publicPages[route] || RedbubbleAutomationToolPage;
-  const supportsThemeSelection = route === "/affiliate-program";
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!supportsThemeSelection) return;
     const savedTheme = (readConsent()?.preferences ? localStorage.getItem("rb-theme") : null);
     if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
-  }, [supportsThemeSelection]);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
-    const activeTheme = supportsThemeSelection ? theme : "light";
-    if (supportsThemeSelection && readConsent()?.preferences) localStorage.setItem("rb-theme", activeTheme);
-    document.documentElement.setAttribute("data-theme", activeTheme);
+    if (!ready) return;
+    if (readConsent()?.preferences) localStorage.setItem("rb-theme", theme);
+    document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.classList.remove("theme-light", "theme-dark");
-    document.documentElement.classList.add(`theme-${activeTheme}`);
+    document.documentElement.classList.add(`theme-${theme}`);
     document.body.classList.remove("theme-light", "theme-dark");
-    document.body.classList.add(`theme-${activeTheme}`);
-  }, [supportsThemeSelection, theme]);
+    document.body.classList.add(`theme-${theme}`);
+  }, [ready, theme]);
 
   return (
     <AppErrorBoundary>
       <AuthProvider>
         <AffiliateReferralTracker />
-        <PublicPage theme={theme} setTheme={setTheme} />
+        <SiteTheme.Provider value={{theme, setTheme}}>
+          <PublicPage theme={theme} setTheme={setTheme} />
+        </SiteTheme.Provider>
         <WhatsAppFloatingButton />
       </AuthProvider>
     </AppErrorBoundary>
