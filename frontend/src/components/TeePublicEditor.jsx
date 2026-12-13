@@ -1,3 +1,4 @@
+import { firstListingIssue, listingIssue } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
 import { EditorDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest } from "../utils/retryRateLimitedUpload";
@@ -851,6 +852,8 @@ export default function TeePublicEditor({
   async function handleSaveCurrent() {
     if (!requireUnlocked()) return;
     if (!design?.id) return;
+    const issue = listingIssue(form, "teepublic");
+    if (issue) { showToast(issue, "error"); return; }
     setSaving(true);
     setSaveProgress(null);
     try {
@@ -1000,12 +1003,18 @@ export default function TeePublicEditor({
 
   async function handleSaveAll() {
     if (!requireUnlocked()) return;
+    let nextDesigns = designs.map((item, index) => (
+      index === activeIndex ? mergeFormIntoDesign(item) : item
+    ));
+    const issue = firstListingIssue(nextDesigns, "teepublic");
+    if (issue) {
+      switchToIndex(issue.index);
+      showToast(issue.message, "error");
+      return;
+    }
     setSaving(true);
     setSaveProgress(null);
     try {
-      let nextDesigns = designs.map((item, index) => (
-        index === activeIndex ? mergeFormIntoDesign(item) : item
-      ));
       const localDraftsToRevoke = nextDesigns.filter((item) => isLocalId(item.id));
       const createdFromLocalDrafts = [];
       const activeStartedAsLocalDraft = Boolean(nextDesigns[activeIndex] && isLocalId(nextDesigns[activeIndex].id));

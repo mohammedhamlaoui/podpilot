@@ -10,7 +10,7 @@ import React from "react";
 import {createRoot} from "react-dom/client";
 import RB from "./src/components/DesignManager";
 import TP from "./src/components/TeePublicDesignManager";
-window.calls=0;
+window.calls=0; window.saves=0;
 const Manager = location.hash === "#tp" ? TP : RB;
 createRoot(document.querySelector("main")).render(<Manager designs={[]} uploadedImages={[]}
   editorMode editorKind="create" autoOpenCreate userId="fixture" onDesignsChange={()=>{}} />);
@@ -21,6 +21,7 @@ require("esbuild").build({stdin:{contents:process.argv[1],loader:"jsx",resolveDi
  name:"mock",setup(b){
  b.onResolve({filter:/api\\/client$/},()=>({path:"client",namespace:"mock"}));
  b.onLoad({filter:/.*/,namespace:"mock"},()=>({loader:"js",contents:`
+ exports.createDesign=exports.uploadStandaloneImages=exports.uploadDesignImage=async()=>{window.saves++; throw Error("Unexpected save")};
  exports.get = async()=>({data:[]}); exports.generateDraftListingContent = async()=>{
      if(++window.calls>2)throw {response:{status:402,data:{detail:{code:"AI_TOKENS_EXHAUSTED"}}}};
      return {title:"Mountain sunset with pines",description:"A bright orange sunset behind snow-capped mountains and evergreen trees.",main_tag:"mountains",primary_tag:"mountains",supporting_tags:"sunset, hiking, forest, camping, landscape, pine trees, nature, outdoors, alpine, rocky mountain"};
@@ -64,6 +65,26 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.evaluate("window.calls")==5
         page.keyboard.press("Escape")
         expect(dialog).to_have_count(0)
+        save=page.get_by_role("button", name="Save all designs")
+        if platform=="rb":
+            link=page.get_by_role("textbox",name="Copy Link")
+            icon=page.get_by_role("button",name="Open copy link")
+            for width in [390,1280]:
+                page.set_viewport_size({"width":width,"height":820})
+                field, button=link.bounding_box(),icon.bounding_box()
+                assert field["x"]+field["width"]<=button["x"] and abs(field["y"]-button["y"])<4,(field,button)
+                assert button["x"]+button["width"]<=width
+            link.fill("plain text")
+            expect(icon).to_be_disabled()
+            save.click()
+            expect(page.locator(".alert-error").filter(has_text="valid Redbubble design link").first).to_be_visible()
+            link.fill("https://www.redbubble.com/portfolio/images/123-art/duplicate")
+            expect(icon).to_be_enabled()
+            page.get_by_role("button",name="Next design").first.click()
+            link.fill("https://redbubble.com/people/artist/works/456-example")
+        save.click()
+        expect(page.locator(".alert-error").filter(has_text="Design 3 of 3").first).to_be_visible()
+        assert page.evaluate("window.saves")==0
         print(platform, "PASS")
         page.close()
     browser.close()

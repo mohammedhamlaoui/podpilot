@@ -1,3 +1,4 @@
+import { firstListingIssue, listingIssue, splitTagDraft, joinTagDraft, isRedbubbleCopyLink } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
 import { EditorDoctor, useDesignDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest, retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
@@ -145,17 +146,6 @@ function makeCreateDraft(image) {
 function validHexColor(value, fallback = "#000000") {
   const color = String(value || "").trim();
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color.toUpperCase() : fallback;
-}
-
-function isValidUrlString(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return false;
-  try {
-    const u = new URL(raw);
-    return u.protocol === "http:" || u.protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 function normalizeHexTyping(value) {
@@ -1112,6 +1102,8 @@ export default function DesignManager({
       setCreateError("Title is required.");
       return;
     }
+    const issue = listingIssue(form, "redbubble");
+    if (issue) { setCreateError(issue); showToast(issue, "error"); return; }
     const currentDesign = designs.find((design) => design.id === editingId);
     const filename = editingId === "new" ? form.filename.trim() : currentDesign?.filename || form.filename.trim();
 
@@ -1236,6 +1228,11 @@ export default function DesignManager({
     const designsToSave = designs.map((design) => (
       design.id === editingId ? mergeFormIntoDesign(design) : design
     ));
+    const issue = firstListingIssue(designsToSave, "redbubble");
+    if (issue) {
+      showToast(issue.message, "error");
+      return;
+    }
     const backendDesigns = designsToSave.filter((design) => design?.id && !isLocalId(design.id));
     setIsSavingAllCopyLinks(true);
     setCreateError("");
@@ -1303,6 +1300,7 @@ export default function DesignManager({
   function updateCreateDraft(field, value) {
     const imageId = createImageIds[activeCreateIndex];
     if (!imageId) return;
+    setCreateError("");
     markDirty();
 
     const image = getCreateImageById(imageId);
@@ -1730,12 +1728,21 @@ export default function DesignManager({
 
   async function saveCreatedDesigns(event) {
     if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!requireUnlocked() || isSavingCreated) return;
     if (createImageIds.length === 0) {
       setCreateError("Choose at least one image.");
       return;
     }
     if (createImageIds.length > MAX_CREATE_DESIGNS) {
       setCreateError(`${MAX_CREATE_DESIGNS_MESSAGE} Remove extra designs before saving.`);
+      return;
+    }
+
+    const issue = firstListingIssue(createImageIds.map(id => createDrafts[id]), "redbubble");
+    if (issue) {
+      setActiveCreateIndex(issue.index);
+      setCreateError(issue.message);
+      showToast(issue.message, "error");
       return;
     }
 
@@ -2055,13 +2062,13 @@ export default function DesignManager({
   const copyLinkRaw = String(form.copy_link || "").trim();
   const lockedTitle = isWorkspaceLocked ? PREMIUM_LOCK_MESSAGE : undefined;
   const lockedButtonClass = isWorkspaceLocked ? " pp-locked-action" : "";
-  const copyLinkInvalid = copyLinkRaw.length > 0 && !isValidUrlString(copyLinkRaw);
+  const copyLinkInvalid = copyLinkRaw.length > 0 && !isRedbubbleCopyLink(copyLinkRaw);
   const canUpdateDesign =
     Boolean(form.title.trim()) &&
     Boolean(form.main_tag.trim()) &&
     Boolean(form.supporting_tags.trim()) &&
     Boolean(form.description.trim()) &&
-    isValidUrlString(copyLinkRaw);
+    isRedbubbleCopyLink(copyLinkRaw);
   const selectedCreateImages = createImageIds.map((imageId) => getCreateImageById(imageId)).filter(Boolean);
   const activeCreateImage = selectedCreateImages[activeCreateIndex] || selectedCreateImages[0] || null;
   const activeCreateImagePreview = useMemo(() => {
@@ -2240,7 +2247,7 @@ export default function DesignManager({
         {createImageIds.length === 0 ? (
           <CreateImageDropzone dropzone={createDropzone} uploading={isCreateUploading} error={createUploadError} />
         ) : (
-          <form className="create-config-form" onSubmit={saveCreatedDesigns}>
+          <form className="create-config-form" noValidate onSubmit={saveCreatedDesigns}>
             <div className="create-command-bar">
               <button type="button" className="secondary-button icon-only-button editor-back-icon" onClick={onBackToDesigns} aria-label="Back to Designs" title="Back to Designs"><Icon name="arrowLeft" /></button>
               <div className="create-nav-buttons">
@@ -2513,10 +2520,9 @@ export default function DesignManager({
                     <label>
                       Main Tag *
                       <textarea
-                        value={parseTags(activeCreateDraft.tags)[0] || ""}
+                        value={splitTagDraft(activeCreateDraft.tags).main}
                         onChange={(event) => {
-                          const currentTags = parseTags(activeCreateDraft.tags);
-                          updateCreateDraft("tags", [event.target.value, ...currentTags.slice(1)].filter(Boolean).join(", "));
+                          updateCreateDraft("tags", joinTagDraft(event.target.value, splitTagDraft(activeCreateDraft.tags).supporting));
                         }}
                         placeholder="Enter main tag (e.g., cat lover)"
                         required
@@ -2525,10 +2531,9 @@ export default function DesignManager({
                     <label>
                       Supporting Tags *
                       <textarea
-                        value={parseTags(activeCreateDraft.tags).slice(1).join(",")}
+                        value={splitTagDraft(activeCreateDraft.tags).supporting}
                         onChange={(event) => {
-                          const currentMainTag = parseTags(activeCreateDraft.tags)[0] || "";
-                          updateCreateDraft("tags", [currentMainTag, event.target.value].filter(Boolean).join(", "));
+                          updateCreateDraft("tags", joinTagDraft(splitTagDraft(activeCreateDraft.tags).main, event.target.value));
                         }}
                         placeholder="Enter supporting tags separated by commas"
                         required
@@ -2545,14 +2550,17 @@ export default function DesignManager({
                     </label>
                     <label className="edit-grid-wide copy-link-field">
                       Copy Link *
-                      <div>
+                      <div className="copy-link-row">
                         <input
+                          type="url"
                           value={activeCreateDraft.copy_link}
                           onChange={(event) => updateCreateDraft("copy_link", event.target.value)}
                           placeholder="https://www.redbubble.com/portfolio/images/123456789-design-name/duplicate"
                           required
                         />
-                        <button type="button" className="secondary-button icon-only-button" aria-label="Open copy link">
+                        <button type="button" className="copy-link-open" aria-label="Open copy link"
+                          disabled={!isRedbubbleCopyLink(activeCreateDraft.copy_link)}
+                          onClick={() => window.open(activeCreateDraft.copy_link.trim(), "_blank", "noopener,noreferrer")}>
                           <Icon name="link" />
                         </button>
                       </div>
@@ -2935,7 +2943,7 @@ export default function DesignManager({
                   </button>
                 </div>
                 {copyLinkInvalid && (
-                  <small className="field-error">Enter a valid URL starting with http:// or https://</small>
+                  <small className="field-error">Enter a Redbubble design link from your portfolio or works page.</small>
                 )}
                 <small className="form-hint">Save All Designs keeps each Redbubble design's own copy link.</small>
               </label>
@@ -3154,6 +3162,7 @@ export default function DesignManager({
                       <label>
                         Copy Link
                         <input
+                          type="url"
                           value={activeCreateDraft.copy_link}
                           onChange={(event) => updateCreateDraft("copy_link", event.target.value)}
                           placeholder="https://www.redbubble.com/portfolio/images/.../duplicate"
@@ -3333,7 +3342,7 @@ export default function DesignManager({
                     </div>
                   </td>
                   <td>
-                    {design.copy_link ? (
+                    {isRedbubbleCopyLink(design.copy_link) ? (
                       <a href={design.copy_link} target="_blank" rel="noreferrer">
                         View Link
                       </a>
