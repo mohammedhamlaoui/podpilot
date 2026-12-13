@@ -47,6 +47,7 @@ export default function GuestChallenge({ onToken, action = "listing_doctor" }) {
       if (widget !== undefined) window.turnstile?.remove(widget);
     };
   }, [attempt, onToken, action, theme]);
+  if (!sitekey && action.startsWith("auth_")) return <p role="alert">Security verification is unavailable. Please try again later.</p>;
   if (!sitekey && action === "contact") return <p role="status">Verification unavailable. Please email support@podpilot.space.</p>;
   if (!sitekey) return <p role="status">Guest checks are unavailable. <a href="/login">Sign in</a> or try later.</p>;
   return <div>

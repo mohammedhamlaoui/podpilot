@@ -1,0 +1,31 @@
+"""Build first with fixture Turnstile and Supabase keys and https://test.invalid as Supabase URL."""
+from playwright.sync_api import sync_playwright
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+import os,threading
+os.chdir("dist")
+server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+ b=pw.chromium.launch()
+ p=b.new_page()
+ p.route("**/*",lambda r:r.continue_() if "127.0.0.1" in r.request.url else r.abort())
+ p.route("**/login",lambda r:r.fulfill(path="index.html",content_type="text/html"))
+ p.add_init_script("window.turnstile={render:(target,opts)=>{window.check=opts;target.textContent=opts.action}, remove:()=>{}}")
+ p.set_default_timeout(3000)
+ p.goto(f"http://127.0.0.1:{server.server_port}/login")
+ p.route("**/api/auth/challenge/*",lambda r:r.fulfill(status=403,json={}))
+ p.get_by_text("auth_signin").wait_for()
+ assert p.locator('.auth-submit').is_disabled()
+ p.locator('input[type=email]').fill('user@example.com')
+ p.locator('input[type=password]').fill('example12345')
+ p.evaluate("window.check.callback('test')")
+ p.locator('.auth-submit').click()
+ p.get_by_text('Please repeat the security check.').wait_for()
+ p.get_by_text('Sign up',exact=True).first.click()
+ p.get_by_text('auth_signup').wait_for()
+ assert p.locator('.auth-submit').is_disabled()
+ p.get_by_text('Sign in',exact=True).first.click()
+ p.get_by_text('Forgot password?').first.click()
+ p.get_by_text('auth_forgot').wait_for()
+ assert p.locator('.auth-submit').is_disabled()
+ print("PASS")
