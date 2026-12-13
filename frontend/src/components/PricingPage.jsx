@@ -80,7 +80,7 @@ const pricingPlans = [
     planId: "redbubble",
     details: [
       "Unlimited automated uploads to Redbubble",
-      "30 AI credits per day",
+      "50 AI credits per day",
       ...sharedListingFeatures,
     ],
   },
@@ -89,7 +89,7 @@ const pricingPlans = [
     planId: "all_platforms",
     details: [
       "Unlimited automated uploads to both platforms",
-      "75 AI credits per day",
+      "100 AI credits per day",
       ...sharedListingFeatures,
     ],
     featured: true,
@@ -99,7 +99,7 @@ const pricingPlans = [
     planId: "teepublic",
     details: [
       "Unlimited automated uploads to TeePublic",
-      "30 AI credits per day",
+      "50 AI credits per day",
       ...sharedListingFeatures,
     ],
   },
@@ -108,7 +108,7 @@ const pricingPlans = [
 const faqs = [
   {
     question: "Which plan should I choose?",
-    answer: "Choose Redbubble or TeePublic if you only upload to one marketplace. Choose Redbubble + TeePublic if you sell on both and want one workflow for both platforms, plus more daily AI tokens.",
+    answer: "Choose Redbubble or TeePublic if you only upload to one marketplace. Choose Redbubble + TeePublic if you sell on both and want one workflow for both platforms, plus more daily AI credits.",
   },
   {
     question: "Do the plans limit uploads?",
@@ -127,7 +127,7 @@ const faqs = [
   { question: "Does cancellation request a refund?", answer: "No. Cancellation and a refund request are separate actions. See the Refund Policy or contact support for a refund request." },
   { question: "What payment methods are supported?", answer: "Available payment methods are shown by Paddle at checkout and can vary by location and device." },
   { question: "Can I change plans?", answer: "Contact support if you want to change plan or billing cycle. We will confirm the available change and any billing effect before it takes effect." },
-  { question: "Are AI credits limited?", answer: "Redbubble and TeePublic plans include 30 daily AI tokens; the combined plan includes 75. Optional one-time AI listing credit packs are sold separately." },
+  { question: "Are AI credits limited?", answer: "Redbubble and TeePublic plans each include 50 AI credits per day. The combined plan includes 100 per day. Optional one-time AI listing credit packs are sold separately." },
   ...(GUARANTEE_CONFIRMED ? [
     { question: "What is the 3-day money-back guarantee?", answer: "For a first subscription purchase, request a refund within 72 hours of the successful payment. Read the Refund Policy for the request process. This voluntary guarantee does not limit mandatory consumer rights." },
     { question: "How do I request a refund?", answer: "Email support@podpilot.space with your account email and Paddle receipt or contact Paddle buyer support. A cancellation alone does not submit a refund request." },
