@@ -14,6 +14,7 @@ from app.api.paddle_webhook import router as paddle_webhook_router
 from app.api.admin.routes import router as admin_router
 from app.api.routes import router
 from app.services.ai_security import AIRequestGuard, ROUTES as AI_ROUTES
+from app.api.auth_challenge import router as auth_challenge_router
 from app.api.contact import router as contact_router
 from app.api.listing_doctor import router as doctor_router
 from app.core.config import ALLOWED_ORIGINS, DEBUG
@@ -132,6 +133,7 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(doctor_router)
 app.include_router(contact_router)
+app.include_router(auth_challenge_router)
 app.include_router(billing_router)
 app.include_router(affiliate_router)
 app.include_router(paddle_webhook_router)

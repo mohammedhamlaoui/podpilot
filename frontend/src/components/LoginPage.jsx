@@ -12,7 +12,8 @@ import podpilotLogo from "../assets/podpilot-logo.svg";
 import Icon from "./Icon";
 import { ArrowRight, Layers3, WandSparkles, ListChecks } from "lucide-react";
 import "../auth-refresh.css";
-import { checkEmail } from "../api/client";
+import GuestChallenge from "./GuestChallenge";
+import { API_BASE_URL, checkEmail } from "../api/client";
 
 /* ── Custom brand icons (user SVGs, grey via currentColor) ─────────────── */
 function EmailIcon({ className }) {
@@ -96,6 +97,36 @@ export default function LoginPage() {
   const isForgot = mode === "forgot";
   const formDisabled = !isConfigured || isSubmitting || googleLoading || resendLoading;
 
+  const [token, setToken] = useState("");
+  const [attempt, resetChallenge] = useState(0);
+  const [challengeError, setChallengeError] = useState("");
+  const protectedForm = import.meta.env.PROD || Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
+  const waiting = protectedForm && !token;
+  const widget = protectedForm && <div>
+    <GuestChallenge key={mode + attempt} action={"auth_" + mode} onToken={setToken}/>
+    {challengeError && <p role="alert">{challengeError}</p>}
+  </div>;
+
+  async function verifyChallenge() {
+    if (!protectedForm) return true;
+    if (!token) return false;
+    setChallengeError("");
+    try {
+      const response = await fetch(API_BASE_URL + "/api/auth/challenge/" + mode, {
+        method: "POST", headers: { "X-Turnstile-Token": token },
+        signal: AbortSignal.timeout(18000),
+      });
+      if (response.ok && (await response.json()).verified === true) return true;
+      setChallengeError(response.status === 429 ? "Too many attempts. Please wait a minute." : "Please repeat the security check.");
+    } catch {
+      setChallengeError("Unable to verify your request. Please try again.");
+    } finally {
+      setToken("");
+      resetChallenge(n => n + 1);
+    }
+    return false;
+  }
+
   const heading = useMemo(
     () => (isSignUp ? "Create your workspace" : "Welcome back"),
     [isSignUp]
@@ -141,6 +172,8 @@ export default function LoginPage() {
   }
 
   function switchMode(nextMode) {
+    setChallengeError("");
+    setToken("");
     setMode(nextMode);
     resetMessages();
     setPassword("");
@@ -202,6 +235,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+      if (!await verifyChallenge()) return;
       if (isSignUp) {
         // Query backend to check if email is valid and allowed
         let checkResult;
@@ -281,6 +315,7 @@ export default function LoginPage() {
     setForgotLoading(true);
 
     try {
+      if (!await verifyChallenge()) return;
       await sendPasswordReset({ email: cleanEmail });
       setForgotSent(true);
     } catch (nextError) {
@@ -304,6 +339,7 @@ export default function LoginPage() {
     setResendLoading(true);
 
     try {
+      if (!await verifyChallenge()) return;
       await resendConfirmationEmail({ email: cleanEmail });
       setSuccess(AUTH_MESSAGES.resendSuccess);
       pushToast("success", AUTH_MESSAGES.resendSuccess);
@@ -404,6 +440,7 @@ export default function LoginPage() {
                   </div>
                 </label>
 
+                {widget}
                 {forgotError && (
                   <div className="login-alert login-alert-error" role="alert">
                     {forgotError}
@@ -413,7 +450,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   className="auth-submit"
-                  disabled={forgotLoading || !isConfigured}
+                  disabled={forgotLoading || !isConfigured || waiting}
                 >
                   {forgotLoading && <ButtonSpinner />}
                   {forgotLoading ? "Sending..." : "Send reset link"}
@@ -577,6 +614,7 @@ export default function LoginPage() {
               {error && <div className="login-alert login-alert-error">{error}</div>}
               {success && <div className="login-alert login-alert-success">{success}</div>}
 
+              {widget}
               {needsConfirmation && (
                 <div className="auth-confirmation-tools">
                   <span className="auth-help">Need another confirmation email?</span>
@@ -584,7 +622,7 @@ export default function LoginPage() {
                     type="button"
                     className="auth-resend"
                     onClick={handleResendConfirmation}
-                    disabled={formDisabled || !email.trim()}
+                    disabled={formDisabled || waiting || !email.trim()}
                   >
                     {resendLoading && <ButtonSpinner />}
                     {resendLoading ? "Sending..." : "Resend confirmation email"}
@@ -606,7 +644,7 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <button type="submit" className="auth-submit" disabled={formDisabled}>
+              <button type="submit" className="auth-submit" disabled={formDisabled || waiting}>
                 {isSubmitting && <ButtonSpinner />}
                 {isSubmitting ? "Please wait..." : isSignUp ? "Create Account" : "Enter Dashboard"}
                 {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
