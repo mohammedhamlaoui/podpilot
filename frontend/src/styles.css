@@ -7172,6 +7172,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 
 /* Landing How It Works video section */
 .how-it-works-video-section {
+  scroll-margin-top: 77px;
   position: relative;
   overflow: hidden;
   background:
