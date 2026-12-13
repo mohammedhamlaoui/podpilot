@@ -169,14 +169,15 @@ function PinterestKeywords() {
   if (!result || result.state === "disabled") return null;
   return (
     <section className="pt-source">
-      <h2>Pinterest · US growing keywords</h2>
-      <p>Search growth over the last quarter · Separate from dashboard filters and POD matches.</p>
+      <h2>Pinterest Â· US growing keywords</h2>
+      {result.preview && <small>Owner preview only</small>}
+      <p>Search growth over the last quarter Â· Separate from dashboard filters and POD matches.</p>
       {result.state === "error" && <p role="status">Pinterest keywords unavailable.</p>}
       {result.state === "pending" && <p>Waiting for the first Pinterest report.</p>}
       {result.state === "stale" && <p role="alert">Showing an older Pinterest report.</p>}
       {result.items?.length > 0 && <>
-        <a href="https://trends.pinterest.com/" target="_blank" rel="noopener noreferrer">Pinterest Trends</a> · Updated {time(result.updated)}
-        <p>{result.items.join(" · ")}</p>
+        <a href="https://trends.pinterest.com/" target="_blank" rel="noopener noreferrer">Pinterest Trends</a> Â· Updated {time(result.updated)}
+        <p>{result.items.join(" Â· ")}</p>
         <KeywordSearch words={result.items} />
       </>}
     </section>
