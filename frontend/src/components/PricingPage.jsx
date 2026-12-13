@@ -36,31 +36,29 @@ function UploadTimeEstimate() {
   );
 }
 
+const sharedListingFeatures = [
+  "AI-generated titles, tags & descriptions",
+  "Listing Doctor SEO review",
+  "AI copyright review & trademark checks",
+];
+
 const pricingPlans = [
   {
     name: "Redbubble",
     planId: "redbubble",
     details: [
-      "Unlimited Redbubble upload automation",
-      "Redbubble upload queue management",
-      "AI listing drafts for titles, tags, and descriptions",
-      "AI copyright review",
-      "Trademark Check",
-      "30 Daily AI Tokens",
-      "SEO Listing Check",
+      "Unlimited automated uploads to Redbubble",
+      "30 AI credits per day",
+      ...sharedListingFeatures,
     ],
   },
   {
     name: "Redbubble + TeePublic",
     planId: "all_platforms",
     details: [
-      "Unlimited Redbubble and TeePublic upload automation",
-      "Upload queues for both platforms",
-      "AI listing drafts for both platforms",
-      "AI copyright review",
-      "Trademark Check",
-      "75 Daily AI Tokens",
-      "SEO Listing Check",
+      "Unlimited automated uploads to both platforms",
+      "75 AI credits per day",
+      ...sharedListingFeatures,
     ],
     featured: true,
   },
@@ -68,13 +66,9 @@ const pricingPlans = [
     name: "TeePublic",
     planId: "teepublic",
     details: [
-      "Unlimited TeePublic upload automation",
-      "TeePublic upload queue management",
-      "AI listing drafts for titles, tags, and descriptions",
-      "AI copyright review",
-      "Trademark Check",
-      "30 Daily AI Tokens",
-      "SEO Listing Check",
+      "Unlimited automated uploads to TeePublic",
+      "30 AI credits per day",
+      ...sharedListingFeatures,
     ],
   },
 ];
