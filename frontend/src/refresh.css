@@ -671,3 +671,12 @@ dialog.pp-listing-result {
 .pp-listing-result .pp-loading-card { box-sizing: border-box; max-width: none; background: inherit; }
 .pp-listing-result .ai-credits-toast-content { text-align: left; grid-template-columns: auto minmax(0, 1fr); }
 .pp-listing-result .ai-credits-toast-cta { display: block; padding: 12px; }
+
+[data-theme="dark"] .pp-unified-design-editor .create-config-form .create-config-card {
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: clamp(14px, 1.6vw, 24px);
+  border-radius: 20px;
+  border: 1px solid #383342 !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%) !important;
+}

@@ -71,6 +71,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         png=(root/"public/brand/podpilot-icon.png").read_bytes()
         page.locator('input[type="file"]').first.set_input_files([
             {"name":f"art-{i}.png","mimeType":"image/png","buffer":png} for i in range(3)])
+        card=page.locator(".create-config-card").first
+        expect(card).to_have_css("border-radius", "20px")
+        assert int(card.evaluate("e=>parseInt(getComputedStyle(e).paddingLeft)")) >= 14
         for selector, color in [(".ai-generate-button", "rgb(36, 26, 55)"),
                                 (".local-design-remove-button-header", "rgb(33, 33, 38)")]:
             expect(page.locator(selector).first).to_have_css("background-color", color)
