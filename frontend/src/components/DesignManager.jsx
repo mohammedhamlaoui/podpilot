@@ -2245,7 +2245,7 @@ export default function DesignManager({
         />
 
         {createImageIds.length === 0 ? (
-          <CreateImageDropzone dropzone={createDropzone} uploading={isCreateUploading} error={createUploadError} />
+          <CreateImageDropzone maxDesigns={MAX_CREATE_DESIGNS} dropzone={createDropzone} uploading={isCreateUploading} error={createUploadError} />
         ) : (
           <form className="create-config-form" noValidate onSubmit={saveCreatedDesigns}>
             <div className="create-command-bar">

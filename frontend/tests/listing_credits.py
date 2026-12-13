@@ -8,6 +8,17 @@ root = Path(__file__).resolve().parents[1]
 fixture = """
 import React from "react";
 import {createRoot} from "react-dom/client";
+import Dashboard from "./src/components/Dashboard";
+import WorkspaceLoading from "./src/components/WorkspaceLoading";
+import ThemeToggle, {SiteTheme} from "./src/components/ThemeToggle";
+function Workspace() {
+  const [theme,setTheme]=React.useState("light");
+  return <SiteTheme.Provider value={{theme,setTheme}}>
+    {location.hash==="#loading" ? <WorkspaceLoading/> :
+    <div className="pp-app"><Dashboard redbubbleDesigns={[]} teepublicDesigns={[]} /></div>}
+    <ThemeToggle className="standalone-theme"/>
+  </SiteTheme.Provider>
+}
 import Doctor from "./src/components/ListingDoctor";
 import {useDesignDoctor} from "./src/components/DesignDoctor";
 function Bulk() {
@@ -19,7 +30,7 @@ import RB from "./src/components/DesignManager";
 import TP from "./src/components/TeePublicDesignManager";
 window.calls=0; window.saves=0;
 const Manager = location.hash === "#tp" ? TP : RB;
-createRoot(document.querySelector("main")).render(location.hash==="#doctor" ? <Doctor/> : location.hash==="#bulk" ? <Bulk/> : <Manager designs={[]} uploadedImages={[]}
+createRoot(document.querySelector("main")).render(["#loading","#dashboard"].includes(location.hash) ? <Workspace/> : location.hash==="#doctor" ? <Doctor/> : location.hash==="#bulk" ? <Bulk/> : <Manager designs={[]} uploadedImages={[]}
   editorMode editorKind="create" autoOpenCreate userId="fixture" onDesignsChange={()=>{}} />);
 """
 build = """
@@ -55,9 +66,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.goto((path/"index.html").as_uri()+"#"+platform)
         for css in (root/"dist/assets").glob("*.css"):
             page.add_style_tag(path=str(css))
+        page.evaluate("document.documentElement.dataset.theme='dark'")
+        expect(page.get_by_text("Up to 100 designs per session")).to_be_visible()
         png=(root/"public/brand/podpilot-icon.png").read_bytes()
         page.locator('input[type="file"]').first.set_input_files([
             {"name":f"art-{i}.png","mimeType":"image/png","buffer":png} for i in range(3)])
+        for selector, color in [(".ai-generate-button", "rgb(36, 26, 55)"),
+                                (".local-design-remove-button-header", "rgb(33, 33, 38)")]:
+            expect(page.locator(selector).first).to_have_css("background-color", color)
         def generate(label):
             page.get_by_text("AI Listing",exact=True).first.click()
             page.get_by_text(label,exact=True).first.click()
@@ -119,6 +135,21 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.evaluate("window.calls")== (2 if mode=="bulk" else 1)
         if mode=="bulk":
             expect(page.get_by_text("Saved",exact=True)).to_be_visible()
+        print(mode,"PASS")
+        page.close()
+    for mode in ["loading","dashboard"]:
+        page=browser.new_page()
+        page.set_default_timeout(3000)
+        page.goto((path/"index.html").as_uri()+"#"+mode)
+        for css in (root/"dist/assets").glob("*.css"):
+            page.add_style_tag(path=str(css))
+        expect(page.locator(".standalone-theme")).to_be_hidden()
+        if mode=="loading":
+            expect(page.locator(".pp-session-launch")).to_be_visible()
+        else:
+            expect(page.locator(".pp-dash-theme-toggle + .pp-header-profile-btn")).to_be_visible()
+            page.get_by_role("button",name="Switch to dark mode").click()
+            expect(page.get_by_role("button",name="Switch to light mode")).to_be_visible()
         print(mode,"PASS")
         page.close()
     browser.close()

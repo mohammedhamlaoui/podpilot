@@ -1,3 +1,4 @@
+import ThemeToggle from "./ThemeToggle";
 import { CHROME_WEB_STORE_URL } from "../config";
 import PlatformIndependenceNotice from "./PlatformIndependenceNotice";
 import UploadedDesignCleanup from "./UploadedDesignCleanup";
@@ -135,7 +136,7 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
             <span>Get Extension</span>
           </a>
 
-
+          <ThemeToggle className="pp-dash-theme-toggle" />
           <button
             type="button"
             className="pp-header-profile-btn"
