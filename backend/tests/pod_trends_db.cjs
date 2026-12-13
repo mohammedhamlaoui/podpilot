@@ -48,7 +48,31 @@ async function test() {
     assert.equal(row.history.length,2);
     assert.equal(row.id,first.items[0].id);
     assert.equal((await query("read_pod_snapshot(1,'Sports',null)")).items.length,0);
-    console.log("Daily cache, deduplication, history, rollback and RLS passed");
+
+    await db.exec("reset role");
+    await db.exec(readFileSync(resolve(__dirname, "../../docs/migration_pod_hourly.sql"),"utf8"));
+    await db.exec("set role authenticated");
+    await assert.rejects(db.exec("select claim_pod_hour('google')"),/permission denied/);
+    await assert.rejects(db.exec("select pod_feed('google',0,null,null,false,0)"),/permission denied/);
+    await db.exec("reset role; set role service_role");
+    const feed = (src="google",days=0,pod=false,id=null) =>
+      query("pod_feed($1,$2,null,$3,$4,0)",[src,days,id,pod]);
+    assert.equal((await feed()).items[0].id,row.id);
+    await db.exec("update pod_trend_sources set last_success=last_success-interval '1 hour', last_attempt=null");
+    assert.equal(await query("claim_pod_hour('google')"),true);
+    assert.equal(await query("claim_pod_hour('google')"),false);
+    const batch = (src,rows) => query("save_pod_batch($1,current_date,$2)",[src,JSON.stringify(rows)]);
+    assert.equal(await batch("google",[term,excluded]),2);
+    assert.equal(await batch("google",[term]),0);
+    assert.equal((await feed()).total,2);
+    assert.equal((await feed()).matches,1);
+    assert.equal((await feed("google",0,true)).items.length,1);
+    assert.equal((await feed("google",90,false,row.id)).items[0].history.length,3);
+    await batch("wiki",[{...term,views_ceil:500,published_at:null}]);
+    assert.equal((await feed("wiki")).items[0].history[0].views_ceil,500);
+    await batch("calendar",[{term:"Event",date:"2027-01-01"}]);
+    assert.equal((await feed("calendar")).events.length,1);
+    console.log("Hourly migration, cache, source isolation, permissions and history passed");
   } finally { await db.close(); }
 }
 test().catch(error=>{console.error(error);process.exitCode=1});

@@ -18,6 +18,8 @@ for key in ("SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
 from app.api import pod_trends as api
 from app.services import pod_trends as p
 from scripts.refresh_pod_trends import refresh
+from app.services import trend_store as store
+from app.services.public_signals import wiki_entries
 
 now = datetime.now(timezone.utc)
 
@@ -63,17 +65,21 @@ def test_relevance(term, category):
     assert p.relevance(term)[0] == category
 
 
-def test_public_feed_and_daily_cache():
-    db = Mock()
-    db.rpc.return_value.execute.side_effect = [SimpleNamespace(data=v) for v in (True, 1, False)]
+@pytest.fixture(autouse=True)
+def cache(tmp_path,monkeypatch):
+    monkeypatch.setenv("POD_TRENDS_DB", str(tmp_path/"local.db"))
+    store.initialize()
+
+
+def test_public_feed_and_hourly_cache():
     def handle(req):
         assert str(req.url) == p.URL and req.method == "GET" and "authorization" not in req.headers
         return httpx.Response(200, content=feed("stock index"))
     transport = Mock(side_effect=handle)
     with httpx.Client(transport=httpx.MockTransport(transport)) as client:
-        assert refresh(db, client) == refresh(db, client) == 0
+        assert refresh(client) == refresh(client) == 0
     assert transport.call_count == 1
-    assert db.rpc.call_args_list[1].args[1]["entries"][0]["category"] is None
+    assert api.read(0)["matches"] == 0 and api.read(0)["total"] == 1
 
 
 @pytest.mark.parametrize("failure", [httpx.ReadTimeout("timeout"), httpx.Response(429), httpx.Response(503)])
@@ -81,10 +87,9 @@ def test_retry_retains_previous_data(failure):
     db = Mock()
     transport = Mock(side_effect=[failure]*3)
     with httpx.Client(transport=httpx.MockTransport(transport)) as client, patch.object(p.time, "sleep") as sleep:
-        assert refresh(db, client) == 1
+        assert refresh(client) == 1
         assert [c.args[0] for c in sleep.call_args_list] == [1,2]
-    db.rpc.assert_called_once_with("claim_pod_refresh", {})
-    db.table().update.assert_called_once_with({"failed": True})
+    assert api.read(0)["state"] == "error"
 
 
 def test_access_and_cached_history():
@@ -98,14 +103,38 @@ def test_access_and_cached_history():
     assert client.post("/api/trends/refresh").status_code in (404,405)
     with patch.object(api, "enforce_user_limit", side_effect=HTTPException(429)):
         assert client.get("/api/trends/categories").status_code == 429
-    with patch.object(api, "admin_client") as db:
-        db().rpc().execute.return_value.data = dict(country="US",source_url=p.URL,
-            last_success=(now-timedelta(days=2)).isoformat(),failed=True,
-            items=[dict(appearances=n,history=[dict(term="cat")]) for n in (1,2)])
-        data = client.get("/api/trends").json()
-        assert data["stale"] and data["state"] == "error"
-        assert [item["status"] for item in data["items"]] == ["New","Recurring"]
-        assert client.get("/api/trends/sources").json()[0]["source_url"] == p.URL
-        db().rpc().execute.return_value.data = dict(country="US",source_url=p.URL,
-            last_success=now.isoformat(),failed=False,items=[])
-        assert client.get("/api/trends/12345678-aaaa-4444-aaaa-123456789012").status_code == 404
+    with patch.object(store,"utcnow",return_value=now-timedelta(hours=3)):
+        assert store.claim("google")
+        store.save("google",now.date(),p.parse(feed("cat"),now))
+        assert not store.claim("google")
+    assert client.get("/api/trends").json()["stale"]
+    assert store.claim("google")
+    store.save("google",now.date(),p.parse(feed("cat","other","hiking"),now))
+    data = client.get("/api/trends").json()
+    assert data["total"]==3 and data["matches"]==2
+    assert [i["status"] for i in data["items"]]==["Recurring","New"]
+    assert len(client.get("/api/trends/"+data["items"][0]["id"]).json()["history"])==2
+    assert len(client.get("/api/trends?pod=false").json()["items"])==3
+    assert client.get("/api/trends/12345678-aaaa-4444-aaaa-123456789012").status_code==404
+
+
+def test_separate_daily_sources():
+    report = dict(country="US",access="all-access",year=now.year,month=now.month,day=now.day,
+                  articles=[dict(article="Cat",project="en.wikipedia",views_ceil=700)])
+    rows=wiki_entries({"items":[report]},now.date())
+    assert store.claim("wiki")
+    store.save("wiki",now.date(),rows)
+    assert api.read(0,source="wiki")["items"][0]["views_ceil"]==700
+    assert not api.read(0)["items"]
+    assert store.claim("calendar")
+    store.save("calendar",now.date(),[dict(date=now.date().isoformat(),term="Day")])
+    assert len(api.events()["items"])==1
+    assert not store.claim("calendar")
+
+
+def test_rollback():
+    store.claim("google")
+    row=p.parse(feed("cat"),now)[0]
+    with pytest.raises(Exception):
+        store.save("google",now.date(),[row,row])
+    assert api.read(0)["total"]==0

@@ -13,26 +13,36 @@ SOURCE = "Google Trending Searches"
 URL = "https://trends.google.com/trending/rss?geo=US"
 HT = "{https://trends.google.com/trending/rss}"
 RULES = {
-    "Seasonal": r"holidays?|christmas|halloween|thanksgiving|valentine['’]?s?|easter|new year['’]?s?|hanukkah|diwali|lunar new year|4th of july|independence day|mother['’]?s day|father['’]?s day|graduation|solstice",
-    "Animals": r"animals?|dogs?|cats?|puppies|kittens?|horses?|frogs?|pets?|otters?|capybaras?|penguins?|pandas?",
-    "Hobbies": r"camping|hiking|fishing|knitting|gardening|quilting|crochet|birdwatching|photography",
-    "Sports": r"soccer|football|pickleball|basketball|golf|baseball|tennis|marathon|hockey|running club|volleyball",
+    "Seasonal": r"holidays?|christmas|halloween|thanksgiving|valentine['’]?s?|easter|new year['’]?s?|hanukkah|diwali|lunar new year|4th of july|independence day|mother['’]?s day|father['’]?s day|graduation|solstice|mardi gras|thanksgiving day|black friday|memorial day|kwanzaa|st[.]? patrick.s day|ramadan|eid|winter solstice|lunar eclipse|solar eclipse",
+    "Animals": r"animals?|dogs?|cats?|puppies|kittens?|horses?|frogs?|pets?|otters?|capybaras?|penguins?|pandas?|raccoons?|foxes|fox|owls?|bears?|turtles?|sharks?|butterflies|butterfly|dinosaurs?|bunnies|rabbits?|dolphins?|whales?|wolves|wolf|golden retriever|dachshund|husky|corgi",
+    "Hobbies": r"camping|hiking|fishing|knitting|gardening|quilting|crochet|birdwatching|photography|skiing|snowboarding|surfing|kayaking|climbing|pottery|painting|sewing|baking|sourdough|chess|cycling|birding|beekeeping|woodworking|astronomy|bird watching",
+    "Sports": r"soccer|football|pickleball|basketball|golf|baseball|tennis|marathon|hockey|running club|volleyball|rugby|cricket|boxing|wrestling|gymnastics|skateboarding|swimming|ice skating|lacrosse|futsal",
     "Gaming": r"gaming|gamers?|video games?|esports",
-    "Occupations": r"nurses?|teachers?|doctors?|engineers?|firefighters?",
+    "Occupations": r"nurses?|teachers?|doctors?|engineers?|firefighters?|paramedics?|librarians?|truck drivers?|farmers?|veterinarians?|mechanics?",
     "Humor": r"funny|humor|sarcastic|jokes?|memes?",
     "Art styles": r"retro|vintage|watercolor|minimalist|pixel art|floral|abstract",
-    "Lifestyle": r"moms?|dads?|yoga|coffee|fitness|vegan|stargazing|meteor shower|northern lights",
+    "Lifestyle": r"moms?|dads?|yoga|coffee|fitness|vegan|stargazing|meteor shower|northern lights|aurora borealis|national parks?|wildflowers?|road trip|mountains?|constellations?|zodiac|astrology|book club|plant lovers?",
     "Fashion": r"shirts?|tshirts?|tees?|hoodies?|sweatshirts?|apparel|streetwear|sneakers?",
 }
-EXCLUDE = re.compile(r"\b(death|dead|died|dies|killed|shooting|murder|attack|crash|arrested|recall|disaster|missing|tragedy|injury|scores?|schedule|odds|tickets|standings|vs|weather|forecast|results?|news|near me)\b")
+EXCLUDE = re.compile(r"\b(bombing|deaths?|killing|war|shootings?|funeral|cancer|victims?|trials?|suicide|dead|died|dies|killed|shooting|murder|attack|crash|arrested|recall|disaster|missing|tragedy|injury|championship|playoffs?|league|roster|election|lottery|obituary|scores?|schedule|odds|tickets|standings|vs|weather|forecast|results?|news|near me)\b")
 
 
 class FeedError(Exception):
     pass
 
 
+# Only let generic titles through. Names, titles and team references remain
+# visible in the unfiltered feed, never as inferred merchandise ideas.
+MODIFIERS = re.compile(r"\b(day|days|world|national|international|united states|us|american|happy|merry|first|last|of|the|and|a|an|in|for|to|on|when|is|what|date|eve|week|month|year|festival|celebration|season|history|ideas?|gifts?|lovers?|fans?|cute|funny|fun|best|big|little|black|white|red|blue|pink|golden|baby|kids?|men|women|girls?|boys?|family|winter|spring|summer|fall|autumn|night|lights|crafts?|decorations?|ornaments?|decor|trees?|cookies?|recipes?|costumes?|patterns?|designs?|tips|beginners?|snow|retro|vintage|[0-9]{4})\b")
+
+
 def relevance(key):
-    if not EXCLUDE.search(key):
+    if not EXCLUDE.search(key) and not re.search(r"[()\[\]:]|^list of |^the holiday$|^a christmas carol$", key):
+        remainder = key
+        for pattern in RULES.values():
+            remainder = re.sub(r"\b(?:" + pattern + r")\b", " ", remainder)
+        if re.search(r"\w", MODIFIERS.sub(" ", remainder)):
+            return None, None
         for name, pattern in RULES.items():
             match = re.search(r"\b(?:" + pattern + r")\b", key)
             if match:
