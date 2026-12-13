@@ -457,7 +457,7 @@ export default function ComparisonPage({ theme, setTheme }) {
               <CheckItem>Import and edit metadata in a simple dashboard.</CheckItem>
               <CheckItem>Use a lower-cost option for Redbubble-focused sellers.</CheckItem>
             </ul>
-            <a href="/redbubble-upload-automation" className="comparison-text-link">
+            <a href="/blog/redbubble-upload-automation" className="comparison-text-link">
               Learn about Redbubble automation <ArrowRight size={16} />
             </a>
           </article>
@@ -477,7 +477,7 @@ export default function ComparisonPage({ theme, setTheme }) {
               <CheckItem>Keep batches easier to review before upload.</CheckItem>
               <CheckItem>Use a simple workflow without a broad enterprise-style setup.</CheckItem>
             </ul>
-            <a href="/teepublic-upload-automation" className="comparison-text-link">
+            <a href="/blog/teepublic-upload-automation" className="comparison-text-link">
               Learn about TeePublic automation <ArrowRight size={16} />
             </a>
           </article>
