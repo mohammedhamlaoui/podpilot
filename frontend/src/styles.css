@@ -11314,7 +11314,8 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   color: #a1a1aa !important;
 }
 [data-theme="dark"] .landing-nav {
-  background: rgba(5, 5, 5, 0.85) !important;
+  background: rgba(10, 9, 15, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
   border-bottom: 1px solid #242428 !important;
 }
 [data-theme="dark"] .landing-logo-link {
