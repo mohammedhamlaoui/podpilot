@@ -1,3 +1,4 @@
+import ThemeToggle, { SiteTheme } from "./components/ThemeToggle";
 import { recordFirstImport } from "./lib/doctorEvents";
 import { readConsent } from "./lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -563,10 +564,26 @@ function isValidRoute(pathname) {
 }
 
 export default function App() {
-  return <AccountAccessGate><WorkspaceApp /></AccountAccessGate>;
+  const [theme, setTheme] = useState(() => {
+    const saved = (readConsent()?.preferences ? localStorage.getItem("rb-theme") : null);
+    if (saved) return saved;
+    return "light";
+  });
+  useEffect(() => {
+    if (readConsent()?.preferences) localStorage.setItem("rb-theme", theme);
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.classList.remove("theme-light", "theme-dark");
+    document.documentElement.classList.add(`theme-${theme}`);
+    document.body.classList.remove("theme-light", "theme-dark");
+    document.body.classList.add(`theme-${theme}`);
+  }, [theme]);
+  return <SiteTheme.Provider value={{theme, setTheme}}>
+    <AccountAccessGate><WorkspaceApp theme={theme} setTheme={setTheme} /></AccountAccessGate>
+    <ThemeToggle className="standalone-theme" />
+  </SiteTheme.Provider>;
 }
 
-function WorkspaceApp() {
+function WorkspaceApp({ theme, setTheme }) {
   const { loading, isAuthenticated, user, session, signOut } = useAuth();
   const authLoading = loading;
   const userId = user?.id || "";
@@ -633,11 +650,6 @@ function WorkspaceApp() {
     }
     robotsMeta.setAttribute("content", isPrivate ? "noindex, nofollow" : "index, follow");
   }, [activeRoute]);
-  const [theme, setTheme] = useState(() => {
-    const saved = (readConsent()?.preferences ? localStorage.getItem("rb-theme") : null);
-    if (saved) return saved;
-    return "light";
-  });
   const [showImagesPanel, setShowImagesPanel] = useState(false);
 
   const [redbubbleDesigns, setRedbubbleDesigns] = useState([]);
@@ -1315,15 +1327,6 @@ function WorkspaceApp() {
       session,
     );
   }, [redbubbleDesigns, teepublicDesigns, activeRoute, isAuthenticated, session?.access_token, session?.refresh_token, session?.expires_at]);
-
-  useEffect(() => {
-    if (readConsent()?.preferences) localStorage.setItem("rb-theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.classList.remove("theme-light", "theme-dark");
-    document.documentElement.classList.add(`theme-${theme}`);
-    document.body.classList.remove("theme-light", "theme-dark");
-    document.body.classList.add(`theme-${theme}`);
-  }, [theme]);
 
   // ── URL sync ─────────────────────────────────────────────────────────────
   // Push the current route/tab into the URL so refresh stays on the same page.

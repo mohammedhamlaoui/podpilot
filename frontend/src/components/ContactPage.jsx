@@ -28,7 +28,19 @@ export default function ContactPage() {
     event.preventDefault();
     if (sending || !token) return;
     const form = event.currentTarget;
-    const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+    // Keep widget fields out of the strict contact payload.
+    const fields = new FormData(form);
+    const payload = {};
+    for (const key of ["firstName", "lastName", "email", "topic", "message"]) {
+      const field = form.elements.namedItem(key);
+      payload[key] = String(fields.get(key) ?? "").trim();
+      if (!payload[key]) {
+        field.value = "";
+        field.reportValidity();
+        return;
+      }
+    }
+    const body = JSON.stringify(payload);
     setSending(true);
     setError("");
     setSubmitted(false);

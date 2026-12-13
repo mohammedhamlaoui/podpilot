@@ -19389,3 +19389,52 @@ dialog.ai-credits-dialog {
   box-shadow: 0 16px 50px #17103624;
 }
 .ai-credits-dialog::backdrop { background: #10152b85; backdrop-filter: blur(4px); }
+
+/* Keep the switch accessible even on routes without the standard header. */
+.standalone-theme { position: fixed; top: 14px; right: 16px; z-index: 99; }
+body:has(.theme-toggle-btn:not(.standalone-theme)) .standalone-theme,
+.landing-nav .mobile-theme { display: none; }
+@media (max-width: 980px) {
+  .landing-nav .mobile-theme { display: inline-flex; margin-left: auto; margin-right: 10px; }
+  .landing-nav .landing-theme-toggle { display: none; }
+}
+.listing-doctor header .ld-theme {
+  padding: 0;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .listing-doctor header .ld-theme { width: 32px; height: 32px; }
+  .listing-doctor header, .listing-doctor header>div { gap: 6px; }
+  .contact-page .contact-form-grid { grid-template-columns: minmax(0,1fr) !important; }
+  .contact-page .contact-field { grid-column: 1 !important; }
+}
+.contact-page :is(.contact-card,.contact-field,.contact-side,.contact-info-row>div) { min-width: 0; }
+.contact-page .contact-info-row { overflow-wrap: anywhere; }
+.contact-page .contact-submit:disabled { opacity: .65; cursor: not-allowed; }
+.contact-page .contact-form-card [role=alert] { color: #b42338; }
+[data-theme=dark] .contact-page {
+  color-scheme: dark;
+  --border-color: #41394e;
+  --input-bg: #100e16;
+  --landing-text: #f5f4fb;
+  --landing-muted: #c5bfd3;
+  color: var(--landing-text);
+}
+[data-theme=dark] .contact-page,
+[data-theme=dark] .contact-page .contact-section { background: #100e16 !important; }
+[data-theme=dark] .contact-page .contact-hero {
+  background: radial-gradient(ellipse at 18% 0%, #38245b85, transparent 62%), #100e16;
+}
+[data-theme=dark] .contact-page :is(.contact-card,.contact-kicker,.contact-info-row) {
+  background: #1b1823;
+  border-color: var(--border-color);
+  color: var(--landing-text);
+}
+[data-theme=dark] .contact-page :is(.contact-info-row,.contact-note) { background: #252032 !important; }
+[data-theme=dark] .contact-page :is(.contact-note p,.contact-note strong,.contact-note svg,.contact-info-icon,.contact-kicker,.contact-info-row a[href^="mailto:"]) { color: #cbb2ff !important; }
+[data-theme=dark] .contact-page :is(.contact-info-row strong,.contact-field, .contact-field input,.contact-field textarea,.contact-field select) { color: #f4f1fb !important; }
+[data-theme=dark] .contact-page .contact-field :is(input,textarea,select):focus { outline: 2px solid #ae87ff; }
+[data-theme=dark] .contact-page .contact-form-card [role=alert] { color: #ffabb7; }
+[data-theme=dark] .contact-page .contact-success { color: #86efca !important; background: #10332a !important; }
