@@ -1,3 +1,5 @@
+import { AiCreditsDialog } from "./AiCreditsRequiredToast";
+import { isAiCreditsError } from "../utils/aiCredits";
 import { readConsent } from "../lib/consent";
 import { DesignPicker, DoctorThumbnail, listingFor } from "./DesignDoctor";
 import GuestChallenge from "./GuestChallenge";
@@ -169,6 +171,7 @@ export default function ListingDoctor() {
 }
 
 function DoctorPage({ user, loading }) {
+  const [outOfCredits, setOutOfCredits] = useState(false);
   const [picker, setPicker] = useState(false);
   const [picked, setPicked] = useState(null);
   const [linked, link] = useState(null);
@@ -250,7 +253,8 @@ function DoctorPage({ user, loading }) {
       track("listing_analysis_completed");
     } catch (e) {
       const detail = e.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not analyze your listing. Please try again.");
+      if (user && isAiCreditsError(e)) setOutOfCredits(true);
+      else setError(typeof detail === "string" ? detail : "Could not analyze your listing. Please try again.");
       track("listing_analysis_failed");
     } finally {
       if (!user) { setChallenge(""); resetChallenge(n => n + 1); }
@@ -286,6 +290,7 @@ function DoctorPage({ user, loading }) {
       {loading ? <AccountPlaceholder /> : user ? <a className="ld-primary" href="/dashboard">Dashboard</a> : <div><a href="/login">Log in</a><a className="ld-primary" href="/signup" onClick={signup}>Create free account</a></div>}
     </header>
     <main>
+      {outOfCredits && <AiCreditsDialog onDismiss={() => setOutOfCredits(false)} />}
       <div className="ld-hero">
         <div className="ld-mini"><DoctorCat ready={Boolean(form.title.trim() && form.description.trim() && split(form.tags).length)}/></div>
         <span className="ld-kicker">Listing Doctor · Free first check</span>
