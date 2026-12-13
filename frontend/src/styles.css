@@ -19376,3 +19376,15 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   text-align: center;
 }
 .ai-credits-toast-content .ai-credits-toast-close { grid-column: 3; grid-row: 1; }
+
+dialog.ai-credits-dialog {
+  width: min(390px, calc(100vw - 32px));
+  box-sizing: border-box;
+  margin: auto;
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--pp-card, white);
+  box-shadow: 0 16px 50px #17103624;
+}
+.ai-credits-dialog::backdrop { background: #10152b85; backdrop-filter: blur(4px); }
