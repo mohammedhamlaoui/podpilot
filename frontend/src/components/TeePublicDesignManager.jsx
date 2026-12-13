@@ -1,3 +1,4 @@
+import TeePublicTabs from "./TeePublicTabs";
 import { firstListingIssue, listingIssue, splitTagDraft, joinTagDraft } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
 import { useDesignDoctor } from "./DesignDoctor";
@@ -1954,20 +1955,7 @@ export default function DesignManager({
                   </aside>
 
                   <div className="tp-create-settings">
-                    <div className="tp-tab-bar">
-                      {["Info", "Colors", "Products"].map((tab) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          className={`tp-tab${activeTab === tab ? " active" : ""}`}
-                          aria-current={activeTab === tab ? "page" : undefined}
-                          onClick={() => setActiveTab(tab)}
-                        >
-                          <Icon name={{ Info: "edit", Colors: "palette", Products: "designs" }[tab]} />
-                          {tab}
-                        </button>
-                      ))}
-                    </div>
+                    <TeePublicTabs activeTab={activeTab} onSelect={setActiveTab} />
 
                     {activeTab === "Info" && (
                       <div className="tp-info-tab">

@@ -1,3 +1,4 @@
+import TeePublicTabs from "./TeePublicTabs";
 import { firstListingIssue, listingIssue } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
 import { EditorDoctor } from "./DesignDoctor";
@@ -43,7 +44,6 @@ import {
   hasClipboard,
 } from "../utils/teepublicClipboard";
 
-const TABS = ["Info", "Colors", "Products"];
 const ACCEPTED_REPLACEMENT_TYPES = new Set(["image/png", "image/jpeg"]);
 const ACCEPTED_REPLACEMENT_EXTENSIONS = /\.(png|jpe?g)$/i;
 
@@ -1777,18 +1777,7 @@ export default function TeePublicEditor({
 
         {/* Right: tabs */}
         <div className="tp-settings">
-          <div className="tp-tab-bar">
-            {TABS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`tp-tab${activeTab === tab ? " active" : ""}`}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
+          <TeePublicTabs activeTab={activeTab} onSelect={setActiveTab} />
 
           <div className="tp-tab-content">
             {activeTab === "Info" && (

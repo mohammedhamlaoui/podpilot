@@ -456,8 +456,8 @@
 .tp-design-create-page .create-config-card-heading h3 { display: inline-flex; align-items: center; gap: 8px; }
 .tp-design-create-page .create-config-card-heading h3::before { content: ""; width: 4px; height: 22px; border-radius: 3px; background: var(--tp-studio-accent); }
 .tp-design-create-page .tp-tab-bar { gap: 8px; }
-.tp-design-create-page .tp-tab { display: inline-flex; align-items: center; gap: 7px; transition: color 180ms ease, background-color 180ms ease; }
-.tp-design-create-page .tp-tab .ui-icon { width: 17px; height: 17px; }
+:is(.tp-design-create-page, .tp-editor) .tp-tab { display: inline-flex; align-items: center; gap: 7px; transition: color 180ms ease, background-color 180ms ease; }
+:is(.tp-design-create-page, .tp-editor) .tp-tab .ui-icon { width: 17px; height: 17px; }
 .tp-design-create-page .tp-tab:hover { background: var(--tp-studio-tint); }
 .tp-design-create-page .tp-tab.active { color: var(--tp-studio-accent); }
 .tp-design-create-page .tp-field :is(input, textarea):focus-visible { border-color: var(--tp-studio-accent); box-shadow: 0 0 0 3px rgba(113, 65, 223, .12); }
