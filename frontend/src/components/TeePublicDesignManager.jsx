@@ -1,3 +1,4 @@
+import { firstListingIssue, listingIssue, splitTagDraft, joinTagDraft } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
 import { useDesignDoctor } from "./DesignDoctor";
 import { retryRateLimitedRequest, retryRateLimitedUpload } from "../utils/retryRateLimitedUpload";
@@ -118,26 +119,6 @@ function parseTags(value) {
     .split(",")
     .map((tag) => tag.trim())
     .filter(Boolean);
-}
-
-function splitTagDraft(value) {
-  const raw = String(value || "");
-  const commaIndex = raw.indexOf(",");
-  if (commaIndex < 0) {
-    return { main: raw.trim(), supporting: "" };
-  }
-  return {
-    main: raw.slice(0, commaIndex).trim(),
-    supporting: raw.slice(commaIndex + 1).replace(/^\s+/, ""),
-  };
-}
-
-function joinTagDraft(mainTag, supportingTags) {
-  const main = String(mainTag || "").trim();
-  const supporting = String(supportingTags || "");
-  if (!main) return supporting;
-  if (!supporting) return main;
-  return `${main}, ${supporting}`;
 }
 
 function fileToDataUrl(file) {
@@ -736,6 +717,8 @@ export default function DesignManager({
   async function saveDesign(event) {
     event.preventDefault();
     if (!requireUnlocked()) return;
+    const issue = listingIssue(form, "teepublic");
+    if (issue) { setCreateError(issue); showToast(issue, "error"); return; }
     const currentDesign = designs.find((design) => design.id === editingId);
     const filename = editingId === "new" ? form.filename.trim() : currentDesign?.filename || form.filename.trim();
 
@@ -786,6 +769,7 @@ export default function DesignManager({
   function updateCreateDraft(field, value) {
     const imageId = createImageIds[activeCreateIndex];
     if (!imageId) return;
+    setCreateError("");
     markDirty();
 
     const image = getCreateImageById(imageId);
@@ -834,6 +818,14 @@ export default function DesignManager({
     }
     if (createImageIds.length > MAX_CREATE_DESIGNS) {
       setCreateError(`${MAX_CREATE_DESIGNS_MESSAGE} Remove extra designs before saving.`);
+      return;
+    }
+
+    const issue = firstListingIssue(createImageIds.map(id => createDrafts[id]), "teepublic");
+    if (issue) {
+      setActiveCreateIndex(issue.index);
+      setCreateError(issue.message);
+      showToast(issue.message, "error");
       return;
     }
 
@@ -1718,7 +1710,7 @@ export default function DesignManager({
         {createImageIds.length === 0 ? (
           <CreateImageDropzone dropzone={createDropzone} uploading={isCreateUploading} error={createUploadError} />
         ) : (
-          <form className="create-config-form" onSubmit={saveCreatedDesigns}>
+          <form className="create-config-form" noValidate onSubmit={saveCreatedDesigns}>
             <div className="create-command-bar">
               <button type="button" className="secondary-button icon-only-button editor-back-icon" onClick={onBackToDesigns} aria-label="Back to Designs" title="Back to Designs"><Icon name="arrowLeft" /></button>
               <div className="create-nav-buttons">
@@ -1999,7 +1991,7 @@ export default function DesignManager({
                         <label className="tp-field">
                           <span>Primary Tag</span>
                           <input
-                            value={parseTags(activeCreateDraft.tags)[0] || ""}
+                            value={splitTagDraft(activeCreateDraft.tags).main}
                             onChange={(event) => {
                               const currentTags = splitTagDraft(activeCreateDraft.tags);
                               updateCreateDraft("tags", joinTagDraft(event.target.value, currentTags.supporting));
