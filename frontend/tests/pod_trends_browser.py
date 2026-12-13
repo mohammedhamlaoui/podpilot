@@ -9,6 +9,7 @@ import {createRoot} from "react-dom/client";
 import Trends from "./src/components/PodTrends";
 window.mode="loading";
 window.get=async(path,{params}={})=>{
+ if(path.endsWith("pinterest"))return {data:{state:"ready",items:["cats & dogs"],updated:"2026-01-01T10:00:00Z"}};
  if(path.endsWith("categories")) return {data:["Animals"]};
  window.filters=params;
  if(mode==="loading") await new Promise(resolve=>(window.finishers??=[]).push(resolve));
@@ -43,6 +44,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         expect(page.get_by_role("status")).to_have_count(2)
         page.evaluate("mode='empty';finishers.forEach(f=>f())")
         expect(page.get_by_text("No matching topics")).to_have_count(2)
+        expect(page.get_by_text("Search Pinterest")).to_have_attribute("href", "https://www.pinterest.com/search/pins/?q=cats%20%26%20dogs")
         page.evaluate("mode='offline'")
         page.get_by_label("Data source").select_option("google")
         expect(page.get_by_role("alert")).to_contain_text("unavailable")
@@ -67,6 +69,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         expect(page.get_by_text("Cat enthusiasts",exact=True)).to_be_visible()
         page.get_by_text("View details").click()
         expect(dialog).to_contain_text("Wikidata")
+        expect(dialog.get_by_text("Search Pinterest")).to_have_attribute("href", "https://www.pinterest.com/search/pins/?q=Cat%20enthusiasts")
+        dialog.get_by_label("Research keyword").select_option(label="cats")
+        expect(dialog.get_by_text("Search TikTok")).to_have_attribute("href", "https://www.tiktok.com/search?q=cats")
         expect(dialog.get_by_role("img")).to_be_visible()
         page.keyboard.press("Escape")
         page.get_by_text("Upcoming Events").click()

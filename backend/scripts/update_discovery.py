@@ -1,6 +1,7 @@
 """Background metadata queue. Keep the hourly collection independent."""
 import logging
 from app.services import trend_store as store
+from app.services import pinterest_trends
 from scripts import backfill_trends, wiki_metadata
 
 
@@ -9,12 +10,18 @@ def main():
     failed = False
     # The calendar clock is UTC. Use durable claims to survive manual service restarts.
     today = store.utcnow().date().isoformat()
-    for task in ("archive", "dictionary", "metadata"):
+    tasks = ["archive", "dictionary", "metadata"]
+    if pinterest_trends.enabled():
+        tasks.insert(0, "pinterest")
+    for task in tasks:
         if task != "metadata" and store.previous(task) == today:
             continue
         if not store.claim(task):
             continue
         try:
+            if task == "pinterest":
+                pinterest_trends.refresh()
+                continue
             if task == "archive":
                 if not store.previous("wiki"):
                     continue

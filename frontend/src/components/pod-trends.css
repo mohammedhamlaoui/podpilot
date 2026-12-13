@@ -387,3 +387,23 @@
 .pt-source {
   scroll-margin-top: 24px;
 }
+
+.pt-research {
+  padding: 14px;
+  margin-block: 16px;
+  background: #f7f5ff;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.pt-research select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.pt-research .pt-actions a {
+  padding: 9px 12px;
+  background: white;
+  border: 1px solid #ddd6fe;
+  border-radius: 8px;
+  color: #6d28d9;
+}
