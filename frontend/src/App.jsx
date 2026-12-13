@@ -215,6 +215,7 @@ function Sidebar({ activeRoute, onNavigate, platformAccess }) {
             );
           })}
 
+          <ThemeToggle showLabel className="pp-sidebar-btn sidebar-theme" />
         </nav>
       </div>
 

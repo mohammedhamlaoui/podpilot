@@ -45,7 +45,7 @@ const PLANS_INFO = {
       "AI Copyright Check",
       "Trademark Check",
       "30 Daily AI Tokens",
-      "Account and subscription management",
+      "SEO Listing Check",
     ],
   },
   teepublic: {
@@ -73,7 +73,7 @@ const PLANS_INFO = {
       "AI Copyright Check",
       "Trademark Check",
       "30 Daily AI Tokens",
-      "Account and subscription management",
+      "SEO Listing Check",
     ],
   },
   "all-platforms": {
@@ -101,7 +101,7 @@ const PLANS_INFO = {
       "AI Copyright Check",
       "Trademark Check",
       "75 Daily AI Tokens",
-      "Account and subscription management",
+      "SEO Listing Check",
     ],
   },
 };
