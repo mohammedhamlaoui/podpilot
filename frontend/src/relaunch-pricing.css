@@ -335,3 +335,39 @@
 @media (max-width: 760px) {
   .pricing-page .upload-estimate { grid-template-columns: 1fr; }
 }
+
+.pricing-page .landing-pricing-card li:has(.doctor-info) { position: relative; }
+.pricing-page .doctor-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  color: #7136cf;
+  border: none;
+  border-radius: 50%;
+  cursor: help;
+}
+[data-theme="dark"] .pricing-page .doctor-info { color: #c9abff; }
+.pricing-page .doctor-info:is(:hover,:focus-visible,[aria-expanded="true"]) { background: #9354ed22; }
+.pricing-page .doctor-info [role="tooltip"] {
+  position: absolute;
+  inset: auto 0 100%;
+  z-index: 4;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #7958aa;
+  background: #261b3b;
+  color: #faf7ff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 8px 24px #12072133;
+}
+.pricing-page .doctor-info [hidden] { display: none; }
