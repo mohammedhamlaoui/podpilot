@@ -16,7 +16,7 @@ function loadWidget() {
   return ready;
 }
 
-export default function GuestChallenge({ onToken }) {
+export default function GuestChallenge({ onToken, action = "listing_doctor" }) {
   const target = useRef(null);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -32,7 +32,7 @@ export default function GuestChallenge({ onToken }) {
       if (!active) return;
       clearTimeout(timeout);
       widget = api.render(target.current, {
-        sitekey, action: "listing_doctor", size: "flexible", retry: "never",
+        sitekey, action, size: "flexible", retry: "never",
         callback: token => { if (active) { setFailed(false); onToken(token); } },
         "expired-callback": invalidate, "error-callback": invalidate,
         "timeout-callback": invalidate,
@@ -43,7 +43,8 @@ export default function GuestChallenge({ onToken }) {
       clearTimeout(timeout);
       if (widget !== undefined) window.turnstile?.remove(widget);
     };
-  }, [attempt, onToken]);
+  }, [attempt, onToken, action]);
+  if (!sitekey && action === "contact") return <p role="status">Verification unavailable. Please email support@podpilot.space.</p>;
   if (!sitekey) return <p role="status">Guest checks are unavailable. <a href="/login">Sign in</a> or try later.</p>;
   return <div>
     <div ref={target}/>
