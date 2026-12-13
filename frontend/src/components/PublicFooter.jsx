@@ -32,6 +32,7 @@ export default function PublicFooter() {
         <div className="landing-footer-col">
           <h3 className="landing-footer-title">Support</h3>
           <a href="/help" className="landing-footer-link">Help Center</a>
+          <a href="/founder" className="landing-footer-link">Meet the founder</a>
           <a href="/contact" className="landing-footer-link">Contact Support</a>
           <a href="/dashboard" className="landing-footer-link">Dashboard Login</a>
         </div>
@@ -41,8 +42,8 @@ export default function PublicFooter() {
           <a href="/security" className="landing-footer-link">Security</a>
           <a href="/refund-policy" className="landing-footer-link">Refund Policy</a>
           <a href="/privacy" className="landing-footer-link">Privacy Policy</a>
-          <a href="/cookie-policy.html" className="landing-footer-link">Cookie Policy</a>
-          <a href="/cookie-policy.html" className="landing-footer-link" onClick={(event) => {
+          <a href="/cookie-policy" className="landing-footer-link">Cookie Policy</a>
+          <a href="/cookie-policy" className="landing-footer-link" onClick={(event) => {
             event.preventDefault();
             window.dispatchEvent(new Event("podpilot:cookie-settings"));
           }}>Cookie Settings</a>

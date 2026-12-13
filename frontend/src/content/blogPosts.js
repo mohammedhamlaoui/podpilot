@@ -5,6 +5,7 @@ export const blogPosts = [
   {
     title: "How to Bulk Upload Designs to Redbubble Faster",
     slug: "how-to-bulk-upload-designs-to-redbubble",
+    related: ["redbubble-upload-automation", "prepare-excel-metadata-for-pod-uploads", "pod-trademark-check-guide"],
     category: "Redbubble Guides",
     readTime: "8 min read",
     image: "/blog/redbubble-bulk-upload.png",
@@ -46,6 +47,7 @@ export const blogPosts = [
   {
     title: "How to Bulk Upload Designs to TeePublic",
     slug: "how-to-bulk-upload-designs-to-teepublic",
+    related: ["teepublic-upload-automation", "prepare-excel-metadata-for-pod-uploads", "best-pod-upload-automation-workflow-for-beginners"],
     category: "TeePublic Guides",
     readTime: "8 min read",
     image: "/blog/teepublic-bulk-upload.png",
@@ -87,6 +89,7 @@ export const blogPosts = [
   {
     title: "Redbubble vs TeePublic Upload Workflow: Key Differences",
     slug: "redbubble-vs-teepublic-upload-workflow",
+    related: ["redbubble-vs-teepublic", "redbubble-upload-automation", "teepublic-upload-automation"],
     category: "Comparisons",
     readTime: "7 min read",
     image: "/blog/redbubble-vs-teepublic-workflow.png",
@@ -122,6 +125,7 @@ export const blogPosts = [
   {
     title: "Browser Extension vs Desktop POD Upload Tools",
     slug: "browser-extension-vs-desktop-pod-upload-tools",
+    related: ["best-pod-upload-automation-workflow-for-beginners", "avoid-repeated-manual-uploads-redbubble-teepublic", "redbubble-vs-teepublic-upload-workflow"],
     category: "Automation",
     readTime: "7 min read",
     image: "/blog/browser-extension-vs-desktop-tools.png",
@@ -157,6 +161,7 @@ export const blogPosts = [
   {
     title: "POD Trademark Check Guide for Redbubble and TeePublic Sellers",
     slug: "pod-trademark-check-guide",
+    related: ["trademark-checker-for-print-on-demand", "prepare-excel-metadata-for-pod-uploads", "ai-listing-generator-for-print-on-demand"],
     category: "Trademark & Safety",
     readTime: "9 min read",
     image: "/blog/pod-trademark-check-guide.png",
@@ -192,6 +197,7 @@ export const blogPosts = [
   {
     title: "How to Prepare Excel Metadata for POD Uploads",
     slug: "prepare-excel-metadata-for-pod-uploads",
+    related: ["ai-listing-generator-for-print-on-demand", "how-to-bulk-upload-designs-to-redbubble", "how-to-bulk-upload-designs-to-teepublic"],
     category: "Metadata & Workflow",
     readTime: "8 min read",
     image: "/blog/excel-metadata-pod-uploads.png",
@@ -227,6 +233,7 @@ export const blogPosts = [
   {
     title: "Best POD Upload Automation Workflow for Beginners",
     slug: "best-pod-upload-automation-workflow-for-beginners",
+    related: ["browser-extension-vs-desktop-pod-upload-tools", "prepare-excel-metadata-for-pod-uploads", "redbubble-vs-teepublic"],
     category: "Automation",
     readTime: "8 min read",
     image: "/blog/beginner-pod-upload-workflow.png",
@@ -262,6 +269,7 @@ export const blogPosts = [
   {
     title: "How to Avoid Repeated Manual Uploads on Redbubble and TeePublic",
     slug: "avoid-repeated-manual-uploads-redbubble-teepublic",
+    related: ["best-pod-upload-automation-workflow-for-beginners", "browser-extension-vs-desktop-pod-upload-tools", "prepare-excel-metadata-for-pod-uploads"],
     category: "POD Automation",
     readTime: "7 min read",
     image: "/blog/avoid-manual-uploads.png",
@@ -297,6 +305,7 @@ export const blogPosts = [
   {
     title: "Redbubble vs TeePublic: Which POD Marketplace Is Better for Sellers?",
     slug: "redbubble-vs-teepublic",
+    related: ["redbubble-vs-teepublic-upload-workflow", "redbubble-upload-automation", "teepublic-upload-automation"],
     category: "Comparisons",
     readTime: "11 min read",
     image: "/blog/redbubble-vs-teepublic.png",
@@ -494,6 +503,7 @@ export const blogPosts = [
   {
     title: "AI Listing Generator for Print-on-Demand: Scale Your Listings Faster",
     slug: "ai-listing-generator-for-print-on-demand",
+    related: ["prepare-excel-metadata-for-pod-uploads", "pod-trademark-check-guide", "best-pod-upload-automation-workflow-for-beginners"],
     category: "Metadata & Workflow",
     readTime: "8 min read",
     image: "/blog/excel-metadata-pod-uploads.png",
@@ -587,6 +597,7 @@ export const blogPosts = [
   {
     title: "Trademark Checker for Print-on-Demand: Protect Your Seller Account",
     slug: "trademark-checker-for-print-on-demand",
+    related: ["pod-trademark-check-guide", "ai-listing-generator-for-print-on-demand", "best-pod-upload-automation-workflow-for-beginners"],
     category: "Trademark & Safety",
     readTime: "9 min read",
     image: "/blog/pod-trademark-check-guide.png",
@@ -680,6 +691,7 @@ export const blogPosts = [
   {
     title: "Redbubble Upload Automation for Print-on-Demand Sellers",
     slug: "redbubble-upload-automation",
+    related: ["how-to-bulk-upload-designs-to-redbubble", "browser-extension-vs-desktop-pod-upload-tools", "redbubble-vs-teepublic"],
     category: "Redbubble Guides",
     readTime: "8 min read",
     image: "/blog/redbubble-bulk-upload.png",
@@ -819,6 +831,7 @@ export const blogPosts = [
   {
     title: "TeePublic Upload Automation for POD Sellers",
     slug: "teepublic-upload-automation",
+    related: ["how-to-bulk-upload-designs-to-teepublic", "avoid-repeated-manual-uploads-redbubble-teepublic", "redbubble-vs-teepublic"],
     category: "TeePublic Guides",
     readTime: "8 min read",
     image: "/blog/teepublic-bulk-upload.png",

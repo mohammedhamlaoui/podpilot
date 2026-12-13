@@ -31,7 +31,7 @@ export default function CookieConsent() {
   </>;
   return <>
     {!saved && <section className="pp-consent pp-consent-banner" aria-label="Cookie choices">
-      <div className="pp-consent-intro"><ShieldCheck aria-hidden="true" /><div><h2>Your cookie choices</h2><p>Choose which optional cookies PodPilot can use.</p><a href="/cookie-policy.html">Cookie Policy</a></div></div>
+      <div className="pp-consent-intro"><ShieldCheck aria-hidden="true" /><div><h2>Your cookie choices</h2><p>Choose which optional cookies PodPilot can use.</p><a href="/cookie-policy">Cookie Policy</a></div></div>
       <div className="pp-consent-actions">{decisions}<button type="button" onClick={open}>Customize preferences</button></div>
     </section>}
     <dialog ref={dialog} className="pp-consent pp-consent-dialog" aria-labelledby="cookie-heading">
@@ -42,7 +42,7 @@ export default function CookieConsent() {
         <input type="checkbox" role="switch" checked={Boolean(draft[key])} onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })} />
       </label>)}
       <div className="pp-consent-actions">{decisions}<button type="button" className="pp-consent-save" onClick={() => commit(draft)}>Save preferences</button></div>
-      <a href="/cookie-policy.html">Cookie Policy</a>
+      <a href="/cookie-policy">Cookie Policy</a>
     </dialog>
   </>;
 }
