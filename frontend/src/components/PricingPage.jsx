@@ -36,31 +36,61 @@ function UploadTimeEstimate() {
   );
 }
 
+const doctorLabel = "Listing Doctor SEO review";
+
+function DoctorInfo({ planId }) {
+  const [open, setOpen] = useState(false);
+  const id = `doctor-info-${planId}`;
+  return (
+    <button
+      type="button"
+      className="doctor-info"
+      aria-label="How Listing Doctor works"
+      aria-describedby={id}
+      aria-expanded={open}
+      onPointerEnter={e => { if (e.pointerType === "mouse") setOpen(true); }}
+      onPointerLeave={e => { if (e.pointerType === "mouse") setOpen(false); }}
+      onFocus={e => { if (e.currentTarget.matches(":focus-visible")) setOpen(true); }}
+      onBlur={() => setOpen(false)}
+      onClick={e => {
+        e.currentTarget.focus();
+        if (e.nativeEvent.pointerType === "mouse") setOpen(true);
+        else setOpen(!open);
+      }}
+      onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+    >
+      <Info size={16} aria-hidden="true" />
+      <span role="tooltip" id={id} hidden={!open}>
+        Listing Doctor reviews your title, tags and description, then suggests keywords that match what shoppers search for. Better SEO can help more buyers find your designs and improve your chances of a sale.
+      </span>
+    </button>
+  );
+}
+
+const sharedListingFeatures = [
+  "AI-generated titles, tags & descriptions",
+  doctorLabel,
+  "AI copyright review",
+  "Trademark checks",
+];
+
 const pricingPlans = [
   {
     name: "Redbubble",
     planId: "redbubble",
     details: [
-      "Unlimited Redbubble upload automation",
-      "Redbubble upload queue management",
-      "AI listing drafts for titles, tags, and descriptions",
-      "AI copyright review",
-      "Trademark Check",
-      "30 Daily AI Tokens",
-      "SEO Listing Check",
+      "Unlimited automated uploads to Redbubble",
+      "30 AI credits per day",
+      ...sharedListingFeatures,
     ],
   },
   {
     name: "Redbubble + TeePublic",
     planId: "all_platforms",
     details: [
-      "Unlimited Redbubble and TeePublic upload automation",
-      "Upload queues for both platforms",
-      "AI listing drafts for both platforms",
-      "AI copyright review",
-      "Trademark Check",
-      "75 Daily AI Tokens",
-      "SEO Listing Check",
+      "Unlimited automated uploads to both platforms",
+      "75 AI credits per day",
+      ...sharedListingFeatures,
     ],
     featured: true,
   },
@@ -68,13 +98,9 @@ const pricingPlans = [
     name: "TeePublic",
     planId: "teepublic",
     details: [
-      "Unlimited TeePublic upload automation",
-      "TeePublic upload queue management",
-      "AI listing drafts for titles, tags, and descriptions",
-      "AI copyright review",
-      "Trademark Check",
-      "30 Daily AI Tokens",
-      "SEO Listing Check",
+      "Unlimited automated uploads to TeePublic",
+      "30 AI credits per day",
+      ...sharedListingFeatures,
     ],
   },
 ];
@@ -517,7 +543,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                     {plan.details.map((detail) => (
                       <li key={detail}>
                         <Icon name="check" />
-                        <span>{detail}</span>
+                        <span>{detail}{detail === doctorLabel && <DoctorInfo planId={plan.planId} />}</span>
                       </li>
                     ))}
                   </ul>
