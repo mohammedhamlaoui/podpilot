@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
+import { Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "./Icon";
 import { openPaddleCheckout, isPaddleConfigured } from "../lib/paddle";
@@ -8,6 +8,33 @@ import PublicFooter from "./PublicFooter";
 import { useSeo } from "../utils/useSeo";
 import { getCheckoutConfig, getMySubscription } from "../api/client";
 import { GUARANTEE_CONFIRMED, SUBSCRIPTION_PRICES, formatUsd } from "../config/commercial";
+
+function UploadTimeEstimate() {
+  const [designs, setDesigns] = useState(30);
+  const [minutes, setMinutes] = useState(5);
+  const total = designs * minutes * 4;
+  return (
+    <aside className="upload-estimate" aria-label="Manual upload time calculator">
+      <div>
+        <h3><Clock3 size={20} aria-hidden="true" /> How much time goes into uploads?</h3>
+        <div className="estimate-controls">
+          <label>Designs per week <b>{designs}</b>
+            <input type="range" min="1" max="100" value={designs} onChange={e => setDesigns(Number(e.target.value))} />
+          </label>
+          <label>Minutes per design <b>{minutes}</b>
+            <input type="range" min="1" max="30" value={minutes} onChange={e => setMinutes(Number(e.target.value))} />
+          </label>
+        </div>
+      </div>
+      <div className="estimate-result">
+        <output aria-live="polite">{Math.floor(total / 60)}h {total % 60}m</output>
+        <small>Manual work over 4 weeks on one marketplace</small>
+        <p>Prepare listings in batches, review the details, then let PodPilot handle repetitive upload steps.</p>
+        <a href="/listing-doctor">Try a free listing check <ArrowRight size={16} aria-hidden="true" /></a>
+      </div>
+    </aside>
+  );
+}
 
 const pricingPlans = [
   {
@@ -478,9 +505,13 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                     </button>
                   )}
 
-                  {GUARANTEE_CONFIRMED && (
-                    <p className="pricing-plan-reassurance"><ShieldCheck size={16} /> 3-day money-back guarantee</p>
-                  )}
+                  <div className="plan-confidence">
+                    <span><LockKeyhole size={15} aria-hidden="true" /> Secure checkout via Paddle</span>
+                    <span><CheckCircle2 size={15} aria-hidden="true" /> Cancel renewal anytime</span>
+                    {GUARANTEE_CONFIRMED && (
+                      <a href="/refund-policy"><ShieldCheck size={15} aria-hidden="true" /> 3-day guarantee on your first subscription</a>
+                    )}
+                  </div>
 
                   <ul>
                     {plan.details.map((detail) => (
@@ -494,6 +525,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
               );
             })}
           </div>
+          <UploadTimeEstimate />
         </div>
       </section>
 
