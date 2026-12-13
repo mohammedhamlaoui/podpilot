@@ -8,7 +8,7 @@ from app.services.pod_trends import SOURCE, URL
 from app.services.niche_rules import CATEGORIES
 from app.services.public_signals import HOLIDAYS, WIKI, NASA
 from app.services.rate_limiter import RateLimit, enforce_user_limit
-from app.services import trend_store
+from app.services import trend_store, pinterest_trends
 
 NAMES = {"google": SOURCE, "wiki": "Wikimedia Pageviews", "calendar": "Nager.Date", "nasa": "NASA / JPL"}
 Provider = Literal["google", "wiki"]
@@ -80,6 +80,11 @@ def sources():
         dict(id="categories", name="Wikipedia categories", source_url="https://en.wikipedia.org/wiki/Help:Category"),
         dict(id="wikidata", name="Wikidata", source_url="https://www.wikidata.org/"),
     ]
+
+
+@router.get("/pinterest")
+def pinterest():
+    return pinterest_trends.cached()
 
 
 @router.get("/{trend_id}")

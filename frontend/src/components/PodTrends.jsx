@@ -132,6 +132,57 @@ function Summary({ item }) {
   );
 }
 
+function KeywordSearch({ words }) {
+  const options = [...new Set(words.filter(Boolean))];
+  const [word, choose] = useState(options[0]);
+  const query = encodeURIComponent(word);
+  return (
+    <div className="pt-research">
+      <label>
+        Research keyword
+        <select value={word} onChange={(e) => choose(e.target.value)}>
+          {options.map((term) => <option key={term}>{term}</option>)}
+        </select>
+      </label>
+      <div className="pt-actions">
+        <a target="_blank" rel="noopener noreferrer" href={`https://www.pinterest.com/search/pins/?q=${query}`}>
+          Search Pinterest <ExternalLink size={14} />
+        </a>
+        <a target="_blank" rel="noopener noreferrer" href={`https://www.tiktok.com/search?q=${query}`}>
+          Search TikTok <ExternalLink size={14} />
+        </a>
+      </div>
+      <small>External searches open in a new tab. They do not confirm popularity on either platform.</small>
+    </div>
+  );
+}
+
+function PinterestKeywords() {
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api.get("/api/trends/pinterest")
+      .then(({ data }) => { if (active) setResult(data); })
+      .catch(() => { if (active) setResult({ state: "error" }); });
+    return () => { active = false; };
+  }, []);
+  if (!result || result.state === "disabled") return null;
+  return (
+    <section className="pt-source">
+      <h2>Pinterest · US growing keywords</h2>
+      <p>Search growth over the last quarter · Separate from dashboard filters and POD matches.</p>
+      {result.state === "error" && <p role="status">Pinterest keywords unavailable.</p>}
+      {result.state === "pending" && <p>Waiting for the first Pinterest report.</p>}
+      {result.state === "stale" && <p role="alert">Showing an older Pinterest report.</p>}
+      {result.items?.length > 0 && <>
+        <a href="https://trends.pinterest.com/" target="_blank" rel="noopener noreferrer">Pinterest Trends</a> · Updated {time(result.updated)}
+        <p>{result.items.join(" · ")}</p>
+        <KeywordSearch words={result.items} />
+      </>}
+    </section>
+  );
+}
+
 function Detail({ item, close }) {
   const modal = useRef(null);
   const [history, setHistory] = useState(null);
@@ -217,6 +268,7 @@ function Detail({ item, close }) {
       ) : (
         <p>No theme identified in available evidence.</p>
       )}
+      <KeywordSearch words={[item.niche, item.term, ...(item.related || [])]} />
       <div className="pt-rights">
         <ShieldAlert size={18} /> No rights check performed. Review trademarks,
         names, team logos and copyrighted artwork before selling.{" "}
@@ -630,6 +682,7 @@ export default function PodTrends() {
           </p>
         </>
       )}
+      {tab === "now" && filters.source === "all" && <PinterestKeywords key={tick} />}
       {sources.map((source) => (
         <Results
           key={source + JSON.stringify(filters) + tick}
