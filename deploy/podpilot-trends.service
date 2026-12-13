@@ -1,0 +1,10 @@
+[Unit]
+Description=PodPilot daily US Google Trends RSS snapshot
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/podpilot/deploy
+ExecStart=/usr/bin/docker compose -f compose.oracle.yml exec -T api python -m scripts.refresh_pod_trends
+TimeoutStartSec=5min

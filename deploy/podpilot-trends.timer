@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the shared PodPilot RSS cache daily at noon UTC
+
+[Timer]
+OnCalendar=*-*-* 12:00:00 UTC
+Persistent=true
+Unit=podpilot-trends.service
+
+[Install]
+WantedBy=timers.target
