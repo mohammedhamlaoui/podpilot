@@ -28,6 +28,9 @@ if (process.env.LIVE_BILLING_FUNCTION_SNAPSHOT) {
 }
 const sql=fs.readFileSync('docs/migration_billing_lifecycle_safety.sql','utf8');
 await db.exec(sql);
+const credits = fs.readFileSync('docs/migration_daily_plan_credits.sql','utf8');
+await db.exec(credits);
+await db.exec(credits);
 async function setup(status, age=0, futureEnd=true, balance=0, scheduled=false) {
   await db.exec('DELETE FROM ai_usage');
   await db.query("UPDATE subscriptions SET status='inactive',paddle_event_at=now()",[]);
@@ -35,6 +38,13 @@ async function setup(status, age=0, futureEnd=true, balance=0, scheduled=false) 
     current_period_ends_at=now()+make_interval(days=>$3),ai_tokens=$4,cancel_at_period_end=$5`,[status,age,futureEnd?28:-1,balance,scheduled]);
 }
 async function consume(grace=3) { return (await db.query('SELECT * FROM consume_ai_token_atomic($1,$2)',[u,grace])).rows; }
+for (const [plan,limit] of [['teepublic',50],['all_platforms',100],['redbubble',50]]) {
+  await setup('active');
+  await db.query('UPDATE subscriptions SET plan=$1',[plan]);
+  for (let i=1;i<=limit;i++) assert.equal((await consume())[0].remaining_daily,limit-i);
+  assert.equal((await consume()).length,0);
+  console.log('PASS',plan,limit);
+}
 for (const role of ['anon','authenticated']) {
   for (const fn of ['consume_ai_token_atomic(uuid)','consume_ai_token_atomic(uuid,integer)','refund_ai_token_reservation_atomic(uuid,text,text)'])
     assert.equal((await db.query('SELECT has_function_privilege($1,$2,\'EXECUTE\') AS allowed',[role,fn])).rows[0].allowed,false);
@@ -91,6 +101,8 @@ assert.deepEqual(lifecycleRow,{status:'canceled',ai_tokens:15});
 console.log('PASS actual webhook SQL snapshots: grace lock, recovery, scheduled/immediate cancellation and stale-event rejection preserve credits');
 const balance=(await db.query('SELECT ai_tokens FROM subscriptions')).rows[0].ai_tokens;
 await db.exec(sql);
+await db.exec(credits);
+await db.exec(credits);
 assert.equal((await db.query('SELECT ai_tokens FROM subscriptions')).rows[0].ai_tokens,balance);
 assert.equal((await db.query("SELECT count(*)::int AS n FROM pg_trigger WHERE tgname='subscriptions_track_past_due_since'")).rows[0].n,1);
 console.log('PASS migration replay preserves balances and does not duplicate trigger');

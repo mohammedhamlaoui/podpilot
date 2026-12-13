@@ -43,7 +43,7 @@ class LifecycleAuditTests(unittest.TestCase):
                 "current_period_ends_at": (self.now + timedelta(days=20)).isoformat(), "cancel_at_period_end": True}
         scheduled = self.summary(base)
         self.assertTrue(scheduled["can_upload"])
-        self.assertEqual(scheduled["daily_ai_tokens"], 30)
+        self.assertEqual(scheduled["daily_ai_tokens"], 50)
         self.assertIsNone(scheduled["next_payment_date"])
         immediate = self.summary({**base, "status": "canceled"})
         self.assertFalse(immediate["can_upload"])
@@ -56,7 +56,7 @@ class LifecycleAuditTests(unittest.TestCase):
             "current_period_ends_at": (self.now + timedelta(days=25)).isoformat()})
         self.assertTrue(active["can_upload"])
         self.assertFalse(active["is_past_due"])
-        self.assertEqual(active["daily_ai_tokens"], 75)
+        self.assertEqual(active["daily_ai_tokens"], 100)
         self.assertEqual(active["ai_tokens"], 987)
 
     def test_grace_daily_allowance_is_not_replaced_by_purchased_tokens(self):

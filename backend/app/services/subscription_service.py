@@ -45,9 +45,9 @@ PLAN_LIMITS = {
 }
 
 DAILY_AI_TOKENS = {
-    "redbubble": 30,
-    "teepublic": 30,
-    "all_platforms": 75,
+    "redbubble": 50,
+    "teepublic": 50,
+    "all_platforms": 100,
 }
 
 PLATFORM_ACCESS_BY_PLAN = {

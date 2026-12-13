@@ -95,7 +95,7 @@ class SubscriptionBillingDetailsTests(unittest.TestCase):
         self.assertEqual(access["status"], "trialing")
         self.assertEqual(access["next_payment_date"], "2099-06-27T00:00:00+00:00")
         self.assertEqual(access["platform_access"], ["redbubble", "teepublic"])
-        self.assertEqual(access["daily_ai_tokens_limit"], 75)
+        self.assertEqual(access["daily_ai_tokens_limit"], 100)
         self.assertEqual(access["extra_ai_tokens"], 4)
 
     def test_active_redbubble_monthly_response_is_complete(self):
