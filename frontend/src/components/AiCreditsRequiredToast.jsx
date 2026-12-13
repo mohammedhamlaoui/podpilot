@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   getAiCreditsCheckoutUrl,
 } from "../utils/aiCredits";
@@ -21,5 +23,20 @@ export default function AiCreditsRequiredToast({ onDismiss }) {
         </button>
       )}
     </div>
+  );
+}
+
+export function AiCreditsDialog({ onDismiss }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const node = ref.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return createPortal(
+    <dialog className="ai-credits-dialog" ref={ref} aria-label="Out of AI credits"
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); onDismiss(); }}>
+      <AiCreditsRequiredToast onDismiss={onDismiss} />
+    </dialog>, document.body
   );
 }

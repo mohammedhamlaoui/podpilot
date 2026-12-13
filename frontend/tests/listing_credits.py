@@ -8,19 +8,32 @@ root = Path(__file__).resolve().parents[1]
 fixture = """
 import React from "react";
 import {createRoot} from "react-dom/client";
+import Doctor from "./src/components/ListingDoctor";
+import {useDesignDoctor} from "./src/components/DesignDoctor";
+function Bulk() {
+  const doctor=useDesignDoctor("fixture","redbubble");
+  const items=[1,2,3].map(id=>({id:String(id),title:"Fox",description:"Sleeping fox",main_tag:"fox"}));
+  return <>{doctor.bulk(items)}{doctor.panel}</>;
+}
 import RB from "./src/components/DesignManager";
 import TP from "./src/components/TeePublicDesignManager";
 window.calls=0; window.saves=0;
 const Manager = location.hash === "#tp" ? TP : RB;
-createRoot(document.querySelector("main")).render(<Manager designs={[]} uploadedImages={[]}
+createRoot(document.querySelector("main")).render(location.hash==="#doctor" ? <Doctor/> : location.hash==="#bulk" ? <Bulk/> : <Manager designs={[]} uploadedImages={[]}
   editorMode editorKind="create" autoOpenCreate userId="fixture" onDesignsChange={()=>{}} />);
 """
 build = """
 require("esbuild").build({stdin:{contents:process.argv[1],loader:"jsx",resolveDir:process.cwd()},
  logLevel:"error",bundle:true,jsx:"automatic",outfile:process.argv[2],define:{"import.meta.env":"{}"},plugins:[{
  name:"mock",setup(b){
+ b.onResolve({filter:/AuthContext$|LandingPage$/},()=>({path:"auth",namespace:"mock"}));
+ b.onLoad({filter:/auth/,namespace:"mock"},()=>({contents:'exports.useAuth=()=>({user:{id:"test"}});exports.LogoMark=()=>null;'}));
  b.onResolve({filter:/api\\/client$/},()=>({path:"client",namespace:"mock"}));
  b.onLoad({filter:/.*/,namespace:"mock"},()=>({loader:"js",contents:`
+ exports.post=async()=>{
+   if(++window.calls===1 && location.hash==="#bulk")return {data:{history_id:"saved",overall_score:85}};
+   throw {response:{status:402,data:{detail:{code:"AI_TOKENS_EXHAUSTED"}}}};
+ };
  exports.createDesign=exports.uploadStandaloneImages=exports.uploadDesignImage=async()=>{window.saves++; throw Error("Unexpected save")};
  exports.get = async()=>({data:[]}); exports.generateDraftListingContent = async()=>{
      if(++window.calls>2)throw {response:{status:402,data:{detail:{code:"AI_TOKENS_EXHAUSTED"}}}};
@@ -86,5 +99,26 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(page.locator(".alert-error").filter(has_text="Design 3 of 3").first).to_be_visible()
         assert page.evaluate("window.saves")==0
         print(platform, "PASS")
+        page.close()
+    for mode in ["doctor","bulk"]:
+        page=browser.new_page(viewport={"width":390,"height":820})
+        page.set_default_timeout(3000)
+        page.on("pageerror", lambda e: print(e))
+        page.goto((path/"index.html").as_uri()+"#"+mode)
+        if mode=="doctor":
+            page.get_by_text("Try an example").click()
+            page.get_by_role("button",name="Analyze Listing").click()
+        else:
+            page.get_by_text("Check listings (3)").click()
+            page.get_by_text("Check 3 ·").click()
+        panel=page.get_by_role("dialog",name="Out of AI credits")
+        expect(panel.get_by_text("You’re out of AI credits")).to_be_visible()
+        expect(panel.get_by_role("link")).to_have_attribute("target","_blank")
+        page.keyboard.press("Escape")
+        expect(panel).to_have_count(0)
+        assert page.evaluate("window.calls")== (2 if mode=="bulk" else 1)
+        if mode=="bulk":
+            expect(page.get_by_text("Saved",exact=True)).to_be_visible()
+        print(mode,"PASS")
         page.close()
     browser.close()

@@ -1,3 +1,5 @@
+import { AiCreditsDialog } from "./AiCreditsRequiredToast";
+import { isAiCreditsError } from "../utils/aiCredits";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Check, ChevronRight, RotateCcw, Stethoscope, X } from "lucide-react";
@@ -115,6 +117,7 @@ function ReviewPanel({designs,scores,userId,apply,close,loading=false}) {
   const running = useRef(false);
   const [busy,status] = useState("");
   const [pending,setPending] = useState(null);
+  const [outOfCredits, setOutOfCredits] = useState(false);
   const [errors,fail] = useState({});
   const [reports,save] = useState({});
   const [lastScore,record] = useState(null);
@@ -167,8 +170,13 @@ function ReviewPanel({designs,scores,userId,apply,close,loading=false}) {
           if (data.history_id) track("listing_analysis_saved");
         } catch(e) {
           if (stop.current) break;
-          fail(old=>({...old,[item.id]:message(e)}));
           track("listing_analysis_failed");
+          if (isAiCreditsError(e)) {
+            fail(old=>({...old,[item.id]:"Out of AI credits"}));
+            setOutOfCredits(true);
+            break;
+          }
+          fail(old=>({...old,[item.id]:message(e)}));
           if ([401,402,403,429,503].includes(e.response?.status) || !e.response) break;
         }
       }
@@ -187,6 +195,7 @@ function ReviewPanel({designs,scores,userId,apply,close,loading=false}) {
     <header><span><Stethoscope size={21}/> Listing Doctor</span>
       <button type="button" disabled={!!busy} onClick={close} aria-label="Close review"><X size={20}/></button></header>
     <div className="dd-body">
+      {outOfCredits && <AiCreditsDialog onDismiss={() => setOutOfCredits(false)} />}
       {bulk && d && <button type="button" onClick={()=>choose(null)}>← All selected designs</button>}
       {!d ? <>
         <h2>Check {designs.length} listings</h2>

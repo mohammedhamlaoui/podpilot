@@ -15,11 +15,9 @@ export default function PublicHeader({ theme, setTheme, guestCtaLabel = "Get Sta
   const pathname = activePath || (typeof window !== "undefined" ? window.location.pathname : "");
 
   const publicNavItems = [
-    { label: "Home", href: "/" },
     { label: "Listing Doctor", href: "/listing-doctor" },
     { label: "Pricing", href: "/pricing" },
     { label: "Blog", href: "/blog" },
-    { label: "Help Center", href: "/help" },
     { label: "Contact", href: "/contact" },
     { label: "Affiliate", href: "/affiliate-program" },
   ];
