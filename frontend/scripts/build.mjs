@@ -154,7 +154,7 @@ try {
   // A real 404 replaces the implicit SPA fallback. Keep direct app links routable.
   const appRoutes = [
     "login", "signup", "email-confirmed", "reset-password", "extension-installed",
-    "extension-auth-success", "checkout", "thank-you", "dashboard", "dashboard/doctor",
+    "extension-auth-success", "checkout", "thank-you", "dashboard", "dashboard/doctor", "dashboard/trends",
     "billing", "subscription", "profile", "affiliate", "tutorials", "admin", "admin/affiliates",
     ...["redbubble", "teepublic"].flatMap(platform =>
       ["", "/import", "/designs", "/editor"].map(tab => platform + tab)),
