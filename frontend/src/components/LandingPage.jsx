@@ -381,6 +381,8 @@ export default function LandingPage({ theme, setTheme }) {
   useEffect(() => {
     if (window.location.hash === "#pricing") {
       window.location.replace("/pricing");
+    } else if (window.location.hash === "#how-it-works") {
+      document.getElementById("how-it-works")?.scrollIntoView();
     }
   }, []);
 

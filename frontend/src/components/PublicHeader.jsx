@@ -15,6 +15,7 @@ export default function PublicHeader({ theme, setTheme, guestCtaLabel = "Get Sta
   const pathname = activePath || (typeof window !== "undefined" ? window.location.pathname : "");
 
   const publicNavItems = [
+    { label: "How It Works", href: "/#how-it-works" },
     { label: "Listing Doctor", href: "/listing-doctor" },
     { label: "Pricing", href: "/pricing" },
     { label: "Blog", href: "/blog" },
