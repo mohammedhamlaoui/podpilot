@@ -1,3 +1,6 @@
+import os
+from fastapi import Response
+from app.services import pinterest_oauth
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
@@ -83,8 +86,19 @@ def sources():
 
 
 @router.get("/pinterest")
-def pinterest():
-    return pinterest_trends.cached()
+def pinterest(response: Response, user=Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    if os.getenv("PINTEREST_PUBLIC_APPROVED") == "1" and pinterest_oauth.configured():
+        return pinterest_trends.cached()
+    data = pinterest_trends.cached(preview=True)
+    if data["items"]:
+        from app.api.admin.auth import _active_principal
+        try:
+            _active_principal(user.id)
+        except HTTPException:
+            return {"state": "disabled", "items": []}
+        data["preview"] = True
+    return data
 
 
 @router.get("/{trend_id}")

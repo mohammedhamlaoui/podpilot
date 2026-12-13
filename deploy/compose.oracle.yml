@@ -11,6 +11,7 @@ services:
     init: true
     volumes:
       - /var/lib/podpilot-trends:/var/lib/podpilot-trends:rw
+      - /var/lib/podpilot-pinterest:/var/lib/podpilot-pinterest:rw
     read_only: true
     tmpfs:
       - /tmp:size=128m,mode=1777

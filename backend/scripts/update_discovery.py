@@ -1,7 +1,7 @@
 """Background metadata queue. Keep the hourly collection independent."""
 import logging
 from app.services import trend_store as store
-from app.services import pinterest_trends
+from app.services import pinterest_trends, pinterest_oauth
 from scripts import backfill_trends, wiki_metadata
 
 
@@ -12,7 +12,13 @@ def main():
     today = store.utcnow().date().isoformat()
     tasks = ["archive", "dictionary", "metadata"]
     if pinterest_trends.enabled():
-        tasks.insert(0, "pinterest")
+        try:
+            pinterest_oauth.access()
+            tasks.insert(0, "pinterest")
+        except Exception as exc:
+            logging.warning("Pinterest renewal failed: %s", type(exc).__name__)
+            store.failed("pinterest")
+            failed = True
     for task in tasks:
         if task != "metadata" and store.previous(task) == today:
             continue
