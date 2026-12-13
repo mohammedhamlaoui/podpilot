@@ -86,7 +86,7 @@ async def gate(rules, key, lease=None, release=False):
                             headers={"Retry-After": str(max(1, int(result.get("retry", 60))))})
 
 
-async def verify_guest(request):
+async def verify_guest(request, *, action="listing_doctor"):
     ip = request.client.host if request.client else "unknown"
     key = opaque(ip)
     tokens = request.headers.getlist("x-turnstile-token")
@@ -109,7 +109,7 @@ async def verify_guest(request):
         raise HTTPException(503, "Security check unavailable. Try again.") from None
     if not (isinstance(data, dict) and data.get("success") is True
             and isinstance(data.get("hostname"), str) and data["hostname"].lower() in HOSTS
-            and data.get("action") == "listing_doctor"):
+            and data.get("action") == action):
         event("invalid_challenge", key)
         raise HTTPException(403, "Security check failed or expired. Please retry.")
     # Siteverify enforces token expiry and single use. Keep a second shared replay guard.

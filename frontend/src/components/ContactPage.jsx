@@ -1,3 +1,5 @@
+import GuestChallenge from "./GuestChallenge";
+import { API_BASE_URL } from "../api/client";
 import { useState } from "react";
 import { Clock3, CreditCard, Mail, MessageSquare, MonitorUp, PhoneCall } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -17,9 +19,40 @@ export default function ContactPage() {
     canonical: "/contact",
   });
 
-  function handleSubmit(event) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [token, setToken] = useState("");
+  const [attempt, reset] = useState(0);
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    setSubmitted(true);
+    if (sending || !token) return;
+    const form = event.currentTarget;
+    const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+    setSending(true);
+    setError("");
+    setSubmitted(false);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 40000);
+    try {
+      const response = await fetch(API_BASE_URL + "/api/contact", {
+        method: "POST", body, signal: controller.signal,
+        headers: { "Content-Type": "application/json", "X-Turnstile-Token": token },
+      });
+      if (response.status === 429) return setError("Too many messages. Please try later or email support@podpilot.space.");
+      if (response.status === 403) return setError("Please repeat the security check.");
+      if (response.status === 422) return setError("Check your name, email, topic and message.");
+      if (!response.ok || (await response.json()).sent !== true) throw new Error();
+      form.reset();
+      setSubmitted(true);
+    } catch {
+      setError("Could not confirm delivery. Your message is still here. You can also email support@podpilot.space.");
+    } finally {
+      clearTimeout(timeout);
+      setSending(false);
+      setToken("");
+      reset(n => n + 1);
+    }
   }
 
   return (
@@ -39,7 +72,7 @@ export default function ContactPage() {
 
       <section className="contact-section" style={{ padding: "40px 0 80px 0" }}>
         <div className="landing-container contact-grid">
-          <form className="contact-card contact-form-card" onSubmit={handleSubmit}>
+          <form className="contact-card contact-form-card" onSubmit={handleSubmit} onChange={() => { setSubmitted(false); setError(""); }}>
             <div className="contact-card-heading">
               <h2>Send us a Message</h2>
               <p>Please fill out the form below and our team will get back to you as soon as possible.</p>
@@ -48,22 +81,22 @@ export default function ContactPage() {
             <div className="contact-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
               <label className="contact-field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>First Name</span>
-                <input name="firstName" type="text" autoComplete="given-name" required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)" }} />
+                <input name="firstName" disabled={sending} maxLength={80} type="text" autoComplete="given-name" required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)" }} />
               </label>
 
               <label className="contact-field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Last Name</span>
-                <input name="lastName" type="text" autoComplete="family-name" required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)" }} />
+                <input name="lastName" disabled={sending} maxLength={80} type="text" autoComplete="family-name" required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)" }} />
               </label>
 
               <label className="contact-field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", gridColumn: "span 2" }}>
                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Email Address</span>
-                <input name="email" type="email" autoComplete="email" defaultValue={customerEmail} required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)" }} />
+                <input name="email" disabled={sending} maxLength={254} type="email" autoComplete="email" defaultValue={customerEmail} required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)" }} />
               </label>
 
               <label className="contact-field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", gridColumn: "span 2" }}>
                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Help Topic</span>
-                <select name="topic" required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)", color: "inherit" }}>
+                <select name="topic" disabled={sending} required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)", color: "inherit" }}>
                   <option value="">Select a topic...</option>
                   <option value="technical">Technical Support</option>
                   <option value="billing">Billing &amp; Payments</option>
@@ -76,19 +109,21 @@ export default function ContactPage() {
 
               <label className="contact-field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", gridColumn: "span 2" }}>
                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Message / Description</span>
-                <textarea name="message" rows={6} placeholder="Tell us how we can help..." required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)", fontFamily: "inherit" }} />
+                <textarea name="message" disabled={sending} maxLength={5000} rows={6} placeholder="Tell us how we can help..." required style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color, rgba(0,0,0,0.1))", background: "var(--input-bg, transparent)", fontFamily: "inherit" }} />
               </label>
             </div>
 
+            <GuestChallenge key={attempt} action="contact" onToken={setToken}/>
+            {error && <p role="alert">{error}</p>}
             {submitted ? (
               <div className="contact-success" role="status" aria-live="polite" style={{ background: "rgba(16, 185, 129, 0.1)", color: "#10B981", padding: "1rem", borderRadius: "8px", marginTop: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Icon name="check" />
-                <span>Message submitted! We will reply to your email address shortly.</span>
+                <span>Message sent. Thanks for contacting PodPilot!</span>
               </div>
             ) : null}
 
-            <button type="submit" className="landing-btn landing-btn-primary contact-submit" style={{ marginTop: "1.5rem" }}>
-              <span>Send message</span>
+            <button disabled={sending || !token} type="submit" className="landing-btn landing-btn-primary contact-submit" style={{ marginTop: "1.5rem" }}>
+              <span>{sending ? "Sending…" : "Send message"}</span>
               <Icon name="chevronRight" />
             </button>
           </form>
