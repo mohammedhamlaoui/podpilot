@@ -18,6 +18,7 @@ import CopyrightRiskModal from "./CopyrightRiskModal";
 import Icon from "./Icon";
 import { LoadingButton, ProgressLoader, SavingOverlay } from "./LoadingComponents";
 import TrademarkModal from "./TrademarkModal";
+import "./teepublic-feedback.css";
 import TrademarkReview from "./TrademarkReview";
 import { isLocalId } from "../utils/draftHelper";
 import { IconShieldSearch } from "@tabler/icons-react";
@@ -762,8 +763,11 @@ export default function TeePublicEditor({
     else if (type === "products") clip = copyProductsOnly(liveDesign);
     else if (type === "adult_content") clip = copyAdultContentOnly(liveDesign);
 
-    console.log("[PodPilot] Copied:", { type, data: clip?.data });
-    showToast(`Copied: ${type === "all" ? "All Config" : type === "colors" ? "Colors" : type === "products" ? "Products" : "Adult Content"}`);
+    if (!clip) {
+      showToast("Could not copy settings. Check your browser storage and try again.", "error");
+      return;
+    }
+    showToast(`${getClipboardLabel(clip)} copied.`, "success", { action: "copy" });
   }
 
   async function handlePaste(target) {
@@ -807,7 +811,7 @@ export default function TeePublicEditor({
           await refreshAfterMutation();
         }
 
-        showToast(`Pasted ${getClipboardLabel(clip)} to current design.`);
+        showToast(`Pasted ${getClipboardLabel(clip)} to current design.`, "success", { action: "paste" });
         markClean();
 
       } else if (target === "all") {
@@ -838,7 +842,7 @@ export default function TeePublicEditor({
         }
         await refreshAfterMutation();
 
-        showToast(`Pasted ${getClipboardLabel(clip)} to all ${designs.length} designs.`);
+        showToast(`Pasted ${getClipboardLabel(clip)} to all ${designs.length} designs.`, "success", { action: "paste" });
         markClean();
       }
     } catch (err) {
@@ -1210,7 +1214,7 @@ export default function TeePublicEditor({
 
   function showToast(msg, type = "success", options = {}) {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ msg, type });
+    setToast({ msg, type, action: options.action });
     if (!options.persist) {
       toastTimerRef.current = setTimeout(() => setToast(null), 3000);
     }
@@ -1510,7 +1514,11 @@ export default function TeePublicEditor({
     <section className="tp-editor">
       {/* Toast */}
       {toast && createPortal(
-          <div className={`tp-toast tp-toast-${toast.type}`}>{toast.msg}</div>,
+        <div className={`tp-toast tp-toast-${toast.type}${toast.action ? " tp-clipboard-feedback" : ""}`}
+          role={toast.type === "error" ? "alert" : "status"}>
+          {toast.action && <Icon name="check" />}
+          {toast.msg}
+        </div>,
           document.body
         )}
 
@@ -1597,7 +1605,9 @@ export default function TeePublicEditor({
           {/* Copy dropdown */}
           <div className="tp-dropdown-wrap">
             <button type="button" className="tp-toolbar-btn" onClick={() => { setCopyMenuOpen(!copyMenuOpen); setPasteMenuOpen(false); setAiMenuOpen(false); setTrademarkMenuOpen(false); }}>
-              <Icon name="copy" /> Copy <Icon name="chevronDown" />
+              {toast?.action === "copy" ? (
+                <span className="tp-clipboard-done"><Icon name="check" /> Copied</span>
+              ) : <><Icon name="copy" /> Copy <Icon name="chevronDown" /></>}
             </button>
             {copyMenuOpen && (
               <div className="tp-dropdown-menu">
@@ -1612,7 +1622,9 @@ export default function TeePublicEditor({
           {/* Paste dropdown */}
           <div className="tp-dropdown-wrap">
             <button type="button" className="tp-toolbar-btn" onClick={() => { setPasteMenuOpen(!pasteMenuOpen); setCopyMenuOpen(false); setAiMenuOpen(false); setTrademarkMenuOpen(false); }} disabled={!hasClipboard()}>
-              <Icon name="file" /> Paste <Icon name="chevronDown" />
+              {toast?.action === "paste" ? (
+                <span className="tp-clipboard-done"><Icon name="check" /> Pasted</span>
+              ) : <><Icon name="file" /> Paste <Icon name="chevronDown" /></>}
             </button>
             {pasteMenuOpen && (
               <div className="tp-dropdown-menu">
