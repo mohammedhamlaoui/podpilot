@@ -19,7 +19,7 @@ Before replacing the six current environment values, copy their existing paid Pr
 
 ## Refund gate
 
-The 3-day commercial guarantee is hidden unless `VITE_3_DAY_GUARANTEE_CONFIRMED=true` is set for the frontend build. Keep it off until Paddle confirms the seller's operational refund process. Document the support owner, request channel, eligibility review, Paddle adjustment submission, and escalation for a rejected or delayed adjustment. Statutory rights are assessed independently of the 72-hour commercial window.
+PodPilot offers a 7-day satisfaction guarantee on the first successful subscription payment only. Review requests received within 168 hours of the Paddle timestamp via support@podpilot.space or Paddle buyer support. Submit eligible full refunds through Paddle and escalate delayed or rejected adjustments. Renewals and credit packs are excluded. Assess statutory rights and Paddle procedures separately.
 
 Approved full refunds of an initial subscription transaction trigger an immediate Paddle cancellation through the webhook. Partial refunds and renewal refunds require manual subscription review; the webhook does not infer that those purchases should end the subscription. Verify the cancellation webhook and access lock in sandbox before enabling the guarantee.
 The Paddle API key used by the webhook needs `subscription.read` and `subscription.write` permissions. A failed cancellation leaves the webhook event failed so Paddle can retry; monitor failed events and resolve them promptly.

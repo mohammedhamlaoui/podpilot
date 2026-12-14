@@ -23,6 +23,11 @@ with sync_playwright() as pw:
         buttons = page.locator(".pricing-feature-info")
         for period in ("Monthly", "Annual"):
             page.get_by_role("button", name=period).first.click()
+            guarantees = page.locator('.plan-confidence a[href="/refund-policy"]')
+            expect(guarantees).to_have_count(3)
+            for link in guarantees.all():
+                expect(link).to_be_visible()
+                expect(link).to_contain_text("7-day money-back guarantee")
             expect(buttons).to_have_count(18)
             assert len(set(buttons.evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-describedby'))"))) == 18
             for i in range(18):
