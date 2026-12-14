@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import Icon from "./Icon";
 import { ProgressLoader } from "./LoadingComponents";
 
-function buildUSPTOUrl(serial) {
+export function buildUSPTOUrl(serial) {
   const cleanSerial = String(serial || "").replace(/\D/g, "");
   if (!cleanSerial) return null;
   return `https://tsdr.uspto.gov/#caseNumber=${cleanSerial}&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch`;

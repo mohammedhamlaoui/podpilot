@@ -21,6 +21,7 @@ import CreateImageDropzone from "./CreateImageDropzone";
 import CopyrightRiskModal from "./CopyrightRiskModal";
 import { LoadingButton, ProgressLoader, SavingOverlay, TableSkeleton } from "./LoadingComponents";
 import TrademarkModal from "./TrademarkModal";
+import TrademarkReview from "./TrademarkReview";
 import { isLocalId } from "../utils/draftHelper";
 import { IconShieldSearch } from "@tabler/icons-react";
 import { ShieldCheck, Info } from "lucide-react";
@@ -532,12 +533,6 @@ export default function DesignManager({
     return [...byTerm.values()];
   }
 
-  function hitsForText(value) {
-    const text = String(value || "").toLowerCase();
-    if (!text) return [];
-    return trademarkHitTerms().filter((hit) => hit.term && text.includes(hit.term));
-  }
-
   function trademarkTone(match) {
     const status = String(match?.status || "").toLowerCase();
     if (status.includes("live")) return "live";
@@ -549,17 +544,6 @@ export default function DesignManager({
     if (tone === "live") return 0;
     if (tone === "review") return 1;
     return 2;
-  }
-
-  function TrademarkHits({ value }) {
-    const hits = hitsForText(value);
-    if (hits.length === 0) return null;
-    return (
-      <div className="pp-tm-hits">
-        <span className="pp-tm-hits-label">TM match</span>
-        {hits.map((hit) => <span key={hit.term} className={`pp-tm-hit-chip pp-tm-hit-chip-${hit.tone}`}>{hit.term}</span>)}
-      </div>
-    );
   }
 
   async function runTrademarkChecks(items) {
@@ -575,7 +559,7 @@ export default function DesignManager({
       const settled = await Promise.allSettled(
         items.map(async (item) => {
           const data = await checkTrademarkForDesign(item.payload);
-          return { ...data, designLabel: item.label };
+          return { ...data, designLabel: item.label, designId: item.designId, listing: item.payload };
         })
       );
       const nextResults = settled.map((entry, index) => {
@@ -594,7 +578,7 @@ export default function DesignManager({
       });
       setTrademarkResults(nextResults);
       setTrademarkPhrase(titleForTrademarkModal(nextResults));
-      setTrademarkModalOpen(true);
+      setTrademarkModalOpen(!nextResults.some((result) => result.matches?.length));
     } catch (error) {
       const detail = error.response?.data?.detail;
       const finalMsg = typeof detail === "string" ? detail : error.message || "Trademark check failed.";
@@ -609,6 +593,7 @@ export default function DesignManager({
     const current = editingDesign || {};
     runTrademarkChecks([{
       label: form.title || current.title || current.filename || "Current design",
+      designId: editingId,
       payload: buildTrademarkPayloadFromDesign(current, form),
     }]);
   }
@@ -619,6 +604,7 @@ export default function DesignManager({
       const isActive = design.id === editingId;
       return {
         label: isActive ? (form.title || design.title || design.filename) : (design.title || design.filename || "Design"),
+        designId: design.id,
         payload: buildTrademarkPayloadFromDesign(design, isActive ? form : null),
       };
     }));
@@ -1514,6 +1500,7 @@ export default function DesignManager({
     if (!activeCreateImage) return;
     const tags = parseTags(activeCreateDraft.tags);
     runTrademarkChecks([{
+      designId: activeCreateImage.id,
       label: activeCreateDraft.title || activeCreateImage.name || "Current design",
       payload: {
         title: activeCreateDraft.title || "",
@@ -1534,6 +1521,7 @@ export default function DesignManager({
       const draft = createDrafts[img.id] || makeCreateDraft(img);
       const tags = parseTags(draft.tags);
       return {
+        designId: img.id,
         label: draft.title || img.name || "Design",
         payload: {
           title: draft.title || "",
@@ -2509,6 +2497,7 @@ export default function DesignManager({
                   </aside>
 
                   <div className="edit-grid create-meta-grid">
+                    <TrademarkReview results={trademarkResults} designId={activeCreateImage?.id} openReport={() => setTrademarkModalOpen(true)} />
                     <label>
                       Design Title *
                       <textarea
@@ -2864,6 +2853,7 @@ export default function DesignManager({
             </aside>
 
             <div className="edit-grid">
+              <TrademarkReview results={trademarkResults} designId={editingId} openReport={() => setTrademarkModalOpen(true)} />
               <label>
                 Design Title <span className="req-asterisk">*</span>
                 <input
@@ -2873,7 +2863,6 @@ export default function DesignManager({
                   placeholder="Enter design title"
                   required
                 />
-                <TrademarkHits value={form.title} />
               </label>
               <label>
                 Main Tag <span className="req-asterisk">*</span>
@@ -2884,7 +2873,6 @@ export default function DesignManager({
                   placeholder="Enter main tag (e.g., cat lover)"
                   required
                 />
-                <TrademarkHits value={form.main_tag} />
               </label>
               <label>
                 Supporting Tags <span className="req-asterisk">*</span>
@@ -2895,7 +2883,6 @@ export default function DesignManager({
                   placeholder="Enter supporting tags separated by commas"
                   required
                 />
-                <TrademarkHits value={form.supporting_tags} />
               </label>
               <label>
                 Description <span className="req-asterisk">*</span>
@@ -2906,7 +2893,6 @@ export default function DesignManager({
                   placeholder="Enter design description"
                   required
                 />
-                <TrademarkHits value={form.description} />
               </label>
               <label className="edit-grid-wide copy-link-field">
                 <span className="copy-link-label">

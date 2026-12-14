@@ -18,6 +18,7 @@ import CopyrightRiskModal from "./CopyrightRiskModal";
 import Icon from "./Icon";
 import { LoadingButton, ProgressLoader, SavingOverlay } from "./LoadingComponents";
 import TrademarkModal from "./TrademarkModal";
+import TrademarkReview from "./TrademarkReview";
 import { isLocalId } from "../utils/draftHelper";
 import { IconShieldSearch } from "@tabler/icons-react";
 import { ShieldCheck, Info } from "lucide-react";
@@ -1270,12 +1271,6 @@ export default function TeePublicEditor({
     return [...byTerm.values()];
   }
 
-  function hitsForText(value) {
-    const text = String(value || "").toLowerCase();
-    if (!text) return [];
-    return trademarkHitTerms().filter((hit) => hit.term && text.includes(hit.term));
-  }
-
   function trademarkTone(match) {
     const status = String(match?.status || "").toLowerCase();
     if (status.includes("live")) return "live";
@@ -1287,17 +1282,6 @@ export default function TeePublicEditor({
     if (tone === "live") return 0;
     if (tone === "review") return 1;
     return 2;
-  }
-
-  function TrademarkHits({ value }) {
-    const hits = hitsForText(value);
-    if (hits.length === 0) return null;
-    return (
-      <div className="pp-tm-hits">
-        <span className="pp-tm-hits-label">TM match</span>
-        {hits.map((hit) => <span key={hit.term} className={`pp-tm-hit-chip pp-tm-hit-chip-${hit.tone}`}>{hit.term}</span>)}
-      </div>
-    );
   }
 
   function closeRiskModal() {
@@ -1361,7 +1345,7 @@ export default function TeePublicEditor({
       const settled = await Promise.allSettled(
         items.map(async (item) => {
           const data = await checkTrademarkForDesign(item.payload);
-          return { ...data, designLabel: item.label };
+          return { ...data, designLabel: item.label, designId: item.designId, listing: item.payload };
         })
       );
       const nextResults = settled.map((entry, index) => {
@@ -1380,7 +1364,7 @@ export default function TeePublicEditor({
       });
       setTrademarkResults(nextResults);
       setTrademarkPhrase(titleForTrademarkModal(nextResults));
-      setTrademarkModalOpen(true);
+      setTrademarkModalOpen(!nextResults.some((result) => result.matches?.length));
     } catch (error) {
       const detail = error.response?.data?.detail;
       const finalMsg = typeof detail === "string" ? detail : error.message || "Trademark check failed.";
@@ -1395,6 +1379,7 @@ export default function TeePublicEditor({
     if (!requireUnlocked()) return;
     runTrademarkChecks([{
       label: form.title || design?.title || design?.filename || "Current design",
+      designId: design?.id,
       payload: buildTrademarkPayload(design, form),
     }]);
   }
@@ -1403,6 +1388,7 @@ export default function TeePublicEditor({
     if (!requireUnlocked()) return;
     runTrademarkChecks((designs || []).filter(Boolean).map((item, index) => ({
       label: index === activeIndex ? (form.title || item.title || item.filename) : (item.title || item.filename || "Design"),
+      designId: item.id,
       payload: buildTrademarkPayload(item, index === activeIndex ? form : null),
     })));
   }
@@ -1780,27 +1766,24 @@ export default function TeePublicEditor({
           <TeePublicTabs activeTab={activeTab} onSelect={setActiveTab} />
 
           <div className="tp-tab-content">
+            <TrademarkReview results={trademarkResults} designId={design?.id} openReport={() => setTrademarkModalOpen(true)} />
             {activeTab === "Info" && (
               <div className="tp-info-tab">
                 <label className="tp-field">
                   <span>Design Title</span>
                   <input value={form.title} onChange={(e) => updateForm("title", e.target.value)} />
-                  <TrademarkHits value={form.title} />
                 </label>
                 <label className="tp-field">
                   <span>Description</span>
                   <textarea rows={3} value={form.description} onChange={(e) => updateForm("description", e.target.value)} />
-                  <TrademarkHits value={form.description} />
                 </label>
                 <label className="tp-field">
                   <span>Primary Tag</span>
                   <input value={form.primary_tag} onChange={(e) => updateForm("primary_tag", e.target.value)} />
-                  <TrademarkHits value={form.primary_tag} />
                 </label>
                 <label className="tp-field">
                   <span>Supporting Tags</span>
                   <input value={form.supporting_tags} onChange={(e) => updateForm("supporting_tags", e.target.value)} placeholder="tag1, tag2, tag3" />
-                  <TrademarkHits value={form.supporting_tags} />
                 </label>
                 <div className="tp-field">
                   <span>Does this design contain Mature Content?</span>

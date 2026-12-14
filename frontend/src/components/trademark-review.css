@@ -1,0 +1,72 @@
+.tmr {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid #dedbe9;
+  border-radius: 14px;
+  color: #242337;
+  background: #fff;
+  font-weight:400;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tmr .tmr-row, .tmr .tmr-guide, .tmr .tmr-row strong, .tmr a {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.tmr .tmr-row {justify-content:space-between}
+.tmr .tmr-row strong {font-size:16px; font-weight:700}
+.tmr strong svg {color:#7c3aed}
+.tmr .tmr-row button, .tmr a {
+  background:transparent;
+  color:#6d28d9;
+  border:0;
+  padding:4px 0;
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.tmr [data-tone=live] {--ink:#b3182d;--tint:#ffe4e7}
+.tmr [data-tone=review] {--ink:#8b4b04;--tint:#fef0c7}
+.tmr [data-tone=dead] {--ink:#48576a;--tint:#e9edf3}
+.tmr .tmr-guide {margin:10px 0 4px;gap:6px 16px;font-weight:600;font-size:13px}
+.tmr .tmr-guide span {color:var(--ink)}
+.tmr .tmr-guide span::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+.tmr p,.tmr small {display:block;color:#575c71;font-size:13px;margin:4px 0 0}
+.tmr .tmr-line {padding:9px 0;border-top:1px solid #ecebf2;margin-top:8px;white-space:pre-wrap;line-height:1.9}
+.tmr .tmr-line small {font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin:0 0 3px}
+.tmr button.tmr-word {
+  display:inline;
+  width:auto;
+  height:auto;
+  min-height:0;
+  font:inherit;
+  font-weight:650;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  border:0;
+  padding:1px 5px;
+  margin:1px 2px;
+  color:var(--ink);
+  background:var(--tint);
+  border-radius:5px;
+  cursor:pointer;
+  text-decoration:underline;
+  text-decoration-style:dotted;
+  text-underline-offset:3px;
+}
+.tmr button.tmr-word:hover,.tmr button.tmr-word[aria-pressed=true] {background:var(--ink);color:white}
+.tmr :focus-visible {outline:3px solid #8954eb;outline-offset:3px}
+.tmr .tmr-detail {background:#faf9fd;border-left:3px solid var(--ink);border-radius:8px;margin:10px 0;padding:10px 14px}
+.tmr .tmr-detail b {color:var(--ink);font-size:13px}
+.tmr .tmr-detail p {margin:6px 0 10px;color:#35384b}
+.tmr select {box-sizing:border-box;max-width:100%;min-width:0;background:white;color:#282939;border:1px solid #d5d2e0;border-radius:7px;padding:8px;font-size:13px}
+.tmr > select {width:100%;margin-top:8px}
+@media(max-width:540px){.tmr {padding:12px}.tmr .tmr-detail {padding:10px}.tmr button.tmr-word {padding:4px 6px}}
