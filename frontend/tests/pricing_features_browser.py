@@ -28,9 +28,11 @@ with sync_playwright() as pw:
             for link in guarantees.all():
                 expect(link).to_be_visible()
                 expect(link).to_contain_text("7-day money-back guarantee")
-            expect(buttons).to_have_count(18)
-            assert len(set(buttons.evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-describedby'))"))) == 18
-            for i in range(18):
+            for card in page.locator(".landing-pricing-card").all():
+                expect(card.get_by_text("POD Trends", exact=True)).to_be_visible()
+            expect(buttons).to_have_count(21)
+            assert len(set(buttons.evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-describedby'))"))) == 21
+            for i in range(21):
                 button = buttons.nth(i)
                 expect(button.locator("svg")).to_be_visible()
                 assert button.evaluate("""b => b.matches('li > button:first-child') &&
