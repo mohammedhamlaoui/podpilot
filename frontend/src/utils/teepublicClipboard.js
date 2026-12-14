@@ -25,6 +25,7 @@ function _persist(clip) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clip));
   } catch (err) {
     console.warn("[PodPilot] clipboard persist failed:", err?.message || err);
+    return null;
   }
   return clip;
 }

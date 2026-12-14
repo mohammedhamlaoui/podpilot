@@ -1,0 +1,25 @@
+.tp-toolbar-btn .tp-clipboard-done,
+.tp-toast.tp-clipboard-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #067249;
+}
+.tp-toast.tp-clipboard-feedback {
+  position: fixed;
+  inset: max(16px, env(safe-area-inset-top)) 16px auto auto;
+  z-index: 100000;
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px;
+  background: #ecfdf5;
+  border: 1px solid #a7e8ce;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgb(15 23 42 / 12%);
+  pointer-events: none;
+}
+.tp-clipboard-feedback svg, .tp-clipboard-done svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
