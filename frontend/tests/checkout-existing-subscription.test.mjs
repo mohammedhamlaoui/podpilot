@@ -51,7 +51,6 @@ async function scenario({ status, credits = false, failPortal = false, missingBi
       return { url: 'https://customer-portal.paddle.com/fixture' };
     } }),
     './Icon': exportsFor({ default: () => null }),
-    '../config/commercial': exportsFor({ GUARANTEE_CONFIRMED: false }),
     './PublicHeader': exportsFor({ default: () => null }),
     './PublicFooter': exportsFor({ default: () => null }),
     '../utils/useSeo': exportsFor({ useSeo: noOp }),

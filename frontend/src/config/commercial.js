@@ -4,9 +4,6 @@ export const SUBSCRIPTION_PRICES = Object.freeze({
   all_platforms: { monthly: 10.99, annual: 109.9, name: "Redbubble + TeePublic" },
 });
 
-// Enable only after Paddle confirms the operational refund workflow.
-export const GUARANTEE_CONFIRMED = import.meta.env.VITE_3_DAY_GUARANTEE_CONFIRMED === "true";
-
 export function formatUsd(amount) {
   return `$${Number(amount).toFixed(2)}`;
 }

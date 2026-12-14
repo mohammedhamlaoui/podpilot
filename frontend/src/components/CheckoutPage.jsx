@@ -11,7 +11,6 @@ import {
 } from "../lib/paddle";
 import { getCheckoutConfig, createBillingPortalSession } from "../api/client";
 import Icon from "./Icon";
-import { GUARANTEE_CONFIRMED } from "../config/commercial";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
 import { useSeo } from "../utils/useSeo";
@@ -625,8 +624,8 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       ? `${planInfo.name} for ${billingInfo.total}.`
                       : `Plan price: ${billingInfo.total}. Paddle will show applicable taxes and the final amount before payment.`}
                   </p>
-                  {GUARANTEE_CONFIRMED && !isAiCreditsCheckout && (
-                    <p className="checkout-guarantee-note"><ShieldCheck size={16} /> 3-day money-back guarantee. <a href="/refund-policy">Read the policy</a>.</p>
+                  {!isAiCreditsCheckout && (
+                    <p className="checkout-guarantee-note"><ShieldCheck size={16} /> 7-day money-back guarantee on your first subscription. <a href="/refund-policy">Read the policy</a>.</p>
                   )}
                 </div>
 

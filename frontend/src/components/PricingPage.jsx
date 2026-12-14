@@ -7,7 +7,7 @@ import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
 import { useSeo } from "../utils/useSeo";
 import { getCheckoutConfig, getMySubscription } from "../api/client";
-import { GUARANTEE_CONFIRMED, SUBSCRIPTION_PRICES, formatUsd } from "../config/commercial";
+import { SUBSCRIPTION_PRICES, formatUsd } from "../config/commercial";
 
 function UploadTimeEstimate() {
   const [designs, setDesigns] = useState(30);
@@ -154,14 +154,10 @@ const faqs = [
   { question: "What payment methods are supported?", answer: "Available payment methods are shown by Paddle at checkout and can vary by location and device." },
   { question: "Can I change plans?", answer: "Contact support if you want to change plan or billing cycle. We will confirm the available change and any billing effect before it takes effect." },
   { question: "Are AI credits limited?", answer: "Redbubble and TeePublic plans each include 50 AI credits per day. The combined plan includes 100 per day. Optional one-time AI listing credit packs are sold separately." },
-  ...(GUARANTEE_CONFIRMED ? [
-    { question: "What is the 3-day money-back guarantee?", answer: "For a first subscription purchase, request a refund within 72 hours of the successful payment. Read the Refund Policy for the request process. This voluntary guarantee does not limit mandatory consumer rights." },
-    { question: "How do I request a refund?", answer: "Email support@podpilot.space with your account email and Paddle receipt or contact Paddle buyer support. A cancellation alone does not submit a refund request." },
-    { question: "What happens after the first 3 days?", answer: "The voluntary satisfaction guarantee ends, but applicable statutory withdrawal and refund rights and Paddle's refund procedures may still apply." },
-    { question: "What happens after a refund?", answer: "Paddle processes approved refunds. Access linked to a fully refunded subscription ends when the related subscription is cancelled." },
-  ] : [
-    { question: "How do refunds work?", answer: "Refund requests are handled through Paddle. Contact support@podpilot.space or Paddle buyer support. Applicable statutory rights are preserved; see the Refund Policy." },
-  ]),
+  { question: "What is the 7-day money-back guarantee?", answer: "For a first subscription purchase, request a refund within 7 days (168 hours) of the successful payment. Read the Refund Policy for the request process. This voluntary guarantee does not limit mandatory consumer rights." },
+  { question: "How do I request a refund?", answer: "Email support@podpilot.space with your account email and Paddle receipt or contact Paddle buyer support. A cancellation alone does not submit a refund request." },
+  { question: "What happens after the first 7 days?", answer: "The voluntary satisfaction guarantee ends, but applicable statutory withdrawal and refund rights and Paddle's refund procedures may still apply." },
+  { question: "What happens after a refund?", answer: "Paddle processes approved refunds. Access linked to a fully refunded subscription ends when the related subscription is cancelled." },
 ];
 
 function normalizeCountryCode(value) {
@@ -560,9 +556,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                   <div className="plan-confidence">
                     <span><LockKeyhole size={15} aria-hidden="true" /> Secure checkout via Paddle</span>
                     <span><CheckCircle2 size={15} aria-hidden="true" /> Cancel renewal anytime</span>
-                    {GUARANTEE_CONFIRMED && (
-                      <a href="/refund-policy"><ShieldCheck size={15} aria-hidden="true" /> 3-day guarantee on your first subscription</a>
-                    )}
+                    <a href="/refund-policy"><ShieldCheck size={15} aria-hidden="true" /> <span>7-day money-back guarantee if you are not satisfied with your first subscription</span></a>
                   </div>
 
                   <ul>
@@ -655,37 +649,35 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
         </div>
       </section>
 
-      {GUARANTEE_CONFIRMED && (
-      <section className="pricing-guarantee-container">
-        <div className="pricing-guarantee-card">
-          <div className="pricing-guarantee-icon-wrapper">
-            <ShieldCheck size={28} strokeWidth={2} />
+    <section className="pricing-guarantee-container">
+      <div className="pricing-guarantee-card">
+        <div className="pricing-guarantee-icon-wrapper">
+          <ShieldCheck size={28} strokeWidth={2} />
+        </div>
+        <div className="pricing-guarantee-content">
+          <div className="pricing-guarantee-title-row">
+            <h2>7-Day Money-Back Guarantee</h2>
           </div>
-          <div className="pricing-guarantee-content">
-            <div className="pricing-guarantee-title-row">
-              <h2>3-Day Money-Back Guarantee</h2>
+          <p>
+            Subscribe with confidence. If PodPilot is not right for you, request a refund within your first 7 days of purchase, subject to our <a href="/refund-policy">Refund Policy</a> and applicable consumer rights.
+          </p>
+          <div className="pricing-guarantee-checkmarks">
+            <div className="pricing-guarantee-check-item">
+              <CheckCircle2 size={16} />
+              <span>7 days (168 hours) from first successful subscription payment</span>
             </div>
-            <p>
-              Subscribe with confidence. If PodPilot is not right for you, request a refund within your first 3 days of purchase, subject to our <a href="/refund-policy">Refund Policy</a> and applicable consumer rights.
-            </p>
-            <div className="pricing-guarantee-checkmarks">
-              <div className="pricing-guarantee-check-item">
-                <CheckCircle2 size={16} />
-                <span>72 hours from first successful subscription payment</span>
-              </div>
-              <div className="pricing-guarantee-check-item">
-                <CheckCircle2 size={16} />
-                <span>Request via PodPilot support or Paddle</span>
-              </div>
-              <div className="pricing-guarantee-check-item">
-                <CheckCircle2 size={16} />
-                <span>Statutory rights remain available where applicable</span>
-              </div>
+            <div className="pricing-guarantee-check-item">
+              <CheckCircle2 size={16} />
+              <span>Request via PodPilot support or Paddle</span>
+            </div>
+            <div className="pricing-guarantee-check-item">
+              <CheckCircle2 size={16} />
+              <span>Statutory rights remain available where applicable</span>
             </div>
           </div>
         </div>
-      </section>
-      )}
+      </div>
+    </section>
 
       {/* Accordion FAQ Section */}
       <section className="pricing-faq-section" id="faq">

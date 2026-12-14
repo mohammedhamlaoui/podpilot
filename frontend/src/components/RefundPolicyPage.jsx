@@ -1,5 +1,4 @@
 import { CreditCard, FileText, RotateCcw, ShieldCheck } from "lucide-react";
-import { GUARANTEE_CONFIRMED } from "../config/commercial";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
 import { useSeo } from "../utils/useSeo";
@@ -12,23 +11,19 @@ const policySections = [
       "You can cancel future renewals through your Paddle billing portal. Cancellation is separate from requesting a refund. A scheduled cancellation normally leaves paid access in place until the current billing period ends.",
     ],
   },
-  ...(GUARANTEE_CONFIRMED ? [{
-    title: "Voluntary 3-day money-back guarantee",
+  {
+    title: "Voluntary 7-day money-back guarantee",
     paragraphs: [
-      "For your first PodPilot subscription purchase, you may request a refund if the product is not right for you. Submit the request within 72 hours of the first successful subscription payment, measured from Paddle's transaction timestamp. This offer applies to the first monthly or annual subscription payment. It does not cover later renewals or separate AI credit purchases.",
+      "If you are not satisfied with your first PodPilot subscription, we offer a full refund. Submit the request within 7 days (168 hours) of the first successful subscription payment, measured from Paddle's transaction timestamp. This offer applies to the first monthly or annual subscription payment. It does not cover later renewals or separate AI credit purchases.",
       "To request a refund, email support@podpilot.space with your account email and Paddle receipt or transaction number, or contact Paddle buyer support. A cancellation by itself does not submit a refund request. PodPilot will submit eligible requests through Paddle's refund workflow. Paddle processes and may review the refund; payment return time depends on the payment method.",
       "After a full refund is approved, the associated subscription is cancelled and access to its paid features ends. Your account and historical billing records remain available as required for support and accounting.",
     ],
-  }] : []),
+  },
   {
     title: "Statutory rights and Paddle procedures",
     paragraphs: [
-      GUARANTEE_CONFIRMED
-        ? "The voluntary PodPilot guarantee does not replace, restrict, or override mandatory consumer withdrawal or refund rights. Applicable rights can continue after the commercial guarantee period. Paddle's refund policy and local law determine those rights, including rights relating to faulty or misdescribed products."
-        : "Mandatory consumer withdrawal and refund rights remain in effect. Paddle's refund policy and local law determine those rights, including rights relating to faulty or misdescribed products.",
-      GUARANTEE_CONFIRMED
-        ? "Paddle is the merchant of record and handles payment refunds. Requests outside the voluntary guarantee are still assessed under applicable law and Paddle's procedures. They are not automatically rejected because three days have passed."
-        : "Paddle is the merchant of record and handles payment refunds. Requests are assessed under applicable law and Paddle's procedures.",
+      "The voluntary PodPilot guarantee does not replace, restrict, or override mandatory consumer withdrawal or refund rights. Applicable rights can continue after the commercial guarantee period. Paddle's refund policy and local law determine those rights, including rights relating to faulty or misdescribed products.",
+      "Paddle is the merchant of record and handles payment refunds. Requests outside the voluntary guarantee are still assessed under applicable law and Paddle's procedures. After 7 days, you can no longer claim a refund under our satisfaction guarantee.",
     ],
   },
   {
@@ -56,10 +51,10 @@ export default function RefundPolicyPage() {
             <span>Billing and refunds</span>
           </div>
           <h1>Refund Policy</h1>
-          <p>Last updated: November 2026</p>
+          <p>Last updated: December 14, 2026</p>
           <div className="privacy-note" style={{ background: "rgba(124,58,237,0.05)", border: "1px solid rgba(124,58,237,0.15)", borderRadius: "8px", padding: "1rem", display: "flex", gap: "0.5rem", alignItems: "center", marginTop: "1rem" }}>
             <ShieldCheck size={18} strokeWidth={2.2} style={{ color: "#7C3AED" }} />
-            <span style={{ fontSize: "0.9rem" }}>{GUARANTEE_CONFIRMED ? "Our 3-day commercial guarantee adds to your mandatory consumer rights." : "Refund requests are handled through Paddle. Applicable consumer rights remain in effect."}</span>
+            <span style={{ fontSize: "0.9rem" }}>Our 7-day commercial guarantee adds to your mandatory consumer rights.</span>
           </div>
         </div>
       </section>
