@@ -8,10 +8,10 @@ import {
   CircleUserRound,
   Gift,
   Star,
-  Monitor,
-  LockKeyhole,
-  ListChecks,
-  FolderOpen,
+  Tags,
+  Copyright,
+  ScanSearch,
+  CloudUpload,
   TrendingUp,
   Stethoscope,
   ArrowRight,
@@ -47,10 +47,22 @@ const featurePoints = [
     detail: "Review your title, tags and description for missing keywords before you publish.",
     href: "/listing-doctor", action: "Review a listing",
   },
-  { icon: Monitor, title: "Your browser, your session", detail: "Uploads run through your own Chrome or Brave session." },
-  { icon: LockKeyhole, title: "No marketplace passwords", detail: "PodPilot does not store your marketplace passwords." },
-  { icon: ListChecks, title: "Review before upload", detail: "Check every listing before the extension starts uploading." },
-  { icon: FolderOpen, title: "Everything in one place", detail: "Keep design files and listing details in your workspace." },
+  {
+    icon: Tags, title: "AI listing generator",
+    detail: "Generate a title, tags and description from your design, then edit the draft before publishing.",
+  },
+  {
+    icon: Copyright, title: "AI copyright review",
+    detail: "Scan your design for potential copyright concerns and review what the AI flags.",
+  },
+  {
+    icon: ScanSearch, title: "Trademark checks",
+    detail: "Select highlighted words in your listing to see matching trademarks and open the records at the USPTO.",
+  },
+  {
+    icon: CloudUpload, title: "Automated bulk uploads",
+    detail: "Queue designs for Redbubble or TeePublic and let the browser extension upload them in sequence.",
+  },
 ];
 
 const customerReviews = [
