@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
+import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, TrendingUp, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "./Icon";
 import { openPaddleCheckout, isPaddleConfigured } from "../lib/paddle";
@@ -97,6 +97,10 @@ const sharedListingFeatures = [
   {
     id: "trademark", icon: ScanSearch, label: "Trademark checks",
     description: "See which listing terms match trademark records. Select a highlighted term to review the record at the USPTO.",
+  },
+  {
+    id: "pod-trends", icon: TrendingUp, label: "POD Trends",
+    description: "Explore trending US searches and their sources to find ideas for your next design. POD Trends is also available on the free plan.",
   },
 ];
 
