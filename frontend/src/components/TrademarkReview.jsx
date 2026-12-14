@@ -119,18 +119,22 @@ function CheckedListing({ result }) {
 export default function TrademarkReview({ results, designId, openReport }) {
   const matches = results.filter((r) => r.listing && r.matches?.length);
   const current = matches.find((r) => r.designId === designId);
+  const [dismissed, dismiss] = useState(null);
   const [chosen, choose] = useState(null);
   const panel = useRef(null);
   useEffect(() => {
     choose(null);
     if (panel.current) panel.current.scrollIntoView?.({ block: "nearest" });
   }, [results, designId]);
-  if (!matches.length || (!current && results.length === 1)) return null;
+  if (dismissed === results || !matches.length || (!current && results.length === 1)) return null;
   const result = matches.includes(chosen) ? chosen : current || matches[0];
   return <section ref={panel} className="tmr" aria-label="Trademark review">
     <div className="tmr-row">
       <strong><ShieldAlert size={18} /> Trademark check</strong>
-      <button type="button" onClick={openReport}>Full report ({results.reduce((n,r) => n + (r.matches?.length || 0), 0)})</button>
+      <button type="button" style={{ marginLeft: "auto" }} onClick={openReport}>Full report ({results.reduce((n,r) => n + (r.matches?.length || 0), 0)})</button>
+      <button type="button" className="tmr-dismiss" aria-label="Hide trademark check" title="Hide trademark check" onClick={() => dismiss(results)}>
+        <X size={18} aria-hidden="true" />
+      </button>
     </div>
     {results.length > 1 && <select aria-label="Checked listing with matches" value={matches.indexOf(result)}
       onChange={(e) => choose(matches[Number(e.target.value)])}>
