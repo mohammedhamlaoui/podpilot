@@ -14,7 +14,9 @@ const results = [
  {...record,status:"DEAD",serial:"12345678"},record,{matched_term:"moon",status:"DEAD"}]},
  {designId:"b",designLabel:"B",listing:{primary_tag:"Fox"},matches:[{matched_term:"fox",status:"UNKNOWN"}]}
 ];
-createRoot(document.querySelector('main')).render(<Review results={results} designId="a" openReport={()=>window.opened=true}/>);
+const root = createRoot(document.querySelector('main'));
+window.checkAgain = () => root.render(<Review results={[...results]} designId="a" openReport={()=>window.opened=true}/>);
+window.checkAgain();
 """
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     path = Path(folder)
@@ -44,6 +46,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         page.get_by_role("button",name="Fox · Check status").click()
         page.get_by_text("Full report (4)").click()
         assert page.evaluate("window.opened")
+        page.get_by_role("button", name="Hide trademark check").click()
+        expect(page.get_by_role("region", name="Trademark review")).to_have_count(0)
+        page.evaluate("window.checkAgain()")
+        expect(word).to_be_visible()
         print(width, "passed")
     browser.close()
 

@@ -70,3 +70,14 @@
 .tmr select {box-sizing:border-box;max-width:100%;min-width:0;background:white;color:#282939;border:1px solid #d5d2e0;border-radius:7px;padding:8px;font-size:13px}
 .tmr > select {width:100%;margin-top:8px}
 @media(max-width:540px){.tmr {padding:12px}.tmr .tmr-detail {padding:10px}.tmr button.tmr-word {padding:4px 6px}}
+
+.tmr .tmr-row button.tmr-dismiss {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #565d73;
+  border-radius: 8px;
+}
+.tmr .tmr-row button.tmr-dismiss:hover { color: #6326c6; background: #f3efff; }
