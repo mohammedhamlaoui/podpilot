@@ -12,6 +12,9 @@ import {
   LockKeyhole,
   ListChecks,
   FolderOpen,
+  TrendingUp,
+  Stethoscope,
+  ArrowRight,
 } from "lucide-react";
 import Icon from "./Icon";
 import ThemeToggle from "./ThemeToggle";
@@ -33,7 +36,17 @@ const navItems = [
   { label: "FAQ", href: "/pricing#faq" },
 ];
 
-const safetyPoints = [
+const featurePoints = [
+  {
+    icon: TrendingUp, title: "POD Trends", badge: "Free for all users",
+    detail: "Explore trending US searches and check their sources for your next design idea.",
+    href: "/dashboard/trends", action: "Explore POD Trends",
+  },
+  {
+    icon: Stethoscope, title: "Listing Doctor SEO",
+    detail: "Review your title, tags and description for missing keywords before you publish.",
+    href: "/listing-doctor", action: "Review a listing",
+  },
   { icon: Monitor, title: "Your browser, your session", detail: "Uploads run through your own Chrome or Brave session." },
   { icon: LockKeyhole, title: "No marketplace passwords", detail: "PodPilot does not store your marketplace passwords." },
   { icon: ListChecks, title: "Review before upload", detail: "Check every listing before the extension starts uploading." },
@@ -416,24 +429,26 @@ export default function LandingPage({ theme, setTheme }) {
 
       <HowItWorksVideoSection />
 
-      <section className="landing-section landing-safety">
+      <section id="features" className="landing-section landing-safety">
         <div className="landing-container landing-safety-grid">
           <div className="landing-safety-intro">
-            <span className="landing-safety-eyebrow">Built around your browser</span>
-            <h2>Keep the process moving. <span>Stay in control.</span></h2>
+            <span className="landing-safety-eyebrow">Features</span>
+            <h2>From design research <span>to upload.</span></h2>
             <p>
               Prepare a batch in PodPilot, review the details, then let the extension handle repeated upload steps in your browser session.
             </p>
           </div>
           <div className="landing-safety-list">
-            {safetyPoints.map(({ icon: PointIcon, title, detail }, index) => (
+            {featurePoints.map(({ icon: PointIcon, title, detail, badge, href, action }, index) => (
               <article key={title} className="landing-safety-point">
                 <div className="landing-safety-point-top">
                   <span className="landing-safety-point-icon"><PointIcon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
+                  {badge && <span className="feature-free">{badge}</span>}
                   <span className="landing-safety-point-number">0{index + 1}</span>
                 </div>
                 <h3>{title}</h3>
                 <p>{detail}</p>
+                {href && <a className="feature-action" href={href}>{action} <ArrowRight size={16} aria-hidden="true" /></a>}
               </article>
             ))}
           </div>

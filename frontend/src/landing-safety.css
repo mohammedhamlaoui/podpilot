@@ -205,3 +205,29 @@
     transition: none;
   }
 }
+
+.landing-page #features .landing-safety-point-top {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.landing-page .feature-free {
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 700;
+}
+.landing-page .feature-action {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: 14px;
+  color: #6d28d9;
+  font-size: 14px;
+  font-weight: 650;
+}
+.landing-page .feature-action:hover { text-decoration: underline; }
+[data-theme="dark"] .landing-page .feature-action { color: #c4b5fd; }
