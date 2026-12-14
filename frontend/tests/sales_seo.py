@@ -35,8 +35,24 @@ def file_for(path):
     return root / ((path.strip("/") or "index") + ".html")
 
 
+# Keep historical URLs working without routing readers through redirects.
+redirects = {}
+for line in (root / "_redirects").read_text().splitlines():
+    parts = line.split()
+    if len(parts) == 3 and parts[0].startswith("/") and parts[2] == "301":
+        redirects[parts[0]] = parts[1]
+assert redirects.items() >= {
+    "/redbubble-upload-automation": "/blog/redbubble-upload-automation",
+    "/teepublic-upload-automation": "/blog/teepublic-upload-automation",
+    "/blog/ai-listing-generator-for-print-on-demand": "/ai-listing-generator",
+}.items()
+assert not set(paths).intersection(redirects)
+assert set(redirects.values()) <= set(paths)
 for path in paths:
     soup = BeautifulSoup(file_for(path).read_text(encoding="utf-8"), "html.parser")
+    for anchor in soup.select("a[href]"):
+        target = anchor["href"].removeprefix(base).split("?")[0].split("#")[0]
+        assert target not in redirects, (path, target, redirects.get(target))
     assert not blocked(path), path
     assert len(soup.select("title")) == len(soup.select("h1")) == len(soup.select("link[rel=canonical]")) == 1, path
     assert len(soup.select("meta[name=description]")) == 1, path

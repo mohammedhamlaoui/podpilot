@@ -300,7 +300,7 @@ export const blogPosts = [
         points: ["Trademark terms", "Copyright risk", "Adult content", "Incorrect tags"],
       },
     ],
-    cta: "Use PodPilot to prepare listings once and upload batches with fewer repeated steps. Learn more on the [Redbubble upload automation page](/redbubble-upload-automation).",
+    cta: "Use PodPilot to prepare listings once and upload batches with fewer repeated steps. Learn more on the [Redbubble upload automation page](/blog/redbubble-upload-automation).",
   },
   {
     title: "Redbubble vs TeePublic: Which POD Marketplace Is Better for Sellers?",
@@ -401,7 +401,7 @@ export const blogPosts = [
       {
         heading: "Scaling Your Uploads Effortlessly with PodPilot",
         body:
-          "This is where PodPilot enters the picture to transform your print-on-demand workflow. PodPilot is a browser-native automation suite built specifically for independent sellers who want to publish their designs across both Redbubble and TeePublic without the exhausting manual labor. With PodPilot, you can import your design images and Excel or CSV metadata sheets, instantly matching your artwork with the exact titles, descriptions, and tags you prepared. If you don't have metadata ready, you can use our built-in [AI listing generator for print on demand](/ai-listing-generator) to instantly craft SEO-optimized listing fields tailored to your design. Before publishing, you can run our integrated [trademark checker](/blog/trademark-checker-for-print-on-demand) to identify registered phrases and protect your account from accidental violations. Once your batch is organized, you can use [Redbubble upload automation](/redbubble-upload-automation) and [TeePublic upload automation](/teepublic-upload-automation) through our browser extension to handle repeated form-filling inside your own browser session. PodPilot does not promise overnight riches or guaranteed sales, but it provides the essential tools to help you work faster, eliminate copy-paste fatigue, and manage your print-on-demand listings efficiently.",
+          "This is where PodPilot enters the picture to transform your print-on-demand workflow. PodPilot is a browser-native automation suite built specifically for independent sellers who want to publish their designs across both Redbubble and TeePublic without the exhausting manual labor. With PodPilot, you can import your design images and Excel or CSV metadata sheets, instantly matching your artwork with the exact titles, descriptions, and tags you prepared. If you don't have metadata ready, you can use our built-in [AI listing generator for print on demand](/ai-listing-generator) to instantly craft SEO-optimized listing fields tailored to your design. Before publishing, you can run our integrated [trademark checker](/blog/trademark-checker-for-print-on-demand) to identify registered phrases and protect your account from accidental violations. Once your batch is organized, you can use [Redbubble upload automation](/blog/redbubble-upload-automation) and [TeePublic upload automation](/blog/teepublic-upload-automation) through our browser extension to handle repeated form-filling inside your own browser session. PodPilot does not promise overnight riches or guaranteed sales, but it provides the essential tools to help you work faster, eliminate copy-paste fatigue, and manage your print-on-demand listings efficiently.",
         points: [
           "Import design sheets to instantly organize listing metadata",
           "Generate highly-optimized listing details using our AI generator",
@@ -560,7 +560,7 @@ export const blogPosts = [
       {
         heading: "Scaling Your Metadata Prep with PodPilot",
         body:
-          "While simple AI interfaces can generate one description at a time, scaling your print-on-demand store requires a batch workflow. PodPilot combines a bulk design manager with a built-in AI listing generator. You can upload an entire folder of designs, choose your target niche, and let the AI draft structured titles, descriptions, primary tags, and supporting tags for each file in the batch. This prepared metadata can then be reviewed and queued for [Redbubble upload automation](/redbubble-upload-automation) and [TeePublic upload automation](/teepublic-upload-automation). To find the right plan for your upload limits, explore our [pricing page](/pricing).",
+          "While simple AI interfaces can generate one description at a time, scaling your print-on-demand store requires a batch workflow. PodPilot combines a bulk design manager with a built-in AI listing generator. You can upload an entire folder of designs, choose your target niche, and let the AI draft structured titles, descriptions, primary tags, and supporting tags for each file in the batch. This prepared metadata can then be reviewed and queued for [Redbubble upload automation](/blog/redbubble-upload-automation) and [TeePublic upload automation](/blog/teepublic-upload-automation). To find the right plan for your upload limits, explore our [pricing page](/pricing).",
         points: [
           "Generate complete SEO metadata for entire design batches in parallel",
           "Avoid the tedious chore of manual copy-pasting",
@@ -654,7 +654,7 @@ export const blogPosts = [
       {
         heading: "Automating Niche Screening with PodPilot",
         body:
-          "To scale carefully, you need a workflow that screens entire batches before upload. PodPilot integrates trademark checks directly inside your design manager. When you import designs or generate metadata using our [AI listing generator for print on demand](/ai-listing-generator), you can run an informational Trademark Check in one click. The workflow highlights potentially risky terms for review. Once your catalog is reviewed, you can move it to the [Redbubble upload automation](/redbubble-upload-automation) and [TeePublic upload automation](/teepublic-upload-automation) queues. Review our [pricing page](/pricing) to select a plan that fits your workflow.",
+          "To scale carefully, you need a workflow that screens entire batches before upload. PodPilot integrates trademark checks directly inside your design manager. When you import designs or generate metadata using our [AI listing generator for print on demand](/ai-listing-generator), you can run an informational Trademark Check in one click. The workflow highlights potentially risky terms for review. Once your catalog is reviewed, you can move it to the [Redbubble upload automation](/blog/redbubble-upload-automation) and [TeePublic upload automation](/blog/teepublic-upload-automation) queues. Review our [pricing page](/pricing) to select a plan that fits your workflow.",
         points: [
           "Check titles, descriptions, and tag blocks for trademark risks in bulk",
           "See Live and Dead trademark matches clearly classified inside your queue",
@@ -796,7 +796,7 @@ export const blogPosts = [
         ],
       },
     ],
-    cta: "Prepare your Redbubble batch in PodPilot, compare [pricing](/pricing), or read the [TeePublic upload automation](/teepublic-upload-automation) workflow next.",
+    cta: "Prepare your Redbubble batch in PodPilot, compare [pricing](/pricing), or read the [TeePublic upload automation](/blog/teepublic-upload-automation) workflow next.",
     faqs: [
       {
         q: "How should I use Redbubble upload automation?",
@@ -936,7 +936,7 @@ export const blogPosts = [
         ],
       },
     ],
-    cta: "Prepare your TeePublic queue in PodPilot, compare [pricing](/pricing), or review the [Redbubble upload automation](/redbubble-upload-automation) workflow too.",
+    cta: "Prepare your TeePublic queue in PodPilot, compare [pricing](/pricing), or review the [Redbubble upload automation](/blog/redbubble-upload-automation) workflow too.",
     faqs: [
       {
         q: "Can I automate uploads to TeePublic?",
