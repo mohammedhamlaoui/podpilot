@@ -336,8 +336,8 @@
   .pricing-page .upload-estimate { grid-template-columns: 1fr; }
 }
 
-.pricing-page .landing-pricing-card li:has(.doctor-info) { position: relative; }
-.pricing-page .doctor-info {
+.pricing-page .landing-pricing-card li:has(.pricing-feature-info) { position: relative; }
+.pricing-page .pricing-feature-info {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -351,9 +351,9 @@
   border-radius: 50%;
   cursor: help;
 }
-[data-theme="dark"] .pricing-page .doctor-info { color: #c9abff; }
-.pricing-page .doctor-info:is(:hover,:focus-visible,[aria-expanded="true"]) { background: #9354ed22; }
-.pricing-page .doctor-info [role="tooltip"] {
+[data-theme="dark"] .pricing-page .pricing-feature-info { color: #c9abff; }
+.pricing-page .pricing-feature-info:is(:hover,:focus-visible,[aria-expanded="true"]) { background: #9354ed22; }
+.pricing-page .pricing-feature-info [role="tooltip"] {
   position: absolute;
   inset: auto 0 100%;
   z-index: 4;
@@ -370,4 +370,7 @@
   white-space: normal;
   box-shadow: 0 8px 24px #12072133;
 }
-.pricing-page .doctor-info [hidden] { display: none; }
+.pricing-page .pricing-feature-info [hidden] { display: none; }
+
+.pricing-page .pricing-feature-info { position: static; margin-inline-start: 2px; }
+.pricing-page .pricing-feature-info > svg { width: 16px; height: 16px; margin: 0; color: inherit; }

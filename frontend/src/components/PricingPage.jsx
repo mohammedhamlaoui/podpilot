@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
+import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "./Icon";
 import { openPaddleCheckout, isPaddleConfigured } from "../lib/paddle";
@@ -38,14 +38,14 @@ function UploadTimeEstimate() {
 
 const doctorLabel = "Listing Doctor SEO review";
 
-function DoctorInfo({ planId }) {
+function FeatureInfo({ planId, feature: { id: key, icon: SymbolIcon, label, description } }) {
   const [open, setOpen] = useState(false);
-  const id = `doctor-info-${planId}`;
+  const id = `${key}-info-${planId}`;
   return (
     <button
       type="button"
-      className="doctor-info"
-      aria-label="How Listing Doctor works"
+      className="pricing-feature-info"
+      aria-label={key === "doctor" ? "How Listing Doctor works" : `About ${label}`}
       aria-describedby={id}
       aria-expanded={open}
       onPointerEnter={e => { if (e.pointerType === "mouse") setOpen(true); }}
@@ -59,19 +59,45 @@ function DoctorInfo({ planId }) {
       }}
       onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
     >
-      <Info size={16} aria-hidden="true" />
+      <SymbolIcon size={16} aria-hidden="true" />
       <span role="tooltip" id={id} hidden={!open}>
-        Listing Doctor reviews your title, tags and description, then suggests keywords that match what shoppers search for. Better SEO can help more buyers find your designs and improve your chances of a sale.
+        {description}
       </span>
     </button>
   );
 }
 
+function uploadFeature(platform) {
+  return {
+    id: "uploads", icon: CloudUpload, label: `Unlimited automated uploads to ${platform}`,
+    description: `Prepare your designs in PodPilot, then use the Chrome extension to fill upload forms on ${platform}. Marketplace limits still apply.`,
+  };
+}
+
+function creditsFeature(count) {
+  return {
+    id: "credits", icon: Sparkles, label: `${count} AI credits per day`,
+    description: `You get ${count} credits each day to use with PodPilot’s AI tools, including listing generation.`,
+  };
+}
+
 const sharedListingFeatures = [
-  "AI-generated titles, tags & descriptions",
-  doctorLabel,
-  "AI copyright review",
-  "Trademark checks",
+  {
+    id: "listing", icon: Tags, label: "AI-generated titles, tags & descriptions",
+    description: "Generate a draft title, tags and description from your design. Review and edit the details before uploading.",
+  },
+  {
+    id: "doctor", icon: Stethoscope, label: doctorLabel,
+    description: "Listing Doctor reviews your title, tags and description, then suggests keywords that match what shoppers search for. Better SEO can help more buyers find your designs and improve your chances of a sale.",
+  },
+  {
+    id: "copyright", icon: Copyright, label: "AI copyright review",
+    description: "Flag possible copyright concerns in your design for review. This check cannot confirm permission to use artwork.",
+  },
+  {
+    id: "trademark", icon: ScanSearch, label: "Trademark checks",
+    description: "See which listing terms match trademark records. Select a highlighted term to review the record at the USPTO.",
+  },
 ];
 
 const pricingPlans = [
@@ -79,8 +105,8 @@ const pricingPlans = [
     name: "Redbubble",
     planId: "redbubble",
     details: [
-      "Unlimited automated uploads to Redbubble",
-      "50 AI credits per day",
+      uploadFeature("Redbubble"),
+      creditsFeature(50),
       ...sharedListingFeatures,
     ],
   },
@@ -88,8 +114,8 @@ const pricingPlans = [
     name: "Redbubble + TeePublic",
     planId: "all_platforms",
     details: [
-      "Unlimited automated uploads to both platforms",
-      "100 AI credits per day",
+      uploadFeature("both platforms"),
+      creditsFeature(100),
       ...sharedListingFeatures,
     ],
     featured: true,
@@ -98,8 +124,8 @@ const pricingPlans = [
     name: "TeePublic",
     planId: "teepublic",
     details: [
-      "Unlimited automated uploads to TeePublic",
-      "50 AI credits per day",
+      uploadFeature("TeePublic"),
+      creditsFeature(50),
       ...sharedListingFeatures,
     ],
   },
@@ -541,9 +567,9 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
 
                   <ul>
                     {plan.details.map((detail) => (
-                      <li key={detail}>
+                      <li key={detail.id}>
                         <Icon name="check" />
-                        <span>{detail}{detail === doctorLabel && <DoctorInfo planId={plan.planId} />}</span>
+                        <span>{detail.label}{"\u2060"}<FeatureInfo planId={plan.planId} feature={detail} /></span>
                       </li>
                     ))}
                   </ul>
