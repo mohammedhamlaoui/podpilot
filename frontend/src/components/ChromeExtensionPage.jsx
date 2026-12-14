@@ -67,10 +67,11 @@ export default function ChromeExtensionPage() {
         <section className="extension-setup">
           <h2>From design files to upload queues</h2>
           <ol>
-            <li>Add designs and listing details in the PodPilot dashboard. You can import spreadsheet metadata or draft copy with the <a href="/ai-listing-generator">AI listing generator</a>.</li>
+            <li>Add designs and listing details in the PodPilot dashboard. You can <a href="/blog/prepare-excel-metadata-for-pod-uploads">import spreadsheet metadata</a> or draft copy with the <a href="/ai-listing-generator">AI listing generator</a>.</li>
             <li>Sign in to PodPilot and the marketplace you want to use in the same Chrome browser.</li>
             <li>Start the relevant upload queue and check your listings and marketplace settings.</li>
           </ol>
+          <p>Choosing a setup? <a href="/blog/browser-extension-vs-desktop-pod-upload-tools">Compare browser extensions and desktop upload tools</a>.</p>
           <p>Uploads require a PodPilot account with upload access. <a href="/help">See the setup and troubleshooting FAQs</a> or <a href="/pricing">view plans</a>.</p>
           <p>PodPilot is independent software. Redbubble and TeePublic do not endorse or operate it.</p>
         </section>
