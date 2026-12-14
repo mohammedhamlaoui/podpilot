@@ -568,8 +568,8 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                   <ul>
                     {plan.details.map((detail) => (
                       <li key={detail.id}>
-                        <Icon name="check" />
-                        <span>{detail.label}{"\u2060"}<FeatureInfo planId={plan.planId} feature={detail} /></span>
+                        <FeatureInfo planId={plan.planId} feature={detail} />
+                        <span>{detail.label}</span>
                       </li>
                     ))}
                   </ul>

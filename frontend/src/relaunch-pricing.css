@@ -341,7 +341,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  vertical-align: middle;
+  position: static;
+  flex: none;
+  margin: -4px -5px;
   width: 26px;
   height: 26px;
   padding: 0;
@@ -372,5 +374,4 @@
 }
 .pricing-page .pricing-feature-info [hidden] { display: none; }
 
-.pricing-page .pricing-feature-info { position: static; margin-inline-start: 2px; }
 .pricing-page .pricing-feature-info > svg { width: 16px; height: 16px; margin: 0; color: inherit; }

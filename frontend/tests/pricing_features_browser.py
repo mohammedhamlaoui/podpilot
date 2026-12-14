@@ -28,6 +28,8 @@ with sync_playwright() as pw:
             for i in range(18):
                 button = buttons.nth(i)
                 expect(button.locator("svg")).to_be_visible()
+                assert button.evaluate("""b => b.matches('li > button:first-child') &&
+                    b.getBoundingClientRect().right <= b.nextElementSibling.getBoundingClientRect().left""")
                 if width < 500:
                     button.tap()
                 else:
