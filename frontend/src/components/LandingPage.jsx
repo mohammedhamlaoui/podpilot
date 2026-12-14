@@ -7,7 +7,6 @@ import {
   LogOut,
   CircleUserRound,
   Gift,
-  Star,
   Tags,
   Copyright,
   ScanSearch,
@@ -62,21 +61,6 @@ const featurePoints = [
   {
     icon: CloudUpload, title: "Automated bulk uploads",
     detail: "Queue designs for Redbubble or TeePublic and let the browser extension upload them in sequence.",
-  },
-];
-
-const customerReviews = [
-  {
-    name: "James Anderson",
-    quote: "PodPilot has made managing my print-on-demand designs so much easier. I love how everything is organized in one place, and the AI tools save me time when preparing my listings. It's simple to use, practical, and definitely worth trying. Highly recommended!",
-  },
-  {
-    name: "Ethan Parker",
-    quote: "What I love most about PodPilot is how much time it saves me. Managing my Redbubble and TeePublic designs is now much easier, and the AI listing tools make the whole process smoother. The interface is clean, everything is easy to find, and it has become a useful part of my workflow. Definitely recommend it!",
-  },
-  {
-    name: "Youssef Mansour",
-    quote: "PodPilot makes managing my designs much easier. I love how simple it is to use and how everything is organized in one place. Definitely recommend it!",
   },
 ];
 
@@ -462,33 +446,6 @@ export default function LandingPage({ theme, setTheme }) {
                 <p>{detail}</p>
                 {href && <a className="feature-action" href={href}>{action} <ArrowRight size={16} aria-hidden="true" /></a>}
               </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section landing-section-soft landing-reviews" id="reviews">
-        <div className="landing-container">
-          <div className="landing-section-heading">
-            <span className="landing-reviews-eyebrow">Community feedback</span>
-            <h2>A little less work. A better workflow.</h2>
-            <p>What sellers say about organizing designs and preparing listings with PodPilot.</p>
-          </div>
-          <div className="landing-customer-reviews">
-            {customerReviews.map((review) => (
-              <figure className="landing-customer-review" key={review.name}>
-                <figcaption>
-                  <span className="landing-review-avatar" aria-hidden="true">{review.name.split(" ").map((part) => part[0]).join("")}</span>
-                  <strong>{review.name}</strong>
-                </figcaption>
-                <div className="landing-review-rating" aria-label="5 out of 5 stars">
-                  <span className="landing-review-stars" aria-hidden="true">
-                    {[1, 2, 3, 4, 5].map((star) => <Star key={star} size={17} fill="currentColor" strokeWidth={1.5} />)}
-                  </span>
-                  <span className="landing-review-score">5/5</span>
-                </div>
-                <blockquote><p>{review.quote}</p></blockquote>
-              </figure>
             ))}
           </div>
         </div>
