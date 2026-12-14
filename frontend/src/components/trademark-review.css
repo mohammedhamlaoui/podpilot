@@ -81,3 +81,24 @@
   border-radius: 8px;
 }
 .tmr .tmr-row button.tmr-dismiss:hover { color: #6326c6; background: #f3efff; }
+
+.tmr[hidden] { display: none; }
+button.tmr-show {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 9px 14px;
+  border: 1px solid #dcd0fa;
+  border-radius: 9px;
+  background: #f7f4ff;
+  color: #6326c6;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.tmr-show:hover { background: #ede6ff; }
+button.tmr-show:focus-visible { outline: 3px solid #8954eb; outline-offset: 3px; }

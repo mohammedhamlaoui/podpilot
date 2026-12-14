@@ -126,21 +126,33 @@ export default function TrademarkReview({ results, designId, openReport }) {
     choose(null);
     if (panel.current) panel.current.scrollIntoView?.({ block: "nearest" });
   }, [results, designId]);
-  if (dismissed === results || !matches.length || (!current && results.length === 1)) return null;
+  const hidden = dismissed === results;
+  if (!matches.length || (!current && results.length === 1)) return null;
   const result = matches.includes(chosen) ? chosen : current || matches[0];
-  return <section ref={panel} className="tmr" aria-label="Trademark review">
-    <div className="tmr-row">
-      <strong><ShieldAlert size={18} /> Trademark check</strong>
-      <button type="button" style={{ marginLeft: "auto" }} onClick={openReport}>Full report ({results.reduce((n,r) => n + (r.matches?.length || 0), 0)})</button>
-      <button type="button" className="tmr-dismiss" aria-label="Hide trademark check" title="Hide trademark check" onClick={() => dismiss(results)}>
-        <X size={18} aria-hidden="true" />
+  return <>
+    {hidden && (
+      <button type="button" className="tmr-show" autoFocus aria-label="Show results for trademark check"
+        onClick={() => {
+          dismiss(null);
+          requestAnimationFrame(() => panel.current?.focus());
+        }}>
+        <ShieldAlert size={16} aria-hidden="true" /> Show results
       </button>
-    </div>
-    {results.length > 1 && <select aria-label="Checked listing with matches" value={matches.indexOf(result)}
-      onChange={(e) => choose(matches[Number(e.target.value)])}>
-      {matches.map((r,i) => <option key={i} value={i}>{i+1}. {r.designLabel || "Untitled design"}</option>)}
-    </select>}
-    {results.some((r) => r.failed_terms?.length || r.errors?.length) && <p role="alert">Some checks failed. See the full report.</p>}
-    <CheckedListing key={results.indexOf(result)} result={result} />
-  </section>;
+    )}
+    <section ref={panel} hidden={hidden} tabIndex={-1} className="tmr" aria-label="Trademark review">
+      <div className="tmr-row">
+        <strong><ShieldAlert size={18} /> Trademark check</strong>
+        <button type="button" style={{ marginLeft: "auto" }} onClick={openReport}>Full report ({results.reduce((n,r) => n + (r.matches?.length || 0), 0)})</button>
+        <button type="button" className="tmr-dismiss" aria-label="Hide trademark check" title="Hide trademark check" onClick={() => dismiss(results)}>
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {results.length > 1 && <select aria-label="Checked listing with matches" value={matches.indexOf(result)}
+        onChange={(e) => choose(matches[Number(e.target.value)])}>
+        {matches.map((r,i) => <option key={i} value={i}>{i+1}. {r.designLabel || "Untitled design"}</option>)}
+      </select>}
+      {results.some((r) => r.failed_terms?.length || r.errors?.length) && <p role="alert">Some checks failed. See the full report.</p>}
+      <CheckedListing key={results.indexOf(result)} result={result} />
+    </section>
+  </>;
 }
