@@ -18841,6 +18841,11 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 
 /* TeePublic commercial automation landing page */
 .tp-tool-page {
+  --rb-panel: #faf9fc;
+  --rb-highlight: #fbfaff;
+  --rb-soft: #f7f5fa;
+  --rb-frame: #d8cfeb;
+  --rb-edge: #c9b4f7;
   --rb-bg: #fdfcff;
   --rb-bg-deep: #f5f3f9;
   --rb-surface: #ffffff;
@@ -18856,6 +18861,35 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
     radial-gradient(circle at 12% 2%, rgb(113 56 232 / 0.08), transparent 26rem),
     radial-gradient(circle at 88% 8%, rgb(28 22 41 / 0.04), transparent 24rem),
     var(--rb-bg);
+}
+
+[data-theme="dark"] .rb-tool-page {
+  color-scheme: dark;
+  --rb-bg: #100e17;
+  --rb-bg-deep: #161320;
+  --rb-surface: #211c2e;
+  --rb-surface-raised: #2e2442;
+  --rb-line: #433950;
+  --rb-line-bright: #9274c2;
+  --rb-text: #f7f4ff;
+  --rb-muted: #c8c0d8;
+  --rb-accent: #c4a5ff;
+  --rb-accent-soft: rgb(164 113 255 / 0.15);
+  --rb-success: #64e1b4;
+  --rb-panel: var(--rb-bg-deep);
+  --rb-highlight: var(--rb-surface-raised);
+  --rb-soft: var(--rb-bg-deep);
+  --rb-frame: var(--rb-line);
+  --rb-edge: var(--rb-line-bright);
+}
+
+[data-theme="dark"] .rb-tool-page .landing-nav {
+  background: rgb(16 14 23 / 0.96);
+}
+
+[data-theme="dark"] .tp-tool-settings-board {
+  background: var(--rb-surface);
+  color: var(--rb-text);
 }
 
 .tp-tool-page .landing-nav {
@@ -18886,7 +18920,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 }
 
 .tp-tool-hero-visual {
-  border-color: #d8cfeb;
+  border-color: var(--rb-frame);
   box-shadow: 0 34px 85px rgb(48 32 76 / 0.18), 0 0 0 9px rgb(113 56 232 / 0.04);
   transform: perspective(1200px) rotateY(2deg) rotateX(0.5deg);
 }
@@ -18902,7 +18936,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.01em;
-  background: #fff;
+  background: var(--rb-surface);
 }
 
 .tp-tool-visual-label img {
@@ -18925,9 +18959,9 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 .tp-tool-official-note {
   margin: 0;
   padding: 30px;
-  border: 1px solid #d9cfec;
+  border: 1px solid var(--rb-frame);
   border-radius: 18px;
-  background: #fff;
+  background: var(--rb-surface);
   box-shadow: 0 18px 48px rgb(40 27 66 / 0.08);
 }
 
@@ -18970,7 +19004,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   color: var(--rb-muted);
   font-size: 12px;
   font-weight: 750;
-  background: #faf9fc;
+  background: var(--rb-panel);
 }
 
 .tp-tool-pipeline svg {
@@ -18978,7 +19012,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 }
 
 .tp-tool-ai-section {
-  background: #fff;
+  background: var(--rb-surface);
 }
 
 .tp-tool-before-after > div {
@@ -18989,7 +19023,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 .tp-tool-before-after .is-after {
   background:
     linear-gradient(145deg, rgb(113 56 232 / 0.1), transparent 68%),
-    #fbfaff;
+    var(--rb-highlight);
 }
 
 .tp-tool-workflow-section {
@@ -19131,7 +19165,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 22px;
-  background: #faf9fc;
+  background: var(--rb-panel);
 }
 
 .tp-tool-product-chips span {
@@ -19145,7 +19179,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   color: var(--rb-text);
   font-size: 11px;
   font-weight: 750;
-  background: #fff;
+  background: var(--rb-surface);
 }
 
 .tp-tool-product-chips svg {
@@ -19169,20 +19203,20 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
   color: var(--rb-accent);
   font-size: 11px;
   font-weight: 800;
-  background: #fff;
+  background: var(--rb-surface);
 }
 
 .tp-tool-extension-section {
-  background: #f7f5fa;
+  background: var(--rb-soft);
 }
 
 .tp-tool-extension-mark {
-  border-color: #c9b4f7;
+  border-color: var(--rb-edge);
   box-shadow: 0 18px 48px rgb(45 31 70 / 0.09);
 }
 
 .tp-tool-audience-section {
-  background: #fff;
+  background: var(--rb-surface);
 }
 
 .tp-tool-audience-grid {
@@ -19206,7 +19240,7 @@ html:has(.landing-nav), body:has(.landing-nav) { overflow-x: clip; }
 .tp-tool-final-cta {
   background:
     radial-gradient(circle at 50% 115%, rgb(113 56 232 / 0.2), transparent 32rem),
-    #fff;
+    var(--rb-surface);
 }
 
 .tp-tool-page .rb-tool-faq-list details p {
