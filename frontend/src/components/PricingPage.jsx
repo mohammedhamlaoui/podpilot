@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, TrendingUp, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole, CreditCard } from "lucide-react";
+import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, TrendingUp, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "./Icon";
 import { openPaddleCheckout, isPaddleConfigured } from "../lib/paddle";
@@ -645,14 +645,6 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
           </div>
         </div>
       </section>
-      <section className="relaunch-trust">
-        <div className="landing-container relaunch-trust-grid">
-          <div><LockKeyhole size={21} /><strong>Your marketplace sign-ins stay in your browser</strong><p>PodPilot does not ask you to store Redbubble or TeePublic passwords in the app.</p></div>
-          <div><CreditCard size={21} /><strong>Billing through Paddle</strong><p>See your plan, billing interval, and the final payment total before you subscribe.</p></div>
-          <div><ShieldCheck size={21} /><strong>Clear help and policies</strong><p>Questions about billing? <a href="/contact">Contact support</a> or read the <a href="/refund-policy">Refund Policy</a>.</p></div>
-        </div>
-      </section>
-
     <section className="pricing-guarantee-container">
       <div className="pricing-guarantee-card">
         <div className="pricing-guarantee-icon-wrapper">
