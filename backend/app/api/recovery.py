@@ -208,18 +208,18 @@ def render(letter, plan, link, unsubscribe, address=""):
 <body style="margin:0;background:#f5f5fa">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{escape(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f5f5fa"><tr><td align="center" style="padding:14px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:540px;border:1px solid #e6e5f1;border-radius:18px;font-family:Arial,Helvetica,sans-serif;color:#191633">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:540px;border:1px solid #e6e5f1;border-radius:18px;font-family:'Segoe UI',Tahoma,Verdana,sans-serif;color:#191633">
 <tr><td style="padding:18px 22px 14px;border-bottom:1px solid #edecf5">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td><img width="36" height="36" src="{escape(logo)}" alt="" style="display:block;width:36px;height:36px"></td>
-<td style="padding-left:8px;font:bold 21px Arial,sans-serif;letter-spacing:-.7px;color:#221c3c">Pod<span style="color:#6434ce">Pilot</span></td>
+<td style="padding-left:8px;font:bold 21px 'Trebuchet MS','Segoe UI',sans-serif;letter-spacing:-.7px;color:#221c3c">Pod<span style="color:#6434ce">Pilot</span></td>
 </tr></table></td></tr>
 <tr><td style="padding:22px 22px 18px;overflow-wrap:anywhere">
 <div style="font-size:13px;font-weight:bold;color:#5830b9;line-height:20px"><span aria-hidden="true">&#10022;</span>&nbsp; {plan_name} automation</div>
-<h1 style="margin:7px 0 10px;font-size:30px;line-height:35px;letter-spacing:-.9px;color:#191633">{title}</h1>
+<h1 style="margin:7px 0 10px;font-family:'Trebuchet MS','Segoe UI',sans-serif;font-size:30px;line-height:36px;letter-spacing:-.5px;color:#191633">{title}</h1>
 <p style="margin:0 0 18px;color:#49465f;font-size:16px;line-height:24px">{escape(body).replace(chr(10), '<br>')}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" bgcolor="#602cca" style="border-radius:11px">
-<a href="{escape(link)}" style="display:block;padding:14px 10px;color:#ffffff;text-decoration:none;font:bold 17px/22px Arial,sans-serif">{escape(button)} &nbsp;&#8594;</a>
+<a href="{escape(link)}" style="display:block;padding:14px 10px;color:#ffffff;text-decoration:none;font:bold 17px/22px 'Trebuchet MS','Segoe UI',sans-serif">{escape(button)} &nbsp;&#8594;</a>
 </td></tr></table>
 <p style="margin:12px 0 0;text-align:center;color:#514e68;font-size:13px;line-height:19px"><span style="color:#13775b;font-weight:bold">&#10003;</span>&nbsp; {hint}</p>
 </td></tr>
