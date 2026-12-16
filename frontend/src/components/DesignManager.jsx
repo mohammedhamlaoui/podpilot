@@ -2922,7 +2922,7 @@ export default function DesignManager({
                       required
                     />
                   </label>
-                  <label className="copy-link-field">
+                  <label className="tp-field rb-copy-link">
                     <span className="copy-link-label">
                       Copy Link <span className="req-asterisk">*</span>
                       <a

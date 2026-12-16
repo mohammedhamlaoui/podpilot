@@ -727,7 +727,9 @@ dialog.pp-listing-result {
 .rb-editor-body .tp-info-tab, .rb-editor-body .tp-field { grid-template-columns:minmax(0,1fr); min-width:0; }
 .rb-editor-body .tp-field textarea[rows="1"] { min-height:42px; }
 .rb-editor-body .req-asterisk { font-style:normal; }
-.rb-editor-body .copy-link-field { display:grid; gap:7px; min-width:0; }
+.rb-editor-body .tp-info-tab > * { grid-column:1 / -1; }
+.rb-editor-body .rb-copy-link .copy-link-label { flex-wrap:wrap; gap:6px; }
+.rb-editor-body .rb-copy-link .form-hint { color:var(--pp-muted); font-size:12px; }
 .rb-editor-body .copy-link-row input { min-width:0; }
 .rb-editor-body .sticker-color-card { margin-top:14px; }
 .pp-main .redbubble-edit-page .edit-actions { margin-top:24px; padding-right:60px; flex-wrap:wrap; }
