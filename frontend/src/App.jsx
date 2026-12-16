@@ -1597,6 +1597,19 @@ function WorkspaceApp({ theme, setTheme }) {
   }, [isAuthenticated, userId, refreshSubscriptionAfterCheckout]);
 
   useEffect(() => {
+    if (isAuthenticated && window.location.pathname !== "/checkout") {
+      const raw = sessionStorage.getItem("ppPendingReward");
+      if (raw) {
+        sessionStorage.removeItem("ppPendingReward");
+        try {
+          const pending = JSON.parse(raw);
+          if (pending.until > Date.now() && pending.token && ["teepublic","redbubble","all-platforms"].includes(pending.plan)) {
+            window.location.replace("/checkout?plan="+pending.plan+"&billing=monthly#reward="+encodeURIComponent(pending.token));
+            return;
+          }
+        } catch { /* Ignore stale browser state. */ }
+      }
+    }
     if (isAuthenticated && ["/login", "/signup"].includes(window.location.pathname)) {
       window.history.replaceState(null, "", "/dashboard" + window.location.search + window.location.hash);
     }

@@ -7,9 +7,11 @@ services:
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "172.18.0.2"]
     env_file:
       - /etc/podpilot/backend.env
+      - /etc/podpilot/recovery.env
     restart: unless-stopped
     init: true
     volumes:
+      - /var/lib/podpilot-recovery:/var/lib/podpilot-recovery:rw
       - /var/lib/podpilot-trends:/var/lib/podpilot-trends:rw
       - /var/lib/podpilot-pinterest:/var/lib/podpilot-pinterest:rw
     read_only: true
@@ -28,6 +30,24 @@ services:
         max-file: "5"
     networks:
       - internal
+
+  checkout-recovery:
+    image: podpilot-api:local
+    command: ["python", "-m", "scripts.checkout_recovery"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    env_file:
+      - /etc/podpilot/backend.env
+      - /etc/podpilot/recovery.env
+    volumes:
+      - /var/lib/podpilot-recovery:/var/lib/podpilot-recovery:rw
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    networks: [internal]
 
   caddy:
     image: caddy:2-alpine

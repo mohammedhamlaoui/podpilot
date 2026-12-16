@@ -410,7 +410,7 @@ export async function openPaddleCheckout({
         mode,
         selectedPriceId: resolvedPriceId,
         payloadKeys: Object.keys(checkoutPayload).filter((key) => checkoutPayload[key] !== undefined),
-        itemKeys: Object.keys(checkoutPayload.items[0]),
+        itemKeys: Object.keys(checkoutPayload.items?.[0] || {}),
         hasCustomerEmail: Boolean(checkoutCustomer?.email),
         countryCode: checkoutCustomer?.address?.countryCode || "",
       });
@@ -459,7 +459,7 @@ export async function openPaddleCheckout({
       billing: normalizedBillingCycle,
       selectedPriceId: resolvedPriceId,
       payloadKeys: Object.keys(checkoutPayload).filter((key) => checkoutPayload[key] !== undefined),
-      itemKeys: Object.keys(checkoutPayload.items[0]),
+      itemKeys: Object.keys(checkoutPayload.items?.[0] || {}),
     });
     throw normalizeCheckoutError(error);
   }
