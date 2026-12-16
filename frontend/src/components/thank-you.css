@@ -1,0 +1,74 @@
+.thank-you-page-root {
+  --welcome-ink: #271b46;
+  --welcome-copy: #625974;
+  --welcome-purple: #7336e2;
+  --welcome-base: #fff;
+}
+[data-theme="dark"] .thank-you-page-root {
+  --welcome-ink: #faf6ff;
+  --welcome-copy: #cdc5dc;
+  --welcome-purple: #bf9aff;
+  --welcome-base: #191523;
+}
+.thank-you-page-root .thank-you-hero {
+  padding: 32px 12px 48px;
+  background: radial-gradient(ellipse at 50% 30%, #a67aff26, transparent 70%);
+}
+.party-pilot { width: min(360px,100%); margin-bottom: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pilot-bounce { transform-origin: center; animation: pilot-hop 1.8s ease-in-out 2; }
+  @keyframes pilot-hop {
+    50% { transform: translateY(-7px) rotate(-5deg); }
+  }
+}
+.thank-you-page-root .thank-you-hero h1 {
+  font-size: clamp(36px,5vw,68px);
+  letter-spacing: -.055em;
+  line-height: 1.08;
+  font-weight: 850;
+  color: var(--welcome-ink);
+  margin: 0;
+}
+.thank-you-hero h1 span { color: var(--welcome-purple) !important; }
+.thank-you-page-root .thank-you-subtitle {
+  max-width: 510px;
+  margin: 18px auto 26px;
+  color: var(--welcome-copy);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.thank-you-page-root .thank-you-hero-ctas { margin: 0; }
+.thank-you-page-root .thank-you-hero-ctas .landing-btn { border-radius: 16px; }
+.thank-you-page-root .thank-you-steps-section { padding: 16px 0 64px; }
+.thank-you-page-root .thank-you-section-header { margin-bottom: 26px; }
+.thank-you-page-root .thank-you-section-header h2 { font-size: clamp(24px,3vw,32px); }
+.thank-you-step-card { --tone: #9460ff; }
+.thank-you-step-card:nth-child(2) { --tone: #13b597; }
+.thank-you-step-card:nth-child(3) { --tone: #ffa628; }
+.thank-you-step-card:nth-child(4) { --tone: #ff6899; }
+.thank-you-page-root .thank-you-step-card {
+  background: color-mix(in srgb,var(--tone) 8%,var(--welcome-base)) !important;
+  border: 1px solid color-mix(in srgb,var(--tone) 25%,var(--welcome-base)) !important;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: none;
+}
+.thank-you-page-root .thank-you-step-icon-wrap {
+  background: color-mix(in srgb,var(--tone) 28%,white) !important;
+  color: color-mix(in srgb,var(--tone) 55%,black) !important;
+  transform: rotate(-7deg);
+  border-radius: 16px;
+  border: 2px solid white;
+}
+.thank-you-step-card:nth-child(even) .thank-you-step-icon-wrap { transform: rotate(7deg); }
+.thank-you-page-root .thank-you-step-number {
+  background: transparent;
+  color: var(--welcome-copy);
+  top: 24px;
+  right: 24px;
+  left: auto;
+  font-size: 17px;
+}
+.thank-you-step-number::before { content: "0"; }
+.thank-you-page-root .thank-you-step-card p { color: var(--welcome-copy) !important; }
+.thank-you-page-root .thank-you-step-card h3 { color: var(--welcome-ink) !important; }
