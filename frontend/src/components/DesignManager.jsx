@@ -2078,6 +2078,59 @@ export default function DesignManager({
   useEffect(() => {
     activeEditAiDesignIdRef.current = editingDesign?.id || "";
   }, [editingDesign?.id]);
+  const [pastedLink, setPastedLink] = useState("");
+  const creating = editingId === "new";
+  const linkCount = creating ? createImageIds.length : designs.length;
+  const firstDesign = creating ? activeCreateIndex === 0 : activeEditIndex === 0;
+  const linkValue = creating ? activeCreateDraft.copy_link : form.copy_link;
+  useEffect(() => {
+    setPastedLink("");
+  }, [editingId, activeCreateImage?.id, linkCount]);
+
+  function changeCopyLink(value) {
+    setPastedLink("");
+    if (creating) updateCreateDraft("copy_link", value);
+    else updateForm("copy_link", value);
+  }
+
+  function pasteCopyLink(event) {
+    const link = event.clipboardData.getData("text/plain").trim();
+    if (!firstDesign || linkCount < 2 || !isRedbubbleCopyLink(link)) return;
+    event.preventDefault();
+    changeCopyLink(link);
+    setPastedLink(link);
+  }
+
+  function applyPastedLink() {
+    if (!requireUnlocked() || !pastedLink || pastedLink !== linkValue) return;
+    if (creating) {
+      setCreateDrafts(current => {
+        const next = { ...current };
+        for (const id of createImageIds) {
+          const draft = current[id] || makeCreateDraft(getCreateImageById(id));
+          next[id] = { ...draft, copy_link: pastedLink };
+        }
+        return next;
+      });
+    } else {
+      onDesignsChange(current => current.map(design => ({ ...design, copy_link: pastedLink })));
+    }
+    markDirty();
+    setPastedLink("");
+    showToast(creating ? `Link applied to ${linkCount} drafts.` : "Link applied. Use Save All Designs to save the changes.");
+  }
+
+  const linkPrompt = firstDesign && pastedLink && pastedLink === linkValue && linkCount > 1 && (
+    <div className="edit-grid-wide rb-link-prompt" role="group" aria-label="Apply copy link"
+      onKeyDown={event => { if (event.key === "Escape") setPastedLink(""); }}>
+      <span role="status">Do you want to apply this link to all designs?</span>
+      <div>
+        <button type="button" onClick={() => setPastedLink("")}>Just this one</button>
+        <button type="button" className="rb-apply-link" onClick={applyPastedLink}>Apply to all ({linkCount})</button>
+      </div>
+    </div>
+  );
+
   const activeStickerEnabled = activeCreateDraft.stickers_color_enabled === "On";
   const activeStickerColor = validHexColor(activeCreateDraft.sticker_color);
   const completedCreateCount = selectedCreateImages.filter((image) => {
@@ -2543,7 +2596,8 @@ export default function DesignManager({
                         <input
                           type="url"
                           value={activeCreateDraft.copy_link}
-                          onChange={(event) => updateCreateDraft("copy_link", event.target.value)}
+                          onPaste={pasteCopyLink}
+                          onChange={event => changeCopyLink(event.target.value)}
                           placeholder="https://www.redbubble.com/portfolio/images/123456789-design-name/duplicate"
                           required
                         />
@@ -2554,6 +2608,7 @@ export default function DesignManager({
                         </button>
                       </div>
                     </label>
+                    {linkPrompt}
                   </div>
                 </div>
               </div>
@@ -2911,7 +2966,8 @@ export default function DesignManager({
                   <input
                     type="url"
                     value={form.copy_link}
-                    onChange={(event) => updateForm("copy_link", event.target.value)}
+                    onPaste={pasteCopyLink}
+                    onChange={event => changeCopyLink(event.target.value)}
                     placeholder="https://www.redbubble.com/portfolio/images/123456789-design-name/duplicate"
                     className={copyLinkInvalid ? "field-invalid" : undefined}
                     aria-invalid={copyLinkInvalid || undefined}
@@ -2931,8 +2987,9 @@ export default function DesignManager({
                 {copyLinkInvalid && (
                   <small className="field-error">Enter a Redbubble design link from your portfolio or works page.</small>
                 )}
-                <small className="form-hint">Save All Designs keeps each Redbubble design's own copy link.</small>
+                <small className="form-hint">Use Save All Designs to save changes across designs.</small>
               </label>
+              {linkPrompt}
             </div>
           </div>
           <div className="edit-actions">
@@ -3150,11 +3207,13 @@ export default function DesignManager({
                         <input
                           type="url"
                           value={activeCreateDraft.copy_link}
-                          onChange={(event) => updateCreateDraft("copy_link", event.target.value)}
+                          onPaste={pasteCopyLink}
+                          onChange={event => changeCopyLink(event.target.value)}
                           placeholder="https://www.redbubble.com/portfolio/images/.../duplicate"
                           required
                         />
                       </label>
+                      {linkPrompt}
                       <label className="edit-grid-wide">
                         Description
                         <textarea

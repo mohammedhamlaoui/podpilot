@@ -19497,3 +19497,44 @@ body:has(.pp-app, .pp-session-launch, .pp-page-loader, .pp-workspace-loader, .th
 [data-theme="dark"] :is(button.ai-generate-button,button.local-design-remove-button-header) svg {
   color: inherit !important;
 }
+
+/* Redbubble copy link confirmation */
+.manager-panel .rb-link-prompt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 9px 12px;
+  border: 1px solid #dcd0f6;
+  border-radius: 10px;
+  color: #38255a;
+  background: #f7f4ff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.rb-link-prompt > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.manager-panel .rb-link-prompt button {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.manager-panel .rb-link-prompt button:hover { background: #8463c522; }
+.manager-panel .rb-link-prompt .rb-apply-link { background: #6939bf; color: white; }
+.manager-panel .rb-link-prompt .rb-apply-link:hover { background: #5425a8; }
+.manager-panel .rb-link-prompt button:focus-visible { outline: 2px solid #9573e4; outline-offset: 2px; }
+[data-theme="dark"] .manager-panel .rb-link-prompt {
+  color: #ede5ff;
+  background: #2a213e;
+  border-color: #51416f;
+}
+@media (max-width: 720px) {
+  .manager-panel .create-meta-grid > .copy-link-field { grid-column: 1 / -1; min-width: 0; }
+}
