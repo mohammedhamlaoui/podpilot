@@ -99,12 +99,15 @@ def eligible(uid, intent):
     row = first(q.select("*").eq("id", intent).eq("user_id", uid))
     if not row or row["intent_type"] != "subscription" or row["billing_interval"] != "monthly" or row["status"] != "opened" or row["plan_key"] not in PLANS:
         return None
+    return row if first_month(uid) else None
+
+
+def first_month(uid):
+    db = admin_client()
     if first(db.table("paddle_checkout_intents").select("id").eq("user_id", uid).eq("intent_type", "subscription").eq("status", "paid")):
-        return None
-    sub = first(db.table("subscriptions").select("*").eq("user_id", uid))
-    if sub and (sub.get("paddle_subscription_id") or sub.get("status") in ("active", "trialing", "past_due")):
-        return None
-    return row
+        return False
+    return not any(x.get("paddle_subscription_id") or x.get("status") in ("active","trialing","past_due","paused")
+                   for x in db.table("subscriptions").select("status,paddle_subscription_id").eq("user_id",uid).execute().data)
 
 
 @router.get("/api/recovery/available")
@@ -293,3 +296,122 @@ def run():
             print("Recovery delivery failed:", type(exc).__name__, flush=True)
             sql("UPDATE campaigns SET next_at=? WHERE user_id=? AND step=?",
                 (now()+timedelta(minutes=10)).isoformat(), row["user_id"], row["step"])
+
+
+class DirectOffer(BaseModel):
+    user_id: UUID
+    email: str = Field(max_length=320)
+    plan: str = Field(pattern="^(redbubble|teepublic|all_platforms)$")
+    percent: int = Field(ge=1, le=99)
+
+
+class SendOffer(DirectOffer):
+    request_id: UUID
+    consent: bool
+
+
+def direct_letter(data):
+    return Letter(minutes=15, percent=data.percent,
+                  subject="{discount} off your first month of PodPilot",
+                  body="Queue your designs once. PodPilot fills in titles, tags and descriptions as you upload.",
+                  button="Get {discount} off")
+
+
+@router.post("/api/admin/offers/preview")
+def direct_preview(data: DirectOffer, _=Depends(require_owner)):
+    return render(direct_letter(data), data.plan, "#", "#", settings().address)
+
+
+@router.get("/api/admin/offers")
+def offer_history(_=Depends(require_owner)):
+    return {"items": sql("""SELECT email, plan, percent, created_at, status
+                            FROM direct_offers ORDER BY created_at DESC LIMIT 20""")}
+
+
+def reserve_offer(data, actor, intent, email):
+    uid, rid = str(data.user_id), str(data.request_id)
+    stamp = now().isoformat()
+    with closing(sqlite3.connect(os.getenv("RECOVERY_DB", "/var/lib/podpilot-recovery/campaigns.sqlite3"), timeout=10)) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM direct_offers WHERE id=?", (rid,)).fetchone():
+            raise HTTPException(409, "Request already processed. Check recent offers.")
+        old = db.execute("SELECT * FROM campaigns WHERE user_id=?", (uid,)).fetchone()
+        if old and (old["stopped"] or old["claimed"] or old["pending"] or old["email"] != email):
+            raise HTTPException(409, "This account opted out, claimed a reward, changed email or has a send in progress.")
+        if db.execute("""SELECT 1 FROM direct_offers WHERE user_id=? AND status IN ('accepted','sending','unknown')
+                         AND created_at>?""", (uid,(now()-timedelta(minutes=1)).isoformat())).fetchone():
+            raise HTTPException(409, "An offer was just requested for this account. Check recent offers.")
+        unsub = old["unsubscribe_id"] if old else str(uuid4())
+        token = str(uuid4())
+        db.execute("""INSERT INTO direct_offers(id,user_id,email,plan,percent,created_at,actor,status)
+                      VALUES(?,?,?,?,?,?,?,'sending')""", (rid,uid,email,data.plan,data.percent,stamp,actor))
+        db.execute("""INSERT INTO campaigns(user_id,intent,email,consent_at,unsubscribe_id,step,reward,percent,pending)
+                      VALUES(?,?,?,?,?,100,?,?,?)
+                      ON CONFLICT(user_id) DO UPDATE SET intent=excluded.intent, step=100, next_at=NULL,
+                      reward=excluded.reward,percent=excluded.percent,pending=excluded.pending""",
+                   (uid,intent,email,stamp,unsub,token,data.percent,rid))
+        return token, unsub, dict(old) if old else None
+
+
+@router.post("/api/admin/offers/send")
+def send_offer(data: SendOffer, owner=Depends(require_owner)):
+    from app.api.billing import _resolve_subscription_price_id, _verify_relaunch_subscription_price
+    from app.services import subscription_service
+    cfg = settings()
+    if not ready() or not cfg.address.strip():
+        raise HTTPException(409, "Configure sender and mailing address first.")
+    if not data.consent:
+        raise HTTPException(400, "Confirm the recipient opted in.")
+    uid, rid = str(data.user_id), str(data.request_id)
+    user = admin_client().auth.admin.get_user_by_id(uid).user
+    if not user or not user.email_confirmed_at or user.email != data.email:
+        raise HTTPException(409, "Select a verified account with its current email.")
+    if sql("SELECT 1 FROM campaigns WHERE user_id=? AND (stopped OR claimed OR pending IS NOT NULL)", uid):
+        raise HTTPException(409, "Account unsubscribed, already claimed or has a pending send.")
+    if sql("SELECT 1 FROM direct_offers WHERE id=?", rid):
+        raise HTTPException(409, "Request already processed. Check recent offers.")
+    if not first_month(uid):
+        raise HTTPException(409, "First-month offers are for customers without a prior subscription.")
+    price = _resolve_subscription_price_id(plan=data.plan, cycle="monthly")
+    _verify_relaunch_subscription_price(price,data.plan,"monthly")
+    intent, _ = subscription_service.create_or_reuse_checkout_intent(
+        user_id=uid, intent_type="subscription", plan_key=data.plan,
+        billing_interval="monthly", selected_price_id=price)
+    if not eligible(uid, intent["id"]):
+        raise HTTPException(409, "Checkout is no longer eligible.")
+    token, unsub, old = reserve_offer(data, str(owner.user_id), intent["id"], user.email)
+    stop_url = os.environ["RECOVERY_API_URL"].rstrip("/") + "/api/recovery/stop/" + unsub
+    link = f"{config.PUBLIC_APP_URL}/checkout?plan={data.plan}&billing=monthly#reward={token}"
+    payload = render(direct_letter(data),data.plan,link,stop_url,cfg.address)
+    payload.update({"from":os.environ["RECOVERY_FROM"], "to":[user.email], "reply_to":SUPPORT,
+                    "headers":{"List-Unsubscribe":"<"+stop_url+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})
+    status, provider_id = "unknown", None
+    try:
+        if not sql("SELECT 1 FROM campaigns WHERE user_id=? AND pending=? AND stopped=0",uid,rid):
+            raise HTTPException(409, "Recipient unsubscribed.")
+        response = httpx.post("https://api.resend.com/emails",json=payload,timeout=15,
+                              headers={"Authorization":"Bearer "+os.environ["RESEND_API_KEY"],
+                                       "Idempotency-Key":"direct/"+rid})
+        if response.is_success:
+            provider_id = response.json().get("id")
+            if provider_id:
+                status = "accepted"
+        elif 400 <= response.status_code < 500:
+            status = "rejected"
+    except (httpx.HTTPError,ValueError):
+        pass
+    finally:
+        sql("UPDATE direct_offers SET status=?,provider_id=? WHERE id=?", status,provider_id,rid)
+        if status == "rejected" and old:
+            sql("""UPDATE campaigns SET pending=NULL,intent=?,step=?,next_at=?,reward=?,percent=?
+                   WHERE user_id=? AND pending=? AND claimed=0 AND stopped=0""",
+                old["intent"],old["step"],old["next_at"],old["reward"],old["percent"],uid,rid)
+        elif status == "rejected":
+            sql("DELETE FROM campaigns WHERE user_id=? AND pending=? AND claimed=0 AND stopped=0",uid,rid)
+        else:
+            sql("UPDATE campaigns SET pending=NULL WHERE user_id=? AND pending=?",uid,rid)
+    if status != "accepted":
+        raise HTTPException(502, "Resend rejected this email." if status=="rejected" else
+                            "Delivery uncertain. Check Resend before sending again.")
+    return {"status":status,"id":provider_id}

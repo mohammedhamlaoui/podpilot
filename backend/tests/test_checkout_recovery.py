@@ -113,3 +113,59 @@ class RecoveryTests(unittest.TestCase):
                     self.assertIn("Renews monthly", message["text"])
                 else:
                     self.assertNotIn("% off", message["text"])
+
+    def direct(self, code=200, **changes):
+        args=dict(user_id=self.user.id,email=self.user.email,plan="teepublic",percent=65,
+                  consent=True,request_id=uuid4())
+        args.update(changes)
+        data=r.SendOffer(**args)
+        cfg=r.DEFAULT.model_copy(update={"address":"Test address"})
+        with patch.object(r,"settings",return_value=cfg), patch.object(r,"ready",return_value=True), \
+             patch.object(r,"first_month",return_value=True), \
+             patch("app.api.billing._verify_relaunch_subscription_price"), \
+             patch("app.services.subscription_service.create_or_reuse_checkout_intent",return_value=({"id":str(uuid4())},False)), \
+             patch.object(r.httpx,"post") as post:
+            self.outbound=post
+            post.return_value.is_success=code==200
+            post.return_value.status_code=code
+            post.return_value.json.return_value={"id":"email-test"}
+            return r.send_offer(data,SimpleNamespace(user_id="owner"))
+
+    def test_manual_send_and_replay(self):
+        self.user.id=str(uuid4())
+        request_id=uuid4()
+        self.assertEqual(self.direct(request_id=request_id)["status"],"accepted")
+        payload=self.outbound.call_args.kwargs["json"]
+        self.assertEqual(payload["to"],[self.user.email])
+        row=r.sql("SELECT * FROM campaigns WHERE user_id=?",self.user.id)[0]
+        self.assertIn("#reward="+row["reward"],payload["html"])
+        self.assertEqual(row["percent"],65)
+        self.assertIsNone(row["next_at"])
+        with self.assertRaises(r.HTTPException):
+            self.direct(request_id=request_id)
+        self.outbound.assert_not_called()
+        r.stop(row["unsubscribe_id"])
+        with self.assertRaises(r.HTTPException):
+            self.direct()
+        self.outbound.assert_not_called()
+
+    def test_manual_refusal(self):
+        self.user.id=str(uuid4())
+        for fields in ({"consent":False},{"email":"wrong@example.com"}):
+            with self.assertRaises(r.HTTPException):
+                self.direct(**fields)
+            self.outbound.assert_not_called()
+        with self.assertRaises(r.HTTPException):
+            self.direct(422)
+        self.assertFalse(r.sql("SELECT 1 FROM campaigns WHERE user_id=?",self.user.id))
+        self.assertEqual(r.offer_history(None)["items"][0]["status"],"rejected")
+
+    def test_manual_replacement_and_rollback(self):
+        self.user.id=str(uuid4())
+        r.sql("UPDATE campaigns SET user_id=?",self.user.id)
+        with self.assertRaises(r.HTTPException):
+            self.direct(422)
+        self.assertEqual(r.sql("SELECT reward FROM campaigns")[0]["reward"],self.row["reward"])
+        self.direct()
+        self.assertNotEqual(r.sql("SELECT reward FROM campaigns")[0]["reward"],self.row["reward"])
+        self.assertEqual(r.sql("SELECT unsubscribe_id FROM campaigns")[0]["unsubscribe_id"],self.row["unsubscribe_id"])
