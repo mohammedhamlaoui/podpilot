@@ -377,6 +377,7 @@ async def create_customer_portal_session(
 
 
 class CheckoutRequest(BaseModel):
+    reward: Optional[str] = None
     plan_key: Optional[str] = None
     billing_cycle: str = "monthly"
     intent_type: str = "subscription"
@@ -683,6 +684,8 @@ def get_checkout_price_id(
         raise HTTPException(status_code=409, detail="Manage your existing subscription to change plans instead of starting another subscription.")
 
     promo_code = (payload.promo_code or "").strip()
+    if payload.reward and (promo_code or cycle != "monthly"):
+        raise HTTPException(403, "Rewards apply to monthly plans only.")
     if promo_code:
         resolved_id = _combined_promo_price(promo_code, plan, cycle, user)
     else:
@@ -696,6 +699,9 @@ def get_checkout_price_id(
             cycle=cycle,
         )
         _verify_relaunch_subscription_price(resolved_id, plan, cycle)
+        if payload.reward:
+            from app.api.recovery import redeem
+            return redeem(user, payload.reward, plan, resolved_id)
 
     logger.info(
         "[Checkout] request_id=%s user=%s plan=%s billing=%s price_suffix=%s",

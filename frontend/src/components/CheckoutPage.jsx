@@ -9,7 +9,7 @@ import {
   initializePaddlePaymentLink,
   isPaddleConfigured,
 } from "../lib/paddle";
-import { getCheckoutConfig, createBillingPortalSession } from "../api/client";
+import recoveryApi, { getCheckoutConfig, createBillingPortalSession } from "../api/client";
 import Icon from "./Icon";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
@@ -308,6 +308,16 @@ function OfferCheckoutPage({ theme, setTheme }) {
     creditPackId = "",
   } = params;
   const isAiCreditsCheckout = checkoutMode === "ai_credits";
+  const reward = !isAiCreditsCheckout && billing === "monthly"
+    ? new URLSearchParams(window.location.hash.slice(1)).get("reward") : null;
+  const [offers, setOffers] = useState("");
+  useEffect(() => {
+    if (!customerUserId || reward || isAiCreditsCheckout || billing !== "monthly") return;
+    recoveryApi.get("/api/recovery/available").then(({data}) => {
+      if (data.available) setOffers("available");
+    }).catch(() => {});
+  }, [customerUserId, reward, isAiCreditsCheckout, billing]);
+
   if (CHECKOUT_DEBUG) {
     // eslint-disable-next-line no-console
     console.log("[Checkout] plan=", plan);
@@ -317,13 +327,14 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
   useEffect(() => {
     if (authLoading || isAuthenticated) return;
+    if (reward) sessionStorage.setItem("ppPendingReward", JSON.stringify({ plan, token: reward, until: Date.now()+1800000 }));
     window.location.replace("/login");
-  }, [authLoading, isAuthenticated]);
+  }, [authLoading, isAuthenticated, reward, plan]);
 
   const aiCreditPackInfo = AI_CREDIT_PACKS_INFO[credits] || AI_CREDIT_PACKS_INFO[1000];
   const planInfo = isAiCreditsCheckout ? aiCreditPackInfo : (PLANS_INFO[plan] || PLANS_INFO["all-platforms"]);
   const billingInfo = isAiCreditsCheckout ? aiCreditPackInfo : (planInfo[billing] || planInfo.annual);
-  const promoApplied = Boolean(checkoutConfig?.transaction_id);
+  const promoApplied = Boolean(checkoutConfig?.transaction_id && !checkoutConfig.reward_percent);
   const allowOfferCode = !isAiCreditsCheckout && plan === "all-platforms" && billing === "annual";
 
   const selectedPriceId = !checkoutConfigLoading ? checkoutConfig?.selected_price_id || checkoutConfig?.price_id || "" : "";
@@ -365,7 +376,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
               intent_type: "ai_credits",
               credit_pack_id: creditPackId || aiCreditPackInfo.id,
             })
-          : await getCheckoutConfig(plan, billing, promoCode ? { promo_code: promoCode } : {});
+          : await getCheckoutConfig(plan, billing, reward ? {reward} : promoCode ? { promo_code: promoCode } : {});
         if (active) {
           setCheckoutConfig(data || null);
           setCheckoutConfigLoading(false);
@@ -381,11 +392,12 @@ function OfferCheckoutPage({ theme, setTheme }) {
       }
     };
 
-    loadCheckoutConfig();
+    const timer = window.setTimeout(loadCheckoutConfig, 0);
     return () => {
+      window.clearTimeout(timer);
       active = false;
     };
-  }, [aiCreditPackInfo.id, billing, creditPackId, customerUserId, isAiCreditsCheckout, plan]);
+  }, [aiCreditPackInfo.id, billing, creditPackId, customerUserId, isAiCreditsCheckout, plan, reward]);
 
   async function handleManageSubscription() {
     if (openingPortal) return;
@@ -697,6 +709,18 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
 
                 {/* Prefilled email */}
+                {checkoutConfig?.reward_percent && <p role="status">🎁 {checkoutConfig.reward_percent}% off your first month. Renews at the regular price.</p>}
+                {offers && checkoutIntentId && !reward && !isAiCreditsCheckout && billing === "monthly" && (
+                  <div style={{fontSize:14, marginBottom:14}} aria-live="polite">
+                    {offers === "available" ? <button type="button" style={{color:"inherit",background:"transparent",border:0,textDecoration:"underline",cursor:"pointer"}} onClick={async () => {
+                      setOffers("Saving…");
+                      try {
+                        await recoveryApi.post("/api/recovery/join/" + checkoutIntentId);
+                        setOffers("You’re signed up. Unsubscribe in any email.");
+                      } catch { setOffers("Could not sign up for checkout emails."); }
+                    }}>Email me reminders and special offers if I leave checkout (up to 3 emails)</button> : offers}
+                  </div>
+                )}
                 <div className="checkout-footer-meta">
                   {customerEmail && (
                     <div className="checkout-email-badge">
