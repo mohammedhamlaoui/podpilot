@@ -1,3 +1,4 @@
+import { offerTotals } from "../lib/offerTotals";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { ArrowLeft, CheckCircle2, ShieldCheck, Check, Sparkles, Mail, HelpCircle, Settings2 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -287,6 +288,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const [paddleLoadError, setPaddleLoadError] = useState(false);
   const [paddleErrorMessage, setPaddleErrorMessage] = useState("");
   const [checkoutConfig, setCheckoutConfig] = useState(null);
+  const [quote, setQuote] = useState(null);
   const [checkoutConfigError, setCheckoutConfigError] = useState("");
   const [hasExistingSubscription, setHasExistingSubscription] = useState(false);
   const [openingPortal, setOpeningPortal] = useState(false);
@@ -334,6 +336,11 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const aiCreditPackInfo = AI_CREDIT_PACKS_INFO[credits] || AI_CREDIT_PACKS_INFO[1000];
   const planInfo = isAiCreditsCheckout ? aiCreditPackInfo : (PLANS_INFO[plan] || PLANS_INFO["all-platforms"]);
   const billingInfo = isAiCreditsCheckout ? aiCreditPackInfo : (planInfo[billing] || planInfo.annual);
+  const isReward = Boolean(reward || checkoutConfig?.reward_percent);
+  const offer = checkoutConfig?.reward_percent && quote?.transactionId === checkoutConfig.transaction_id ? quote : null;
+  const pendingPrice = checkoutConfigError || paddleLoadError
+    ? "Offer unavailable"
+    : checkoutConfigLoading || loadingPaddle ? "Checking offer…" : "See Paddle for your final price";
   const promoApplied = Boolean(checkoutConfig?.transaction_id && !checkoutConfig.reward_percent);
   const allowOfferCode = !isAiCreditsCheckout && plan === "all-platforms" && billing === "annual";
 
@@ -458,6 +465,10 @@ function OfferCheckoutPage({ theme, setTheme }) {
     const handleInlineEvent = (event) => {
       if (!active) return;
       const eventName = getPaddleEventName(event);
+      if (checkoutConfig?.reward_percent && event?.data?.totals &&
+          event.data.transaction_id === checkoutConfig.transaction_id) {
+        setQuote(offerTotals(event.data, checkoutConfig.transaction_id));
+      }
       if (eventName === "checkout.loaded") {
         inlineLoaded = true;
         if (fallbackTimerRef.current) window.clearTimeout(fallbackTimerRef.current);
@@ -538,6 +549,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
     setPaddleErrorMessage("");
     await closePaddleCheckout();
     checkoutFrameRef.current?.replaceChildren();
+    setQuote(null);
     setInlineAttempt((attempt) => attempt + 1);
   };
 
@@ -603,6 +615,17 @@ function OfferCheckoutPage({ theme, setTheme }) {
                 </a>
 
                 <div className="checkout-price-hero">
+                  {isReward ? (
+                    <div aria-live="polite">
+                      {offer ? <>
+                        <div className="checkout-offer-heading">
+                          <span className="checkout-price-amount">{offer.due}</span>
+                          <span className="checkout-offer-badge">{checkoutConfig.reward_percent}% off</span>
+                        </div>
+                        <span className="checkout-price-period">First month · {offer.renewal ? `Then ${offer.renewal}/month` : "Then regular monthly pricing"}</span>
+                      </> : <strong>{pendingPrice}</strong>}
+                    </div>
+                  ) : <>
                   <span className="checkout-price-amount">
                     {billingInfo?.price || "—"}
                     <span className="checkout-price-vat"> base price</span>
@@ -610,6 +633,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
                   <span className="checkout-price-period">
                     {isAiCreditsCheckout ? "one-time AI credit pack" : (billing === "annual" ? "billed annually ⓘ" : "billed monthly ⓘ")}
                   </span>
+                  </>}
                   {checkoutConfigError && (
                     <div className="checkout-trial-warning">
                       <span>{checkoutConfigError}</span>
@@ -629,13 +653,13 @@ function OfferCheckoutPage({ theme, setTheme }) {
                     </form>
                   )}
                   {promoApplied && <div className="checkout-offer-applied"><Sparkles size={21} aria-hidden="true" /><div><strong>Bonus year applied</strong><br />$109.90 before taxes today. Year 2 is free. Regular annual billing resumes in year 3.</div></div>}
-                  <p className="checkout-billing-note">
+                  {!isReward && <p className="checkout-billing-note">
                     {checkoutConfigLoading
                       ? ""
                       : isAiCreditsCheckout
                       ? `${planInfo.name} for ${billingInfo.total}.`
                       : `Plan price: ${billingInfo.total}. Paddle will show applicable taxes and the final amount before payment.`}
-                  </p>
+                  </p>}
                   {!isAiCreditsCheckout && (
                     <p className="checkout-guarantee-note"><ShieldCheck size={16} /> 7-day money-back guarantee on your first subscription. <a href="/refund-policy">Read the policy</a>.</p>
                   )}
@@ -659,7 +683,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
                     <div className="checkout-plan-title-group">
                       <h3>{planInfo.name}</h3>
                       <span>
-                        {isAiCreditsCheckout ? billingInfo.billingPeriod : `${billingInfo?.price || "—"} / month`}
+                        {isReward ? (offer ? `${offer.due} for the first month` : "Monthly subscription") : isAiCreditsCheckout ? billingInfo.billingPeriod : `${billingInfo?.price || "—"} / month`}
                       </span>
                     </div>
                   </div>
@@ -683,6 +707,15 @@ function OfferCheckoutPage({ theme, setTheme }) {
                           <td>Offer</td>
                           <td className="text-right">Loading...</td>
                         </tr>
+                      ) : isReward ? (
+                        offer ? <>
+                          <tr><td>Regular subtotal</td><td className="text-right">{offer.original}</td></tr>
+                          <tr className="checkout-offer-saving"><td>First month ({checkoutConfig.reward_percent}% off)</td><td className="text-right">−{offer.savings}</td></tr>
+                          <tr><td>Tax</td><td className="text-right">{offer.tax}</td></tr>
+                          {offer.credit && <tr><td>Credit</td><td className="text-right">−{offer.credit}</td></tr>}
+                          <tr className="checkout-summary-due-row"><td>Due today</td><td className="text-right">{offer.due}</td></tr>
+                          {offer.renewal && <tr><td>Monthly renewal</td><td className="text-right">{offer.renewal}</td></tr>}
+                        </> : <tr><td colSpan={2}>{pendingPrice}</td></tr>
                       ) : (
                         <>
                           <tr>
@@ -709,7 +742,6 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
 
                 {/* Prefilled email */}
-                {checkoutConfig?.reward_percent && <p role="status">🎁 {checkoutConfig.reward_percent}% off your first month. Renews at the regular price.</p>}
                 {offers && checkoutIntentId && !reward && !isAiCreditsCheckout && billing === "monthly" && (
                   <div style={{fontSize:14, marginBottom:14}} aria-live="polite">
                     {offers === "available" ? <button type="button" style={{color:"inherit",background:"transparent",border:0,textDecoration:"underline",cursor:"pointer"}} onClick={async () => {

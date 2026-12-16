@@ -19538,3 +19538,20 @@ body:has(.pp-app, .pp-session-launch, .pp-page-loader, .pp-workspace-loader, .th
 @media (max-width: 720px) {
   .manager-panel .create-meta-grid > .copy-link-field { grid-column: 1 / -1; min-width: 0; }
 }
+
+.checkout-offer-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.checkout-offer-badge {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: 14px;
+  font-weight: 750;
+}
+.checkout-summary-table .checkout-offer-saving td { color: #047857; }
+[data-theme="dark"] .checkout-summary-table .checkout-offer-saving td { color: #6ee7b7; }
