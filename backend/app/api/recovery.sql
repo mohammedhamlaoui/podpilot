@@ -13,4 +13,12 @@ CREATE TABLE IF NOT EXISTS direct_offers(
   percent INTEGER NOT NULL, created_at TEXT NOT NULL, actor TEXT NOT NULL, status TEXT NOT NULL, provider_id TEXT
 );
 CREATE INDEX IF NOT EXISTS direct_offers_time ON direct_offers(created_at);
+CREATE TABLE IF NOT EXISTS public_offers(
+ plan TEXT PRIMARY KEY, version TEXT UNIQUE NOT NULL, days INTEGER NOT NULL,
+ cents INTEGER, enabled INTEGER NOT NULL, starts_at TEXT, ends_at TEXT, actor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS intro_checkouts(
+ user_id TEXT NOT NULL, version TEXT NOT NULL, txn TEXT UNIQUE NOT NULL, intent TEXT NOT NULL,
+ PRIMARY KEY(user_id,version)
+);
 COMMIT;

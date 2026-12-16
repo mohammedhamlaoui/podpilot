@@ -310,6 +310,8 @@ function OfferCheckoutPage({ theme, setTheme }) {
     creditPackId = "",
   } = params;
   const isAiCreditsCheckout = checkoutMode === "ai_credits";
+  const intro = !isAiCreditsCheckout && billing === "monthly"
+    ? new URLSearchParams(window.location.search).get("intro") : null;
   const reward = !isAiCreditsCheckout && billing === "monthly"
     ? new URLSearchParams(window.location.hash.slice(1)).get("reward") : null;
   const [offers, setOffers] = useState("");
@@ -329,19 +331,20 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
   useEffect(() => {
     if (authLoading || isAuthenticated) return;
-    if (reward) sessionStorage.setItem("ppPendingReward", JSON.stringify({ plan, token: reward, until: Date.now()+1800000 }));
+    if (reward || intro) sessionStorage.setItem("ppPendingReward", JSON.stringify({ plan, token: reward || intro, intro: Boolean(intro), until: Date.now()+1800000 }));
     window.location.replace("/login");
-  }, [authLoading, isAuthenticated, reward, plan]);
+  }, [authLoading, isAuthenticated, reward, plan, intro]);
 
   const aiCreditPackInfo = AI_CREDIT_PACKS_INFO[credits] || AI_CREDIT_PACKS_INFO[1000];
   const planInfo = isAiCreditsCheckout ? aiCreditPackInfo : (PLANS_INFO[plan] || PLANS_INFO["all-platforms"]);
   const billingInfo = isAiCreditsCheckout ? aiCreditPackInfo : (planInfo[billing] || planInfo.annual);
-  const isReward = Boolean(reward || checkoutConfig?.reward_percent);
-  const offer = checkoutConfig?.reward_percent && quote?.transactionId === checkoutConfig.transaction_id ? quote : null;
+  const hasDiscount = Boolean(checkoutConfig?.reward_percent || checkoutConfig?.intro_cents);
+  const isReward = Boolean(reward || intro || hasDiscount);
+  const offer = hasDiscount && quote?.transactionId === checkoutConfig.transaction_id ? quote : null;
   const pendingPrice = checkoutConfigError || paddleLoadError
     ? "Offer unavailable"
     : checkoutConfigLoading || loadingPaddle ? "Checking offer…" : "See Paddle for your final price";
-  const promoApplied = Boolean(checkoutConfig?.transaction_id && !checkoutConfig.reward_percent);
+  const promoApplied = Boolean(checkoutConfig?.transaction_id && !hasDiscount);
   const allowOfferCode = !isAiCreditsCheckout && plan === "all-platforms" && billing === "annual";
 
   const selectedPriceId = !checkoutConfigLoading ? checkoutConfig?.selected_price_id || checkoutConfig?.price_id || "" : "";
@@ -383,7 +386,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
               intent_type: "ai_credits",
               credit_pack_id: creditPackId || aiCreditPackInfo.id,
             })
-          : await getCheckoutConfig(plan, billing, reward ? {reward} : promoCode ? { promo_code: promoCode } : {});
+          : await getCheckoutConfig(plan, billing, reward ? {reward} : intro ? {intro} : promoCode ? { promo_code: promoCode } : {});
         if (active) {
           setCheckoutConfig(data || null);
           setCheckoutConfigLoading(false);
@@ -404,7 +407,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
       window.clearTimeout(timer);
       active = false;
     };
-  }, [aiCreditPackInfo.id, billing, creditPackId, customerUserId, isAiCreditsCheckout, plan, reward]);
+  }, [aiCreditPackInfo.id, billing, creditPackId, customerUserId, isAiCreditsCheckout, plan, reward, intro]);
 
   async function handleManageSubscription() {
     if (openingPortal) return;
@@ -465,7 +468,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
     const handleInlineEvent = (event) => {
       if (!active) return;
       const eventName = getPaddleEventName(event);
-      if (checkoutConfig?.reward_percent && event?.data?.totals &&
+      if ((checkoutConfig?.reward_percent || checkoutConfig?.intro_cents) && event?.data?.totals &&
           event.data.transaction_id === checkoutConfig.transaction_id) {
         setQuote(offerTotals(event.data, checkoutConfig.transaction_id));
       }
@@ -620,7 +623,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       {offer ? <>
                         <div className="checkout-offer-heading">
                           <span className="checkout-price-amount">{offer.due}</span>
-                          <span className="checkout-offer-badge">{checkoutConfig.reward_percent}% off</span>
+                          <span className="checkout-offer-badge">{checkoutConfig.intro_cents ? "Save "+offer.savings : checkoutConfig.reward_percent+"% off"}</span>
                         </div>
                         <span className="checkout-price-period">First month · {offer.renewal ? `Then ${offer.renewal}/month` : "Then regular monthly pricing"}</span>
                       </> : <strong>{pendingPrice}</strong>}
@@ -710,7 +713,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       ) : isReward ? (
                         offer ? <>
                           <tr><td>Regular subtotal</td><td className="text-right">{offer.original}</td></tr>
-                          <tr className="checkout-offer-saving"><td>First month ({checkoutConfig.reward_percent}% off)</td><td className="text-right">−{offer.savings}</td></tr>
+                          <tr className="checkout-offer-saving"><td>First month discount{checkoutConfig.reward_percent ? " ("+checkoutConfig.reward_percent+"%)" : ""}</td><td className="text-right">−{offer.savings}</td></tr>
                           <tr><td>Tax</td><td className="text-right">{offer.tax}</td></tr>
                           {offer.credit && <tr><td>Credit</td><td className="text-right">−{offer.credit}</td></tr>}
                           <tr className="checkout-summary-due-row"><td>Due today</td><td className="text-right">{offer.due}</td></tr>

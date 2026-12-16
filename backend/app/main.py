@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.billing import router as billing_router
 from app.api.recovery import router as recovery_router
+from app.api.plan_offers import router as plan_offers_router
 from app.api.affiliate import router as affiliate_router
 from app.api.paddle_webhook import router as paddle_webhook_router
 from app.api.admin.routes import router as admin_router
@@ -141,6 +142,7 @@ app.include_router(contact_router)
 app.include_router(auth_challenge_router)
 app.include_router(billing_router)
 app.include_router(recovery_router)
+app.include_router(plan_offers_router)
 app.include_router(affiliate_router)
 app.include_router(paddle_webhook_router)
 app.include_router(admin_router)

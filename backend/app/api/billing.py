@@ -377,6 +377,7 @@ async def create_customer_portal_session(
 
 
 class CheckoutRequest(BaseModel):
+    intro: Optional[str] = None
     reward: Optional[str] = None
     plan_key: Optional[str] = None
     billing_cycle: str = "monthly"
@@ -531,14 +532,8 @@ def _active_combined_promo():
     if not all((config.PADDLE_COMBINED_PROMO_PRICE_ID, config.PADDLE_COMBINED_PROMO_DISCOUNT_ID,
                 config.PADDLE_COMBINED_PROMO_CODE)):
         return None
-    try:
-        starts_at = datetime.fromisoformat(config.PADDLE_COMBINED_PROMO_STARTS_AT.replace("Z", "+00:00"))
-        ends_at = starts_at + timedelta(days=7)
-        if starts_at <= datetime.now(timezone.utc) < ends_at:
-            return starts_at, ends_at
-    except (ValueError, TypeError):
-        pass
-    return None
+    from app.api.plan_offers import annual_window
+    return annual_window()
 
 
 @router.get("/api/billing/combined-promo")
@@ -684,6 +679,8 @@ def get_checkout_price_id(
         raise HTTPException(status_code=409, detail="Manage your existing subscription to change plans instead of starting another subscription.")
 
     promo_code = (payload.promo_code or "").strip()
+    if payload.intro and (payload.reward or promo_code or cycle != "monthly"):
+        raise HTTPException(400, "First-month offers cannot be combined.")
     if payload.reward and (promo_code or cycle != "monthly"):
         raise HTTPException(403, "Rewards apply to monthly plans only.")
     if promo_code:
@@ -735,6 +732,9 @@ def get_checkout_price_id(
         )
 
     transaction_id = _create_combined_promo_transaction(intent, user, resolved_id) if promo_code else None
+    if payload.intro:
+        from app.api.plan_offers import checkout
+        transaction_id, intro_cents, intro_intent = checkout(plan,payload.intro,user,intent,resolved_id)
     button_label = "Subscribe now"
     return {
         "intent_type": "subscription",
@@ -748,10 +748,11 @@ def get_checkout_price_id(
         "price_id": resolved_id,
         "button_label": button_label,
         "trial_days": 0,
-        "checkout_intent_id": intent.get("id"),
+        "checkout_intent_id": intro_intent if payload.intro else intent.get("id"),
         "checkout_intent_status": intent.get("status") or "opened",
         "idempotency_key": intent.get("idempotency_key"),
         "reused_checkout_intent": reused,
+        **({"intro_cents": intro_cents} if payload.intro else {}),
         **({"transaction_id": transaction_id} if transaction_id else {}),
         "affiliate_code": (attached_referral or {}).get("referral_code"),
     }

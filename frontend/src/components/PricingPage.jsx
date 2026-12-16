@@ -246,21 +246,28 @@ const aiCreditPacks = [
 
 const visibleAiCreditPacks = aiCreditPacks.filter((pack) => [1000, 10000].includes(pack.credits));
 
+function useLiveOffer(path) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+    const refresh = () => fetch(base + path, {signal:controller.signal,cache:"no-store"})
+      .then(response => response.ok ? response.json() : null)
+      .then(result => { if (!controller.signal.aborted) setData(result); })
+      .catch(() => {});
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus",refresh);
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("focus",refresh); };
+  },[path]);
+  return data;
+}
+
 function PricingOffer() {
-  const [offer, setOffer] = useState(null);
+  const offer = useLiveOffer("/api/billing/combined-promo")?.offer;
   const [seconds, setSeconds] = useState(0);
   const offerCode = offer?.code;
   const offerEndsAt = Date.parse(offer?.ends_at);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
-    fetch(`${apiBase}/api/billing/combined-promo`, { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(data => { if (!controller.signal.aborted) setOffer(data?.offer || null); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     if (!offerCode || !Number.isFinite(offerEndsAt)) return;
@@ -274,7 +281,7 @@ function PricingOffer() {
     return () => window.clearTimeout(timer);
   }, [offerCode, offerEndsAt]);
 
-  if (seconds <= 0) return null;
+  if (!offerCode || !Number.isFinite(offerEndsAt) || seconds <= 0) return null;
   const units = [
     [Math.floor(seconds / 86400), "Days"],
     [Math.floor(seconds / 3600) % 24, "Hours"],
@@ -304,6 +311,7 @@ function PricingOffer() {
 }
 
 export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
+  const introOffers = useLiveOffer("/api/billing/intro-offers");
   const [billingInterval, setBillingInterval] = useState("annual");
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
@@ -381,13 +389,13 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
     setCheckoutNotice(null);
   }
 
-  async function handleStartCheckout(planId) {
+  async function handleStartCheckout(planId, intro) {
     if (!planId || checkoutPlan) return;
     setCheckoutPlan(planId);
     
     // Use the public slug for the All Platforms checkout URL.
     const urlPlan = planId === "all_platforms" ? "all-platforms" : planId;
-    window.location.href = `/checkout?plan=${urlPlan}&billing=${billingInterval}`;
+    window.location.href = `/checkout?plan=${urlPlan}&billing=${billingInterval}${intro ? "&intro="+encodeURIComponent(intro.version) : ""}`;
   }
 
   async function handleBuyAiCredits(packId) {
@@ -463,7 +471,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                 aria-pressed={billingInterval === "monthly"}
                 onClick={() => setBillingInterval("monthly")}
               >
-                Monthly
+                Monthly{Object.values(introOffers || {}).some(item => Date.parse(item.ends_at)>Date.now()) ? " · Offer" : ""}
               </button>
               <button
                 type="button"
@@ -479,10 +487,12 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
           <div className="landing-pricing-grid" id="top-plans">
             {pricingPlans.map((plan) => {
               const isAnnual = billingInterval === "annual";
-              const priceText = isAnnual
+              const candidate = introOffers?.[plan.planId];
+              const intro = !isAnnual && candidate && Date.parse(candidate.ends_at)>Date.now() ? candidate : null;
+              const priceText = intro ? formatUsd(intro.cents/100) : isAnnual
                 ? formatUsd(SUBSCRIPTION_PRICES[plan.planId].annual / 12)
                 : formatUsd(SUBSCRIPTION_PRICES[plan.planId].monthly);
-              const subLabel = isAnnual ? "Billed annually" : "Billed monthly";
+              const subLabel = intro ? "Then "+formatUsd(SUBSCRIPTION_PRICES[plan.planId].monthly)+"/month · New subscribers only" : isAnnual ? "Billed annually" : "Billed monthly";
 
               const isConfigured = paddleReady;
 
@@ -497,7 +507,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
               const yearlyTotal = formatUsd(SUBSCRIPTION_PRICES[plan.planId].annual);
               const buttonText = isLoading
                 ? "Opening checkout..."
-                : (isAnnual ? `Subscribe - ${yearlyTotal}/year` : "Subscribe now");
+                : intro ? "Start for "+priceText : (isAnnual ? `Subscribe - ${yearlyTotal}/year` : "Subscribe now");
 
               return (
                 <article className={`landing-pricing-card${plan.featured ? " is-featured" : ""}`} key={plan.name}>
@@ -521,7 +531,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                       </div>
                     </div>
                   </div>
-                  <strong>{priceText}<span className="landing-price-period"> /month</span></strong>
+                  <strong>{priceText}<span className="landing-price-period">{intro ? " first month" : " /month"}</span></strong>
                   <span className="landing-plan-subtitle">{subLabel}</span>
                   {isAnnual && (
                     <div className="landing-plan-total-line">
@@ -541,7 +551,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                     <button
                       type="button"
                       className={`landing-btn landing-btn-${plan.featured ? "primary" : "secondary"} pricing-plan-cta`}
-                      onClick={() => handleStartCheckout(plan.planId)}
+                      onClick={() => handleStartCheckout(plan.planId, intro)}
                       disabled={disabled || isLoading}
                       aria-busy={isLoading || undefined}
                       title={!paddleReady ? "Checkout temporarily unavailable" : undefined}
