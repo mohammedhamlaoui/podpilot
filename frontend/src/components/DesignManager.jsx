@@ -215,6 +215,7 @@ export default function DesignManager({
   const [selectedIds, setSelectedIds] = useState([]);
   const doctor = useDesignDoctor(userId, "redbubble");
   const [editingId, setEditingId] = useState(null);
+  const [editorTab, setEditorTab] = useState("Info");
   const [form, setForm] = useState(EMPTY_FORM);
   const [createImageIds, setCreateImageIds] = useState([]);
   const [sessionImages, setSessionImages] = useState([]); // images uploaded in this Add New session
@@ -2645,6 +2646,9 @@ export default function DesignManager({
             <button type="button" className="secondary-button icon-only-button editor-back-icon" onClick={onBackToDesigns} aria-label="Back to Designs" title="Back to Designs"><Icon name="arrowLeft" /></button>
           </div>
           <div className="edit-toolbar">
+              <button type="button" className="secondary-button icon-only-button" onClick={handleAddLocalDesignDraftInEdit} aria-label="Add design" title="Add design">
+                <Icon name="upload" />
+              </button>
             <div className="create-nav-buttons">
               <button
                 type="button"
@@ -2679,9 +2683,6 @@ export default function DesignManager({
                 title="Next design"
               >
                 <Icon name="chevronRight" />
-              </button>
-              <button type="button" className="secondary-button icon-only-button" onClick={handleAddLocalDesignDraftInEdit} aria-label="Add design" title="Add design">
-                <Icon name="upload" />
               </button>
             </div>
             <button
@@ -2809,28 +2810,19 @@ export default function DesignManager({
         )}
 
         <form className="edit-panel" onSubmit={saveDesign}>
-          <div className="edit-panel-heading">
-            <h3 style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              Design Configuration
-              <span className="image-quality-info-tooltip-container">
-                <Info className="image-quality-info-icon" size={16} />
-                <span className="image-quality-info-tooltip-text">
-                  Fast preview only. Upload uses your original image quality.
-                </span>
-              </span>
-            </h3>
-            <button
-              type="button"
-              className="local-design-remove-button local-design-remove-button-header"
-              onClick={deleteEditingDesign}
-              aria-label={isLocalId(editingDesign.id) ? "Discard draft" : "Delete design"}
-              title={isLocalId(editingDesign.id) ? "Discard draft" : "Delete design"}
-            >
-              <Icon name={isLocalId(editingDesign.id) ? "x" : "trash"} />
-            </button>
-          </div>
-          <div className="edit-panel-layout">
-            <aside className="edit-preview-column">
+          <div className="tp-editor-body rb-editor-body">
+            <aside className="tp-preview">
+              <div className="tp-preview-heading">
+                <h2 style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                  Design Configuration
+                  <span className="image-quality-info-tooltip-container">
+                    <Info className="image-quality-info-icon" size={16} />
+                    <span className="image-quality-info-tooltip-text">
+                      Fast preview only. Upload uses your original image quality.
+                    </span>
+                  </span>
+                </h2>
+              </div>
               <input
                 ref={replacementInputRef}
                 type="file"
@@ -2866,147 +2858,156 @@ export default function DesignManager({
                     <small>PNG or JPEG only</small>
                   </button>
                 )}
-                <strong>{form.title || "Untitled design"}</strong>
-                <span>{editingDesign?.filename || form.filename || "No filename"}</span>
               </div>
               {imageReplacementError && <small className="design-image-error">{imageReplacementError}</small>}
-              <label className="toggle-card">
-                <span>
-                  <strong>Enable Sticker Color</strong>
-                  <small>Enable color selection for stickers</small>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={formStickerEnabled}
-                  onChange={(event) => {
-                    updateForm("stickers_color_enabled", event.target.checked ? "On" : "Off");
-                    if (event.target.checked && !form.sticker_color) {
-                      updateForm("sticker_color", "#000000");
-                    }
-                  }}
-                />
-              </label>
-              {formStickerEnabled && (
-                <div className="sticker-color-card">
-                  <span>Sticker Color:</span>
-                  <strong className="sticker-color-swatch" style={{ background: formStickerColor }} />
-                  <input
-                    type="color"
-                    value={formStickerColor}
-                    onChange={(event) => updateForm("sticker_color", event.target.value.toUpperCase())}
-                    aria-label="Choose sticker color"
-                  />
-                  <input
-                    type="text"
-                    value={form.sticker_color || formStickerColor}
-                    onChange={(event) => updateForm("sticker_color", normalizeHexTyping(event.target.value))}
-                    onBlur={() => updateForm("sticker_color", formStickerColor)}
-                    aria-label="Sticker color hex code"
-                  />
-                </div>
-              )}
             </aside>
-
-            <div className="edit-grid">
-              <TrademarkReview results={trademarkResults} designId={editingId} openReport={() => setTrademarkModalOpen(true)} />
-              <label>
-                Design Title <span className="req-asterisk">*</span>
-                <input
-                  type="text"
-                  value={form.title}
-                  onChange={(event) => updateForm("title", event.target.value)}
-                  placeholder="Enter design title"
-                  required
-                />
-              </label>
-              <label>
-                Main Tag <span className="req-asterisk">*</span>
-                <input
-                  type="text"
-                  value={form.main_tag}
-                  onChange={(event) => updateForm("main_tag", event.target.value)}
-                  placeholder="Enter main tag (e.g., cat lover)"
-                  required
-                />
-              </label>
-              <label>
-                Supporting Tags <span className="req-asterisk">*</span>
-                <textarea
-                  value={form.supporting_tags}
-                  onChange={(event) => updateForm("supporting_tags", event.target.value)}
-                  rows={2}
-                  placeholder="Enter supporting tags separated by commas"
-                  required
-                />
-              </label>
-              <label>
-                Description <span className="req-asterisk">*</span>
-                <textarea
-                  value={form.description}
-                  onChange={(event) => updateForm("description", event.target.value)}
-                  rows={2}
-                  placeholder="Enter design description"
-                  required
-                />
-              </label>
-              <label className="edit-grid-wide copy-link-field">
-                <span className="copy-link-label">
-                  Copy Link <span className="req-asterisk">*</span>
-                  <a
-                    href="/guides/podpilot-redbubble-copy-link-guide.pdf"
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="copy-link-help"
-                    title="Setup guide"
-                  >
-                    <span className="copy-link-help-icon">?</span> Setup guide (PDF)
-                  </a>
-                </span>
-                <div className="copy-link-row">
-                  <input
-                    type="url"
-                    value={form.copy_link}
-                    onPaste={pasteCopyLink}
-                    onChange={event => changeCopyLink(event.target.value)}
-                    placeholder="https://www.redbubble.com/portfolio/images/123456789-design-name/duplicate"
-                    className={copyLinkInvalid ? "field-invalid" : undefined}
-                    aria-invalid={copyLinkInvalid || undefined}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="copy-link-open"
-                    onClick={() => form.copy_link && window.open(form.copy_link, "_blank", "noreferrer")}
-                    disabled={!form.copy_link || copyLinkInvalid}
-                    aria-label="Open copy link"
-                    title="Open copy link"
-                  >
-                    <Icon name="link" />
+            <div className="tp-settings">
+              <div className="tp-tab-bar">
+                {["Info", "Colors"].map(tab => (
+                  <button type="button" key={tab} className={`tp-tab${editorTab === tab ? " active" : ""}`}
+                    aria-pressed={editorTab === tab} onClick={() => setEditorTab(tab)}>
+                    <Icon name={tab === "Info" ? "edit" : "palette"} />{tab}
                   </button>
+                ))}
+                <button
+                  type="button"
+                  className="local-design-remove-button local-design-remove-button-header"
+                  onClick={deleteEditingDesign}
+                  aria-label={isLocalId(editingDesign.id) ? "Discard draft" : "Delete design"}
+                  title={isLocalId(editingDesign.id) ? "Discard draft" : "Delete design"}
+                >
+                  <Icon name={isLocalId(editingDesign.id) ? "x" : "trash"} />
+                </button>
+              </div>
+              <div hidden={editorTab !== "Info"} onInvalidCapture={() => setEditorTab("Info")}>
+                <div className="tp-info-tab">
+                  <TrademarkReview results={trademarkResults} designId={editingId} openReport={() => setTrademarkModalOpen(true)} />
+                  <label className="tp-field">
+                    <span>Design Title <i className="req-asterisk" aria-hidden="true">*</i></span>
+                    <input
+                      type="text"
+                      value={form.title}
+                      onChange={(event) => updateForm("title", event.target.value)}
+                      placeholder="Enter design title"
+                      required
+                    />
+                  </label>
+                  <label className="tp-field">
+                    <span>Description <i className="req-asterisk" aria-hidden="true">*</i></span>
+                    <textarea
+                      value={form.description}
+                      onChange={(event) => updateForm("description", event.target.value)}
+                      rows={3}
+                      placeholder="Enter design description"
+                      required
+                    />
+                  </label>
+                  <label className="tp-field">
+                    <span>Main Tag <i className="req-asterisk" aria-hidden="true">*</i></span>
+                    <input
+                      type="text"
+                      value={form.main_tag}
+                      onChange={(event) => updateForm("main_tag", event.target.value)}
+                      placeholder="Enter main tag (e.g., cat lover)"
+                      required
+                    />
+                  </label>
+                  <label className="tp-field">
+                    <span>Supporting Tags <i className="req-asterisk" aria-hidden="true">*</i></span>
+                    <textarea
+                      value={form.supporting_tags}
+                      onChange={(event) => updateForm("supporting_tags", event.target.value)}
+                      rows={1}
+                      placeholder="Enter supporting tags separated by commas"
+                      required
+                    />
+                  </label>
+                  <label className="copy-link-field">
+                    <span className="copy-link-label">
+                      Copy Link <span className="req-asterisk">*</span>
+                      <a
+                        href="/guides/podpilot-redbubble-copy-link-guide.pdf"
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="copy-link-help"
+                        title="Setup guide"
+                      >
+                        <span className="copy-link-help-icon">?</span> Setup guide (PDF)
+                      </a>
+                    </span>
+                    <div className="copy-link-row">
+                      <input
+                        type="url"
+                        value={form.copy_link}
+                        onPaste={pasteCopyLink}
+                        onChange={event => changeCopyLink(event.target.value)}
+                        placeholder="https://www.redbubble.com/portfolio/images/123456789-design-name/duplicate"
+                        className={copyLinkInvalid ? "field-invalid" : undefined}
+                        aria-invalid={copyLinkInvalid || undefined}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="copy-link-open"
+                        onClick={() => form.copy_link && window.open(form.copy_link, "_blank", "noreferrer")}
+                        disabled={!form.copy_link || copyLinkInvalid}
+                        aria-label="Open copy link"
+                        title="Open copy link"
+                      >
+                        <Icon name="link" />
+                      </button>
+                    </div>
+                    {copyLinkInvalid && (
+                      <small className="field-error">Enter a Redbubble design link from your portfolio or works page.</small>
+                    )}
+                    <small className="form-hint">Use Save All Designs to save changes across designs.</small>
+                  </label>
+                  {linkPrompt}
                 </div>
-                {copyLinkInvalid && (
-                  <small className="field-error">Enter a Redbubble design link from your portfolio or works page.</small>
+              </div>
+              <div hidden={editorTab !== "Colors"}>
+                <label className="toggle-card">
+                  <span>
+                    <strong>Enable Sticker Color</strong>
+                    <small>Enable color selection for stickers</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={formStickerEnabled}
+                    onChange={(event) => {
+                      updateForm("stickers_color_enabled", event.target.checked ? "On" : "Off");
+                      if (event.target.checked && !form.sticker_color) {
+                        updateForm("sticker_color", "#000000");
+                      }
+                    }}
+                  />
+                </label>
+                {formStickerEnabled && (
+                  <div className="sticker-color-card">
+                    <span>Sticker Color:</span>
+                    <strong className="sticker-color-swatch" style={{ background: formStickerColor }} />
+                    <input
+                      type="color"
+                      value={formStickerColor}
+                      onChange={(event) => updateForm("sticker_color", event.target.value.toUpperCase())}
+                      aria-label="Choose sticker color"
+                    />
+                    <input
+                      type="text"
+                      value={form.sticker_color || formStickerColor}
+                      onChange={(event) => updateForm("sticker_color", normalizeHexTyping(event.target.value))}
+                      onBlur={() => updateForm("sticker_color", formStickerColor)}
+                      aria-label="Sticker color hex code"
+                    />
+                  </div>
                 )}
-                <small className="form-hint">Use Save All Designs to save changes across designs.</small>
-              </label>
-              {linkPrompt}
+                </div>
             </div>
           </div>
-          <div className="edit-actions">
+          <div className="edit-actions tp-editor-footer">
             <button type="button" className="secondary-button" onClick={cancelEdit} disabled={isSavingDesign || isSavingAllCopyLinks}>
               Cancel
             </button>
-            <LoadingButton
-              type="button"
-              className="secondary-button design-save-all"
-              onClick={saveAllDesigns}
-              disabled={!canUpdateDesign || designs.length === 0 || isSavingDesign}
-              loading={isSavingAllCopyLinks}
-              loadingText="Saving All..."
-              title={!canUpdateDesign ? "Fill all required fields with a valid copy link" : "Save all Redbubble designs"}
-            >
-              Save All Designs
-            </LoadingButton>
             <LoadingButton
               type="submit"
               className="primary-button"
@@ -3016,6 +3017,17 @@ export default function DesignManager({
               title={!canUpdateDesign ? "Fill all required fields with a valid copy link" : undefined}
             >
               Save Current Design
+            </LoadingButton>
+            <LoadingButton
+              type="button"
+              className="primary-button design-save-all"
+              onClick={saveAllDesigns}
+              disabled={!canUpdateDesign || designs.length === 0 || isSavingDesign}
+              loading={isSavingAllCopyLinks}
+              loadingText="Saving All..."
+              title={!canUpdateDesign ? "Fill all required fields with a valid copy link" : "Save all Redbubble designs"}
+            >
+              Save All Designs
             </LoadingButton>
           </div>
         </form>
