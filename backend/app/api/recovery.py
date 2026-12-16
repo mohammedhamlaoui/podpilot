@@ -17,6 +17,7 @@ from app.core.auth import get_current_user
 from app.services.supabase_service import admin_client
 
 router = APIRouter()
+SUPPORT = "support@podpilot.space"
 PLANS = {"teepublic": "TeePublic", "redbubble": "Redbubble", "all_platforms": "All Platforms"}
 
 
@@ -223,10 +224,10 @@ def render(letter, plan, link, unsubscribe, address=""):
 </td></tr></table>
 <p style="margin:12px 0 0;text-align:center;color:#514e68;font-size:13px;line-height:19px"><span style="color:#13775b;font-weight:bold">&#10003;</span>&nbsp; {hint}</p>
 </td></tr>
-<tr><td style="border-top:1px solid #edecf5;padding:14px 22px 17px;color:#68667a;font-size:12px;line-height:19px">{terms+'<br>' if terms else ''}PodPilot &middot; {escape(address)}<br>You requested checkout updates. <a style="color:#51447a" href="{escape(unsubscribe)}">Unsubscribe</a></td></tr>
+<tr><td style="border-top:1px solid #edecf5;padding:14px 22px 17px;color:#68667a;font-size:12px;line-height:19px">{terms+'<br>' if terms else ''}PodPilot &middot; {escape(address)}<br><a style="color:#51447a" href="mailto:{SUPPORT}">{SUPPORT}</a><br>You requested checkout updates. <a style="color:#51447a" href="{escape(unsubscribe)}">Unsubscribe</a></td></tr>
 </table></td></tr></table></body></html>"""
     return dict(subject=fill(letter.subject), html=html,
-                text=chr(10).join([title, plan_name+" automation", body, button+" "+link, hint, terms, address, "Unsubscribe "+unsubscribe]))
+                text=chr(10).join([title, plan_name+" automation", body, button+" "+link, hint, terms, address, SUPPORT, "Unsubscribe "+unsubscribe]))
 
 
 @router.post("/api/admin/recovery/preview")
@@ -261,7 +262,7 @@ def deliver(row, campaign):
             link += "#reward=" + token
         unsubscribe = os.environ["RECOVERY_API_URL"].rstrip("/") + "/api/recovery/stop/" + row["unsubscribe_id"]
         payload = render(letter, intent["plan_key"], link, unsubscribe, campaign.address)
-        payload.update({"from": os.environ["RECOVERY_FROM"], "to": [row["email"]],
+        payload.update({"from": os.environ["RECOVERY_FROM"], "reply_to": SUPPORT, "to": [row["email"]],
                         "headers": {"List-Unsubscribe": "<"+unsubscribe+">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}})
         pending = {"payload": payload, "since": now().isoformat()}
         if not sql("""UPDATE campaigns SET pending=?, reward=?, percent=? WHERE user_id=? AND step=?

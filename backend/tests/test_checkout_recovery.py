@@ -76,6 +76,8 @@ class RecoveryTests(unittest.TestCase):
     def test_send(self,post):
         r.deliver(self.row,r.DEFAULT)
         body=post.call_args.kwargs["json"]
+        self.assertEqual(body["reply_to"],"support@podpilot.space")
+        self.assertIn("mailto:support@podpilot.space",body["html"])
         self.assertIn("#reward=",body["html"])
         self.assertIn("podpilot-logo-full.png",body["html"])
         self.assertIn("50%",body["text"])
