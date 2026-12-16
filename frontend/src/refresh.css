@@ -693,20 +693,45 @@ dialog.pp-listing-result {
   box-shadow: 0 8px 24px rgb(0 0 0 / 16%) !important;
 }
 
-
-/* Keep the saved Redbubble design, toolbar and actions on one soft surface. */
-[data-theme="dark"] .pp-main .workflow-panel.redbubble-edit-page {
-  box-sizing: border-box;
-  padding: clamp(12px, 1.6vw, 22px);
-  border: 1px solid rgb(198 184 232 / 13%);
-  border-radius: clamp(16px, 1.6vw, 22px);
-  background: linear-gradient(150deg, #19181f, #131318 58%, #15141a) !important;
-  box-shadow: 0 8px 26px rgb(0 0 0 / 18%), inset 0 1px rgb(255 255 255 / 3%) !important;
-}
-[data-theme="dark"] .pp-main .redbubble-edit-page > :is(.create-page-header, .edit-panel) {
+/* Saved Redbubble designs use the same open workspace as TeePublic. */
+.pp-main .workflow-panel.redbubble-edit-page,
+.pp-main .redbubble-edit-page > .edit-panel,
+.pp-main .redbubble-edit-page .rb-editor-body .edit-preview-card,
+.pp-main .redbubble-edit-page .edit-toolbar {
   background: transparent !important;
+  border: 0 !important;
   box-shadow: none !important;
+  padding: 0;
 }
-[data-theme="dark"] .pp-main .redbubble-edit-page :is(.edit-panel-heading, .edit-actions) {
-  border-color: rgb(198 184 232 / 12%) !important;
+.pp-main .redbubble-edit-page > .create-page-header {
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--pp-border, var(--border));
+  margin-bottom: 24px;
+}
+.pp-main .redbubble-edit-page .edit-toolbar .ai-generate-button {
+  background: var(--pp-accent-soft, rgb(139 92 246 / 13%)) !important;
+  color: var(--pp-accent-strong, var(--accent)) !important;
+  border-color: rgb(139 92 246 / 40%) !important;
+}
+[data-theme="dark"] .pp-main .redbubble-edit-page .edit-toolbar .ai-generate-button {
+  background: #261b37 !important;
+  color: #d3baff !important;
+}
+.rb-editor-body .tp-preview-heading { display:flex; align-items:center; min-height:40px; margin-bottom:16px; }
+.rb-editor-body .tp-preview-heading h2 { margin:0; }
+.rb-editor-body .tp-preview { min-width:0; }
+.rb-editor-body .tp-tab-bar { align-items:stretch; min-height:40px; margin-bottom:16px; }
+.rb-editor-body .tp-tab { display:inline-flex; align-items:center; gap:7px; }
+.rb-editor-body .tp-tab .ui-icon { width:17px; height:17px; }
+.rb-editor-body .tp-tab-bar .local-design-remove-button-header { margin-left:auto; align-self:center; position:static; }
+.rb-editor-body .tp-info-tab, .rb-editor-body .tp-field { grid-template-columns:minmax(0,1fr); min-width:0; }
+.rb-editor-body .tp-field textarea[rows="1"] { min-height:42px; }
+.rb-editor-body .req-asterisk { font-style:normal; }
+.rb-editor-body .copy-link-field { display:grid; gap:7px; min-width:0; }
+.rb-editor-body .copy-link-row input { min-width:0; }
+.rb-editor-body .sticker-color-card { margin-top:14px; }
+.pp-main .redbubble-edit-page .edit-actions { margin-top:24px; padding-right:60px; flex-wrap:wrap; }
+@media (max-width:900px) {
+  .rb-editor-body .tp-preview { position:static; width:100%; max-width:360px; }
+  .pp-main .redbubble-edit-page .edit-actions { padding:16px 0 60px; }
 }

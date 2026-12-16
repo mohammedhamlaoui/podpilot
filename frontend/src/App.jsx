@@ -59,6 +59,7 @@ import {
   createBillingPortalSession,
   switchDevice,
   listDesigns,
+  getDesign,
   updateDesignStatus,
 } from "./api/client";
 import { debugSubscriptionLog, getSubscriptionFlags, openPricing, entitlementDeadline, applySubscriptionDeadline } from "./lib/subscriptionAccess";
@@ -1205,6 +1206,15 @@ function WorkspaceApp({ theme, setTheme }) {
         });
       } catch (error) {
         if (cancelled) return;
+        // The extension may have committed the same upload while this request was in flight.
+        const persisted = await getDesign(cleanDesignId).catch(() => null);
+        if (cancelled || redbubbleStatusReconciledRef.current.has(eventKey)) return;
+        if (persisted?.status === "uploaded" && normalizeUploadPlatform(persisted.marketplace) === "redbubble") {
+          redbubbleStatusReconciledRef.current.add(eventKey);
+          uploadStatusFailedSyncRef.current.delete(eventKey);
+          updateDesignRow("redbubble", cleanDesignId, "uploaded", "");
+          return;
+        }
         uploadStatusFailedSyncRef.current.add(eventKey);
         console.error("[PodPilot][Redbubble] website status reconciliation failed", error?.message || error);
         setDashboardToast({
@@ -1250,7 +1260,15 @@ function WorkspaceApp({ theme, setTheme }) {
           );
           const itemPlatform = normalizeUploadPlatform(item.marketplace || queuePlatform);
           if (itemPlatform === "redbubble" && itemStatus === "uploaded") {
-            void reconcileConfirmedRedbubbleUpload(item.id || item.design_id);
+            const designId = String(item.id || item.design_id || "").trim();
+            const key = "redbubble:" + designId;
+            const sync = extensionState.statusSyncEvents?.[key];
+            if (sync?.backend_state === "success" && normalizeExtensionUploadStatus(sync.status) === "uploaded") {
+              redbubbleStatusReconciledRef.current.add(key);
+              uploadStatusFailedSyncRef.current.delete(key);
+            } else if (!uploadStatusFailedSyncRef.current.has(key)) {
+              void reconcileConfirmedRedbubbleUpload(designId);
+            }
           }
         });
 
