@@ -42,12 +42,12 @@ class Campaign(BaseModel):
 
 
 DEFAULT = Campaign(letters=[
-    Letter(minutes=60, percent=0, subject="Pick up where you left off",
-           body="Your {plan} checkout is still here. Ready to get your next design listed?", button="Resume checkout"),
-    Letter(minutes=1440, percent=50, subject="A little gift for your first month 🎁",
-           body="Save {discount} on your first month of {plan}. Sign in with this email to use your reward.", button="Claim my reward"),
-    Letter(minutes=2880, percent=75, subject="Your {plan} reward just got bigger",
-           body="Here’s {discount} off your first month. Spend less time on uploads and more time creating.", button="Get my discount")
+    Letter(minutes=60, percent=0, subject="Ready to finish your PodPilot checkout?",
+           body="Queue your designs in PodPilot and let it fill in listing details as you upload.", button="Resume checkout"),
+    Letter(minutes=1440, percent=50, subject="{discount} off your first month of PodPilot",
+           body="Queue your designs once. PodPilot fills in titles, tags and descriptions as you upload.", button="Get {discount} off"),
+    Letter(minutes=2880, percent=75, subject="Your first month of PodPilot is now {discount} off",
+           body="Spend less time copying listing details. Queue your designs and let PodPilot fill in the forms.", button="Get {discount} off")
 ])
 
 
@@ -196,21 +196,37 @@ def redeem(user, token, plan, price):
 def render(letter, plan, link, unsubscribe, address=""):
     def fill(value):
         return value.replace("{plan}", PLANS[plan]).replace("{discount}", f"{letter.percent}%")
-    offer = f"{letter.percent}% off your first month" if letter.percent else "Your checkout is saved"
-    terms = "Then renews monthly at the regular price. For this account only." if letter.percent else ""
+    plan_name = PLANS[plan] if plan != "all_platforms" else "Redbubble + TeePublic"
+    title = f"{letter.percent}% off your first month" if letter.percent else "Finish setting up PodPilot"
+    preheader = f"Automate uploads for {plan_name}. " + ("Your discount applies at checkout. No code needed." if letter.percent else "Continue where you left off.")
+    terms = "Renews monthly at the regular price after your first month." if letter.percent else ""
+    hint = "Sign in with this email. No code needed." if letter.percent else "Sign in with this email to continue."
     address = address or "podpilot.space"
     logo = config.PUBLIC_APP_URL + "/brand/podpilot-logo-full.png"
-    html = f"""<div style="background:#f5f4ff;padding:24px 10px;font:16px/1.6 Arial;color:#252147">
-    <div style="max-width:480px;margin:auto;background:white;border-radius:22px;padding:30px">
-    <img alt="PodPilot" width="136" src="{escape(logo)}">
-    <div style="margin:24px 0;background:#fff2dc;border-radius:18px;text-align:center;padding:20px;font-size:24px">
-    {'🎁' if letter.percent else '✨'}<br><b>{offer}</b></div>
-    <p>{escape(fill(letter.body)).replace(chr(10), '<br>')}</p>
-    <a style="display:inline-block;background:#5741cc;color:white;text-decoration:none;padding:13px 23px;border-radius:30px" href="{escape(link)}"><b>{escape(fill(letter.button))} →</b></a>
-    <p style="font-size:13px">{terms}</p><small>PodPilot · {escape(address)}<br>
-    You requested checkout updates. <a href="{escape(unsubscribe)}">Unsubscribe</a></small></div></div>"""
+    body, button = fill(letter.body), fill(letter.button)
+    html = f"""<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:#f5f5fa">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{escape(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f5f5fa"><tr><td align="center" style="padding:14px 8px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:540px;border:1px solid #e6e5f1;border-radius:18px;font-family:Arial,Helvetica,sans-serif;color:#191633">
+<tr><td style="padding:18px 22px 14px;border-bottom:1px solid #edecf5">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td><img width="36" height="36" src="{escape(logo)}" alt="" style="display:block;width:36px;height:36px"></td>
+<td style="padding-left:8px;font:bold 21px Arial,sans-serif;letter-spacing:-.7px;color:#221c3c">Pod<span style="color:#6434ce">Pilot</span></td>
+</tr></table></td></tr>
+<tr><td style="padding:22px 22px 18px;overflow-wrap:anywhere">
+<div style="font-size:13px;font-weight:bold;color:#5830b9;line-height:20px"><span aria-hidden="true">&#10022;</span>&nbsp; {plan_name} automation</div>
+<h1 style="margin:7px 0 10px;font-size:30px;line-height:35px;letter-spacing:-.9px;color:#191633">{title}</h1>
+<p style="margin:0 0 18px;color:#49465f;font-size:16px;line-height:24px">{escape(body).replace(chr(10), '<br>')}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" bgcolor="#602cca" style="border-radius:11px">
+<a href="{escape(link)}" style="display:block;padding:14px 10px;color:#ffffff;text-decoration:none;font:bold 17px/22px Arial,sans-serif">{escape(button)} &nbsp;&#8594;</a>
+</td></tr></table>
+<p style="margin:12px 0 0;text-align:center;color:#514e68;font-size:13px;line-height:19px"><span style="color:#13775b;font-weight:bold">&#10003;</span>&nbsp; {hint}</p>
+</td></tr>
+<tr><td style="border-top:1px solid #edecf5;padding:14px 22px 17px;color:#68667a;font-size:12px;line-height:19px">{terms+'<br>' if terms else ''}PodPilot &middot; {escape(address)}<br>You requested checkout updates. <a style="color:#51447a" href="{escape(unsubscribe)}">Unsubscribe</a></td></tr>
+</table></td></tr></table></body></html>"""
     return dict(subject=fill(letter.subject), html=html,
-                text="\n\n".join([offer, fill(letter.body), fill(letter.button)+" "+link, terms, address, "Unsubscribe "+unsubscribe]))
+                text=chr(10).join([title, plan_name+" automation", body, button+" "+link, hint, terms, address, "Unsubscribe "+unsubscribe]))
 
 
 @router.post("/api/admin/recovery/preview")

@@ -97,3 +97,17 @@ class RecoveryTests(unittest.TestCase):
         r.stop(self.row["unsubscribe_id"])
         r.deliver(self.row,r.DEFAULT)
         post.assert_not_called()
+
+    def test_mobile_email(self):
+        for plan in r.PLANS:
+            for letter in r.DEFAULT.letters:
+                message = r.render(letter, plan, "https://example.com/claim", "https://example.com/stop")
+                self.assertLessEqual(len(message["subject"]), 60)
+                self.assertIn('width="36" height="36"', message["html"])
+                self.assertEqual(message["html"].count("https://example.com/claim"), 1)
+                self.assertNotIn("{discount}", str(message))
+                if letter.percent:
+                    self.assertIn(str(letter.percent)+"%", message["subject"])
+                    self.assertIn("Renews monthly", message["text"])
+                else:
+                    self.assertNotIn("% off", message["text"])
