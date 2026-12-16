@@ -692,3 +692,21 @@ dialog.pp-listing-result {
   border: 1px solid #383342 !important;
   box-shadow: 0 8px 24px rgb(0 0 0 / 16%) !important;
 }
+
+
+/* Keep the saved Redbubble design, toolbar and actions on one soft surface. */
+[data-theme="dark"] .pp-main .workflow-panel.redbubble-edit-page {
+  box-sizing: border-box;
+  padding: clamp(12px, 1.6vw, 22px);
+  border: 1px solid rgb(198 184 232 / 13%);
+  border-radius: clamp(16px, 1.6vw, 22px);
+  background: linear-gradient(150deg, #19181f, #131318 58%, #15141a) !important;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 18%), inset 0 1px rgb(255 255 255 / 3%) !important;
+}
+[data-theme="dark"] .pp-main .redbubble-edit-page > :is(.create-page-header, .edit-panel) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-theme="dark"] .pp-main .redbubble-edit-page :is(.edit-panel-heading, .edit-actions) {
+  border-color: rgb(198 184 232 / 12%) !important;
+}
