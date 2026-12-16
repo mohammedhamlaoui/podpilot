@@ -13,11 +13,11 @@ const faqItems = [
   {
     id: "install-extension",
     question: "How do I install and use the Browser Extension?",
-    answer: "Check the PodPilot Chrome extension page for availability. Once the store listing is available, choose Add to Chrome, pin the extension, and sign in to PodPilot.",
+    answer: "Open the PodPilot Chrome extension page, follow the link to the Chrome Web Store, choose Add to Chrome, pin the extension, and sign in to PodPilot.",
     answerElement: (
       <>
-        Check the <a href="/chrome-extension">PodPilot Chrome extension page</a> for availability.
-        Once the store listing is available, choose Add to Chrome, pin the extension, and sign in to PodPilot.
+        Open the <a href="/chrome-extension">PodPilot Chrome extension page</a> and follow the link to the Chrome Web Store.
+        Choose Add to Chrome, pin the extension, and sign in to PodPilot.
       </>
     )
   },

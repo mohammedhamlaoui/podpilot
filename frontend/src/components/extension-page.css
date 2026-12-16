@@ -1,65 +1,115 @@
 .extension-page {
-  padding-block: clamp(2.5rem, 7vw, 6rem);
+  --ext-link: #6925cd;
+  --ext-copy: #5e5571;
+  --ext-base: #fff;
+  padding-block: 32px 72px;
+  background: radial-gradient(ellipse 60% 400px at 50% 12%, #a67aff21, transparent);
 }
-
+[data-theme="dark"] .extension-page {
+  --ext-link: #c7a6ff;
+  --ext-copy: #d3cce4;
+  --ext-base: #191523;
+}
 .extension-intro {
-  max-width: 760px;
-  margin-inline: auto;
   text-align: center;
+  max-width: 840px;
+  margin: auto;
 }
-
 .extension-intro h1 {
-  margin-block: 1rem;
-  font-size: clamp(2rem, 5vw, 3.75rem);
+  margin: 0 auto 18px;
+  font-size: clamp(36px, 5vw, 64px);
+  letter-spacing: -.05em;
   line-height: 1.08;
-  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
-
-.extension-page p,
-.extension-page li {
+.extension-intro h1 span,
+.extension-page a:not(.landing-btn) {
+  color: var(--ext-link) !important;
+}
+.extension-page :is(p, li) {
+  color: var(--ext-copy) !important;
   line-height: 1.65;
 }
-
+.extension-intro p {
+  max-width: 590px;
+  margin: auto;
+  font-size: 17px;
+  text-wrap: pretty;
+}
 .extension-actions {
   display: flex;
   justify-content: center;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-block: 1.5rem 1rem;
+  gap: 20px;
+  margin: 26px auto 18px;
 }
-
-.extension-note {
-  font-size: 0.9rem;
+.extension-actions a, .extension-platforms a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
 }
-
+.extension-page .landing-btn { border-radius: 16px; }
+.extension-intro .extension-note { font-size: 14px; }
+.extension-page a:not(.landing-btn):hover, .extension-setup a, .extension-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .extension-platforms {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-  gap: 1rem;
-  margin-block: 3rem;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr));
+  max-width: 1000px;
+  margin: 44px auto 56px;
+  gap: 22px;
 }
-
 .extension-platforms section {
-  border: 1px solid #ddd6fe;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  border-radius: 1rem;
+  --tone: #ff699a;
+  border: 1px solid color-mix(in srgb,var(--tone) 28%,var(--ext-base));
+  background: color-mix(in srgb,var(--tone) 8%,var(--ext-base));
+  border-radius: 26px;
+  padding: clamp(22px,3vw,34px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-
-.extension-page a:not(.landing-btn) {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+.extension-platforms section + section { --tone: #21bcaa; }
+.extension-platforms section > svg {
+  background: color-mix(in srgb,var(--tone) 30%,white);
+  color: color-mix(in srgb,var(--tone) 50%,black);
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 2px solid white;
+  padding: 11px;
+  transform: rotate(-7deg);
 }
-
-.extension-setup {
-  max-width: 760px;
-  margin-inline: auto;
-}
-
-.extension-setup ol {
-  padding-inline-start: 1.5rem;
-}
-
+.extension-platforms section + section > svg { transform: rotate(7deg); }
+.extension-platforms h2 { margin: 20px 0 0; font-size: 24px; }
+.extension-platforms p { margin: 10px 0 22px; }
+.extension-platforms a { margin-top: auto; }
+.extension-setup { max-width: 760px; margin: auto; scroll-margin-top: 100px; }
+.extension-setup h2 { text-align: center; font-size: clamp(26px,4vw,36px); }
+.extension-setup ol { padding: 0; margin: 26px 0 36px; }
 .extension-setup li {
-  margin-block: 0.5rem;
+  position: relative;
+  padding: 12px 0 12px 50px;
+  list-style: none;
+}
+.extension-setup li::before {
+  content: counter(list-item);
+  position: absolute;
+  left: 0;
+  top: 10px;
+  border-radius: 12px;
+  background: #9760ff22;
+  color: var(--ext-link);
+  font-weight: 800;
+  width: 34px;
+  text-align: center;
+  line-height: 34px;
+}
+.extension-setup p { margin: 12px auto; font-size: 14px; }
+@media (max-width: 520px) {
+  .extension-actions { flex-direction: column; align-items: center; }
+  .extension-actions .landing-btn { width: 100%; justify-content: center; }
 }

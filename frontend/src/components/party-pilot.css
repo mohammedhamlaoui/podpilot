@@ -1,0 +1,7 @@
+.party-pilot { width: min(360px,100%); margin-bottom: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pilot-bounce { transform-origin: center; animation: pilot-hop 1.8s ease-in-out 2; }
+  @keyframes pilot-hop {
+    50% { transform: translateY(-7px) rotate(-5deg); }
+  }
+}
