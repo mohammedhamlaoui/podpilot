@@ -394,13 +394,15 @@ function Calendar({ items, source }) {
                   ? "Tomorrow"
                   : days + " days away"}
             </span>
-            <a
-              href={event.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {names[source]} <ExternalLink size={13} />
-            </a>
+            {source !== "calendar" && (
+              <a
+                href={event.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {names[source]} <ExternalLink size={13} />
+              </a>
+            )}
           </article>
         );
       })}

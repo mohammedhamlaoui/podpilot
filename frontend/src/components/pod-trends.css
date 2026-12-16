@@ -407,3 +407,50 @@
   border-radius: 8px;
   color: #6d28d9;
 }
+
+@media (min-width: 851px) {
+  .pt-calendar article:not(:has(> a)) {
+    grid-template-columns: 130px minmax(0, 1fr) 118px;
+  }
+}
+
+[data-theme="dark"] .pod-trends dialog {
+  color-scheme: dark;
+  --pt: #bd9aff;
+  --pp-muted: #c4bfd5;
+  --pp-card: #201d2e;
+  color: #f5f3ff !important;
+  background: #171522 !important;
+  border-color: #413b54 !important;
+}
+[data-theme="dark"] .pod-trends dialog :is(p, small, footer) {
+  color: var(--pp-muted) !important;
+}
+[data-theme="dark"] .pod-trends dialog .pt-research,
+[data-theme="dark"] .pod-trends dialog details {
+  background: #242135 !important;
+  border-color: #494260 !important;
+}
+[data-theme="dark"] .pod-trends dialog :is(button, select, .pt-research a) {
+  background: #191727 !important;
+  border-color: #625579 !important;
+  color: #f5f3ff !important;
+}
+[data-theme="dark"] .pod-trends dialog a {
+  color: #ceb3ff !important;
+}
+[data-theme="dark"] .pod-trends dialog :is(button, .pt-research a):hover {
+  background: #41335f !important;
+}
+[data-theme="dark"] .pod-trends dialog :is(.pt-rights, [role="alert"]) {
+  background: #38291d !important;
+  color: #ffda98 !important;
+}
+[data-theme="dark"] .pod-trends dialog :is(.pt-keywords span, .pt-status) {
+  background: #392d54;
+  color: #e2d4ff;
+}
+[data-theme="dark"] .pod-trends dialog .pt-status[data-status="New"] {
+  background: #163d35;
+  color: #92f0ca;
+}
