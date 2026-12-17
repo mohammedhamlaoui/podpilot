@@ -188,6 +188,7 @@ export default function DesignManager({
   onImportClick,
   onUploadImagesClick,
   onImagesUploaded,
+  syncNotice,
   onRefreshFromBackend,
   onDesignsCopied,
   editorMode = false,
@@ -3078,21 +3079,7 @@ export default function DesignManager({
             <Icon name="import" />
             <span>Import</span>
           </button>
-          <div className="manager-refresh-action">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={onRefreshFromBackend}
-              disabled={isLoading}
-              aria-describedby="redbubble-refresh-hint"
-            >
-              <Icon name="refresh" />
-              <span>{isLoading ? "Updating..." : "Refresh"}</span>
-            </button>
-            <span id="redbubble-refresh-hint" className="manager-refresh-tooltip" role="tooltip">
-              Click if you can&apos;t see your uploaded designs
-            </span>
-          </div>
+          {syncNotice}
           <button type="button" className="primary-button" onClick={startAdd}>
             <Icon name="add" />
             <span>Add New</span>
