@@ -67,6 +67,7 @@ import {
   DEVICE_SWITCH_MESSAGE,
   getDeviceId,
   notifyDeviceReady,
+  checkLocalDevice,
   parseDeviceError,
 } from "./lib/deviceSession";
 import {
@@ -832,13 +833,22 @@ function WorkspaceApp({ theme, setTheme }) {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    notifyDeviceReady();
+    getDeviceId();
+    void checkLocalDevice();
     window.addEventListener("focus", notifyDeviceReady);
     return () => window.removeEventListener("focus", notifyDeviceReady);
   }, [isAuthenticated, userId]);
 
   useEffect(() => {
-    const handleUploadDeviceConflict = (event) => {
+    let cancelled = false;
+    const handleUploadDeviceConflict = async (event) => {
+      const previous = getDeviceId();
+      await checkLocalDevice();
+      if (cancelled) return;
+      if (getDeviceId() !== previous) {
+        setDashboardToast({ type: "success", message: "Local upload session synced. Try your upload again." });
+        return;
+      }
       setUploadControlPrompt({
         visible: true,
         message: event?.detail?.message || DEVICE_SWITCH_MESSAGE,
@@ -846,7 +856,10 @@ function WorkspaceApp({ theme, setTheme }) {
       });
     };
     window.addEventListener("podpilot:upload-device-conflict", handleUploadDeviceConflict);
-    return () => window.removeEventListener("podpilot:upload-device-conflict", handleUploadDeviceConflict);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("podpilot:upload-device-conflict", handleUploadDeviceConflict);
+    };
   }, []);
 
   useEffect(() => {
