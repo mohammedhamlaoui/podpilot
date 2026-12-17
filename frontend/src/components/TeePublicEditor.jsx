@@ -1,3 +1,4 @@
+import { useImperativeHandle } from "react";
 import TeePublicTabs from "./TeePublicTabs";
 import { firstListingIssue, listingIssue } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
@@ -95,6 +96,7 @@ export default function TeePublicEditor({
   onImagesUploaded,
   onRefreshFromBackend,
   onBack,
+  saveBeforeLeaveRef,
   onUnsavedChangesChange,
   unsavedResetToken = 0,
   uploadedImages,
@@ -193,6 +195,10 @@ export default function TeePublicEditor({
   const [form, setForm] = useState(() => buildForm(design));
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
+  useImperativeHandle(saveBeforeLeaveRef, () => () =>
+    !saving && handleSaveCurrent()
+  );
+
   function markDirty() {
     setHasUnsavedChanges(true);
     onUnsavedChangesChange?.(true);
@@ -202,10 +208,6 @@ export default function TeePublicEditor({
     setHasUnsavedChanges(false);
     onUnsavedChangesChange?.(false);
   }
-
-  useEffect(() => {
-    onUnsavedChangesChange?.(hasUnsavedChanges);
-  }, [hasUnsavedChanges, onUnsavedChangesChange]);
 
   useEffect(() => {
     markClean();
@@ -346,7 +348,7 @@ export default function TeePublicEditor({
       console.log("[PodPilot] loaded product_settings from backend:", designs[activeIndex].product_settings || {});
       console.log("[PodPilot] form after load:", { color_settings: next.color_settings, product_settings: next.product_settings });
     }
-  }, [activeIndex, designId]);
+  }, [activeIndex, designId, unsavedResetToken]);
 
   function buildForm(d) {
     if (!d) return { title: "", description: "", primary_tag: "", supporting_tags: "", adult_content: false, color_settings: getDefaultColorSettings(), product_settings: getDefaultProductSettings() };
@@ -360,6 +362,12 @@ export default function TeePublicEditor({
       product_settings: mergeProductSettings(d.product_settings),
     };
   }
+
+  useEffect(() => {
+    const unchanged = !pendingReplacementFile && !isPreviewCleared &&
+      design && !isLocalId(design.id) && JSON.stringify(form) === JSON.stringify(buildForm(design));
+    onUnsavedChangesChange?.(hasUnsavedChanges && !unchanged);
+  }, [hasUnsavedChanges, form, design, pendingReplacementFile, isPreviewCleared, onUnsavedChangesChange]);
 
   function updateForm(field, value) {
     markDirty();
@@ -990,6 +998,7 @@ export default function TeePublicEditor({
       if ((isLocalId(design.id) && (pendingReplacementFile || getLocalDraftFile(design))) || pendingReplacementFile) {
         onImagesUploaded?.();
       }
+      return Boolean(updated?.color_settings && updated?.product_settings);
     } catch (err) {
       logFailingRequest(err);
       console.error("[PodPilot] save current error:", err);
