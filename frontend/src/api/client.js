@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabaseClient";
 import { trialDeviceHeaders } from "../lib/trialDevice";
 import {
   devicePayload,
+  checkLocalDevice,
   getDeviceHeaders,
   isDeviceAlreadyActiveError,
   isDeviceSessionRevokedError,
@@ -308,7 +309,7 @@ api.interceptors.response.use(
       }
     }
 
-    if (isDeviceAlreadyActiveError(error)) {
+    if (isDeviceAlreadyActiveError(error) && !error.config?.checkLocalDeviceFirst) {
       const { message } = parseDeviceError(error);
       notifyUploadDeviceConflict(message || "PodPilot is already connected to another browser for upload automation.");
     }
@@ -326,8 +327,23 @@ export async function getDeviceStatus() {
 }
 
 export async function registerDevice() {
-  const response = await api.post("/api/device/register", devicePayload());
-  return response.data;
+  const payload = devicePayload();
+  try {
+    const response = await api.post("/api/device/register", payload, { checkLocalDeviceFirst: true });
+    return response.data;
+  } catch (error) {
+    if (!isDeviceAlreadyActiveError(error)) throw error;
+    await checkLocalDevice();
+    const refreshed = devicePayload();
+    if (refreshed.device_id === payload.device_id) {
+      notifyUploadDeviceConflict(parseDeviceError(error).message);
+      throw error;
+    }
+    // Retry registration once with the recovered local ID. Only a user
+    // click on the switch button may transfer control from another session.
+    const response = await api.post("/api/device/register", refreshed);
+    return response.data;
+  }
 }
 
 export async function switchDevice() {

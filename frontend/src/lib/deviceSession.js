@@ -21,6 +21,26 @@ export function getDeviceId() {
   return next;
 }
 
+// The local extension reads only this origin's stored device ID. No
+// credentials or IDs are placed in page events.
+export function notifyDeviceReady() {
+  getDeviceId();
+  window.dispatchEvent(new Event("podpilot:device-ready"));
+}
+
+export function checkLocalDevice() {
+  return new Promise(resolve => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("podpilot:device-checked", done);
+      resolve();
+    };
+    const timer = setTimeout(done, 3000);
+    window.addEventListener("podpilot:device-checked", done);
+    window.dispatchEvent(new Event("podpilot:check-local-device"));
+  });
+}
+
 export function devicePayload() {
   return {
     device_id: getDeviceId(),

@@ -66,6 +66,7 @@ import { debugSubscriptionLog, getSubscriptionFlags, openPricing, entitlementDea
 import {
   DEVICE_SWITCH_MESSAGE,
   getDeviceId,
+  notifyDeviceReady,
   parseDeviceError,
 } from "./lib/deviceSession";
 import {
@@ -827,6 +828,13 @@ function WorkspaceApp({ theme, setTheme }) {
       setIsRefreshingDesigns(false);
     }
     previousUserIdRef.current = userId;
+  }, [isAuthenticated, userId]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    notifyDeviceReady();
+    window.addEventListener("focus", notifyDeviceReady);
+    return () => window.removeEventListener("focus", notifyDeviceReady);
   }, [isAuthenticated, userId]);
 
   useEffect(() => {
@@ -2032,6 +2040,7 @@ function WorkspaceApp({ theme, setTheme }) {
     setUploadControlPrompt((current) => ({ ...current, isSwitching: true }));
     try {
       await switchDevice();
+      notifyDeviceReady();
       setUploadControlPrompt({ visible: false, message: "", isSwitching: false });
       setDashboardToast({
         type: "success",
@@ -2225,11 +2234,11 @@ function WorkspaceApp({ theme, setTheme }) {
           <div className="upload-control-prompt" role="alertdialog" aria-live="assertive" aria-label="Upload session already active">
             <div>
               <strong>Upload session already active</strong>
-              <span>{uploadControlPrompt.message || DEVICE_SWITCH_MESSAGE}</span>
+              <span>{uploadControlPrompt.message || DEVICE_SWITCH_MESSAGE} Switching disconnects the other upload session.</span>
             </div>
             <div className="upload-control-prompt-actions">
               <button type="button" className="primary-button" onClick={handleUploadControlSwitch} disabled={uploadControlPrompt.isSwitching}>
-                {uploadControlPrompt.isSwitching ? "Switching..." : "Switch upload control to this device"}
+                {uploadControlPrompt.isSwitching ? "Switching..." : "Switch to this device"}
               </button>
               <button
                 type="button"
