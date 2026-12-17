@@ -1436,7 +1436,6 @@ export default function DesignManager({
         const combinedTags = [normalized.main_tag, normalized.supporting_tags].filter(Boolean).join(", ");
         updateCreateDraft("tags", combinedTags);
         showToast("AI listing applied.", "success");
-        setActiveTab("Info");
       }
       setAiError("");
     } catch (error) {
