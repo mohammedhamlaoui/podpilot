@@ -690,6 +690,9 @@ function WorkspaceApp({ theme, setTheme }) {
     redbubble: false,
     teepublic: false,
   });
+  const redbubbleSave = useRef(null);
+  const teePublicSave = useRef(null);
+  const teePublicCreateSave = useRef(null);
   const editorDirtyStateRef = useRef(editorDirtyState);
   const [unsavedResetTokens, setUnsavedResetTokens] = useState({
     redbubble: 0,
@@ -2221,6 +2224,7 @@ function WorkspaceApp({ theme, setTheme }) {
                   onEditorOpen={(kind, index, designId) => handleOpenEditor("redbubble", kind, index, designId)}
                   onBackToDesigns={() => handleBackToDesigns("redbubble")}
                   onEditorUnavailable={() => handleEditorUnavailable("redbubble")}
+                  saveBeforeLeaveRef={redbubbleSave}
                   onUnsavedChangesChange={(isDirty) => setPlatformUnsaved("redbubble", isDirty)}
                   unsavedResetToken={unsavedResetTokens.redbubble}
                   designsLoaded={hasLoadedDesigns.current}
@@ -2274,7 +2278,8 @@ function WorkspaceApp({ theme, setTheme }) {
                       reason: "teepublic-editor-mutation",
                     })}
                     onBack={() => handleBackToDesigns("teepublic")}
-                    onUnsavedChangesChange={(isDirty) => setPlatformUnsaved("teepublic", isDirty)}
+                    saveBeforeLeaveRef={teePublicSave}
+                    onUnsavedChangesChange={editorKinds.teepublic === "design" ? (dirty) => setPlatformUnsaved("teepublic", dirty) : undefined}
                     unsavedResetToken={unsavedResetTokens.teepublic}
                     uploadedImages={teepublicImages}
                     userId={user?.id || ""}
@@ -2299,7 +2304,8 @@ function WorkspaceApp({ theme, setTheme }) {
                       editorKind={editorKinds.teepublic}
                       onEditorOpen={(kind) => handleOpenEditor("teepublic", kind)}
                       onBackToDesigns={() => handleBackToDesigns("teepublic")}
-                      onUnsavedChangesChange={(isDirty) => setPlatformUnsaved("teepublic", isDirty)}
+                      saveBeforeLeaveRef={teePublicCreateSave}
+                      onUnsavedChangesChange={editorKinds.teepublic !== "design" ? (dirty) => setPlatformUnsaved("teepublic", dirty) : undefined}
                       unsavedResetToken={unsavedResetTokens.teepublic}
                       designsLoaded={hasLoadedDesigns.current}
                       userId={user?.id || ""}
@@ -2337,6 +2343,11 @@ function WorkspaceApp({ theme, setTheme }) {
       <DesignRetentionNotice open={retentionNoticeOpen} onAcknowledge={acknowledgeRetentionNotice} />
       <UnsavedChangesModal
         open={unsavedPrompt.open}
+        onSave={() => {
+          const handler = unsavedPrompt.platform === "redbubble" ? redbubbleSave
+            : editorKinds.teepublic === "design" ? teePublicSave : teePublicCreateSave;
+          return handler.current?.();
+        }}
         onStay={stayOnUnsavedEditor}
         onLeave={leaveUnsavedEditor}
       />

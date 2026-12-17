@@ -1,3 +1,4 @@
+import { useImperativeHandle } from "react";
 import TeePublicTabs from "./TeePublicTabs";
 import { firstListingIssue, listingIssue, splitTagDraft, joinTagDraft } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
@@ -239,6 +240,7 @@ export default function DesignManager({
   editorKind = "",
   onEditorOpen,
   onBackToDesigns,
+  saveBeforeLeaveRef,
   onUnsavedChangesChange,
   unsavedResetToken = 0,
   designsLoaded = false,
@@ -328,6 +330,10 @@ export default function DesignManager({
   const toastTimerRef = useRef(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
+  useImperativeHandle(saveBeforeLeaveRef, () => () =>
+    !isSavingCreated && saveCreatedDesigns(null, false)
+  );
+
   function markDirty() {
     setHasUnsavedChanges(true);
     onUnsavedChangesChange?.(true);
@@ -342,8 +348,14 @@ export default function DesignManager({
     onUnsavedChangesChange?.(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChangesChange]);
 
+  const lastReset = useRef(unsavedResetToken);
   useEffect(() => {
-    markClean();
+    if (lastReset.current === unsavedResetToken) return;
+    lastReset.current = unsavedResetToken;
+    cancelEdit(true, false);
+    setCreateDrafts({});
+    setCreateImageIds([]);
+    setSessionImages([]);
   }, [unsavedResetToken]);
   
   function showToast(msg, type = "success", options = {}) {
@@ -808,8 +820,8 @@ export default function DesignManager({
     });
   }
 
-  async function saveCreatedDesigns(event) {
-    event.preventDefault();
+  async function saveCreatedDesigns(event, navigateBack = true) {
+    event?.preventDefault();
     if (!requireUnlocked()) return;
     if (isSavingCreated) return;
 
@@ -928,12 +940,13 @@ export default function DesignManager({
       onDesignsChange((current) => [...created, ...current.filter((design) => !createdIds.has(design.id))]);
       setSessionImages([]);
       await refreshAfterMutation();
-      cancelEdit(true);
+      cancelEdit(true, navigateBack);
       if (stopCreateRef.current) {
         setFilterNotice(`Upload stopped. ${created.length} / ${totalToCreate} designs saved.`);
       }
       setSaveProgress(current => current ? { ...current, percent: 100, status: "Completed" } : null);
       if (created.length > 0) onImagesUploaded?.();
+      return created.length === totalToCreate;
     } catch (saveError) {
       if (created.length) {
         const ids = new Set(created.map((design) => design.id));

@@ -1,3 +1,4 @@
+import { useImperativeHandle } from "react";
 import { firstListingIssue, listingIssue, splitTagDraft, joinTagDraft, isRedbubbleCopyLink } from "../utils/listingValidation";
 import ListingBatchDialog from "./ListingBatchDialog";
 import { EditorDoctor, useDesignDoctor } from "./DesignDoctor";
@@ -198,6 +199,7 @@ export default function DesignManager({
   onEditorOpen,
   onBackToDesigns,
   onEditorUnavailable,
+  saveBeforeLeaveRef,
   onUnsavedChangesChange,
   unsavedResetToken = 0,
   designsLoaded = false,
@@ -246,6 +248,12 @@ export default function DesignManager({
   const toastTimerRef = useRef(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
+  useImperativeHandle(saveBeforeLeaveRef, () => () =>
+    !isSavingDesign && !isSavingAllCopyLinks && !isSavingCreated && (editingId === "new" ? saveCreatedDesigns(null, false) : saveDesign(null, false))
+  );
+
+  const originalForm = useRef(null);
+
   function markDirty() {
     setHasUnsavedChanges(true);
     onUnsavedChangesChange?.(true);
@@ -256,12 +264,14 @@ export default function DesignManager({
     onUnsavedChangesChange?.(false);
   }
 
+  const lastReset = useRef(unsavedResetToken);
   useEffect(() => {
-    onUnsavedChangesChange?.(hasUnsavedChanges);
-  }, [hasUnsavedChanges, onUnsavedChangesChange]);
-
-  useEffect(() => {
-    markClean();
+    if (lastReset.current === unsavedResetToken) return;
+    lastReset.current = unsavedResetToken;
+    cancelEdit(true, false);
+    setCreateDrafts({});
+    setCreateImageIds([]);
+    setSessionImages([]);
   }, [unsavedResetToken]);
 
   function handleLockedAction() {
@@ -723,6 +733,12 @@ export default function DesignManager({
     }
   }
 
+  useEffect(() => {
+    const unchanged = !pendingReplacementFile && !isPreviewCleared &&
+      editingId !== "new" && originalForm.current && JSON.stringify(form) === JSON.stringify(originalForm.current);
+    onUnsavedChangesChange?.(hasUnsavedChanges && !unchanged);
+  }, [hasUnsavedChanges, form, editingId, pendingReplacementFile, isPreviewCleared, onUnsavedChangesChange]);
+
   function updateForm(field, value) {
     markDirty();
     setForm((current) => ({ ...current, [field]: value }));
@@ -1049,7 +1065,7 @@ export default function DesignManager({
     setOpenActionId(null);
     setEditingId(design.id);
     resetImageReplacementState();
-    setForm({
+    const initial = {
       filename: design.filename || "",
       title: design.title || "",
       description: design.description || "",
@@ -1058,7 +1074,9 @@ export default function DesignManager({
       copy_link: design.copy_link || "",
       sticker_color: design.sticker_color || "",
       stickers_color_enabled: design.stickers_color_enabled || "Off"
-    });
+    };
+    originalForm.current = initial;
+    setForm(initial);
     const index = designs.findIndex((item) => item.id === design.id);
     onSelectedDesignIndexChange?.(index >= 0 ? index : 0);
     onSelectedDesignIdChange?.(design.id || "");
@@ -1066,7 +1084,7 @@ export default function DesignManager({
     markClean();
   }
 
-  function cancelEdit(silent = false) {
+  function cancelEdit(silent = false, navigateBack = true) {
     if (!silent) {
       onBackToDesigns?.();
       return;
@@ -1079,10 +1097,10 @@ export default function DesignManager({
     setCreateImageReplacements({});
     setClearedCreateImageIds(new Set());
     markClean();
-    onBackToDesigns?.();
+    if (navigateBack) onBackToDesigns?.();
   }
 
-  async function saveDesign(event) {
+  async function saveDesign(event, navigateBack = true) {
     if (event && typeof event.preventDefault === "function") event.preventDefault();
     if (!requireUnlocked() || isSavingAllCopyLinks) return;
     if (form.title.trim().length === 0) {
@@ -1188,7 +1206,8 @@ export default function DesignManager({
         if (pendingReplacementFile) onImagesUploaded?.();
       }
       await refreshAfterMutation();
-      cancelEdit(true); // silent=true: skip leave-warning, this is a successful save
+      cancelEdit(true, navigateBack);
+      return true;
     } catch (saveError) {
       logFailingRequest(saveError);
       const detail = saveError.response?.data?.detail;
@@ -1715,7 +1734,7 @@ export default function DesignManager({
     });
   }
 
-  async function saveCreatedDesigns(event) {
+  async function saveCreatedDesigns(event, navigateBack = true) {
     if (event && typeof event.preventDefault === "function") event.preventDefault();
     if (!requireUnlocked() || isSavingCreated) return;
     if (createImageIds.length === 0) {
@@ -1815,12 +1834,13 @@ export default function DesignManager({
       onDesignsChange((current) => [...created, ...current.filter((design) => !createdIds.has(design.id))]);
       setSessionImages([]);
       await refreshAfterMutation();
-      cancelEdit(true);
+      cancelEdit(true, navigateBack);
       if (stopCreateRef.current) {
         setFilterNotice(`Upload stopped. ${created.length} / ${totalToCreate} designs saved.`);
       }
       setSaveProgress(current => current ? { ...current, percent: 100, status: "Completed" } : null);
       if (created.length > 0) onImagesUploaded?.();
+      return created.length === totalToCreate;
     } catch (saveError) {
       if (created.length) {
         const ids = new Set(created.map((design) => design.id));
