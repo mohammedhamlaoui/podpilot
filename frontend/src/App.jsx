@@ -718,6 +718,12 @@ function WorkspaceApp({ theme, setTheme }) {
   const uploadStatusRowSignaturesRef = useRef(new Map());
   const uploadStatusEventSignaturesRef = useRef(new Map());
   const hasHydratedUploadStatusEventsRef = useRef(false);
+  const [listSyncFailed, setListSyncFailed] = useState(false);
+  const [retryingSync, setRetryingSync] = useState(false);
+  const retryListRef = useRef(null);
+  const [pendingStatuses, setPendingStatuses] = useState({});
+  const pendingStatusesRef = useRef({});
+  useEffect(() => { pendingStatusesRef.current = pendingStatuses; }, [pendingStatuses]);
   const uploadStatusFailedSyncRef = useRef(new Set());
   const redbubbleStatusReconcileInFlightRef = useRef(new Set());
   const redbubbleStatusReconciledRef = useRef(new Set());
@@ -1099,45 +1105,133 @@ function WorkspaceApp({ theme, setTheme }) {
 
   useEffect(() => { refreshDesigns(); }, [refreshDesigns]);
 
+  useEffect(() => {
+    setPendingStatuses({});
+    setRetryingSync(false);
+  }, [userId]);
+
+  function clearPendingStatus(key, expected) {
+    setPendingStatuses((current) => {
+      if (!current[key] || (expected && current[key] !== expected)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function queueStatusRetry(platform, id, status, error = "") {
+    const key = platform + ":" + id;
+    setPendingStatuses((current) => ({ ...current, [key]: {
+      platform, id, status: normalizeExtensionUploadStatus(status), error,
+    } }));
+  }
+
+  function syncNotice(platform) {
+    if (activeRoute !== platform) return null;
+    const pending = Object.entries(pendingStatuses).filter(([, item]) => item.platform === platform);
+    if (!pending.length && !listSyncFailed) return null;
+    async function retry() {
+      if (retryingSync) return;
+      const refresh = retryListRef.current;
+      setRetryingSync(true);
+      try {
+        for (const [key, item] of pending) {
+          if (!uploadStatusFailedSyncRef.current.has(key) || refresh !== retryListRef.current) continue;
+          if (pendingStatusesRef.current[key] !== item) continue;
+          const saved = await updateDesignStatus(item.id, {
+            status: item.status, error_message: item.error || undefined, stage: "website_sync_retry",
+          });
+          if (refresh !== retryListRef.current || pendingStatusesRef.current[key] !== item) return;
+          if (saved?.status !== item.status) throw new Error("Unconfirmed upload status");
+          uploadStatusFailedSyncRef.current.delete(key);
+          clearPendingStatus(key, item);
+        }
+        await refresh?.();
+      } catch {
+        setDashboardToast({ type: "error", message: "Couldn’t sync upload status. Please retry." });
+      } finally {
+        setRetryingSync(false);
+      }
+    }
+    return (
+      <button type="button" className="secondary-button" disabled={retryingSync} onClick={retry}
+        title={pending.length ? "Upload status didn’t sync" : "Couldn’t load the latest designs"}>
+        <Icon name="refresh" /> {retryingSync ? "Retrying…" : "Retry"}
+      </button>
+    );
+  }
+
   // Persisted status also arrives without an extension connection or manual refresh.
   useEffect(() => {
     const marketplaces = activeRoute === "dashboard" ? DESIGN_MARKETPLACES
       : DESIGN_MARKETPLACES.includes(activeRoute) ? [activeRoute] : [];
     if (!isAuthenticated || !userId || !marketplaces.length) return undefined;
+    const isList = activeRoute !== "dashboard" && !editorPlatform && activeTab !== "import";
     let cancelled = false;
-    let inFlight = false;
+    let inFlight = null;
     let timer;
-    const tick = async () => {
-      if (cancelled || inFlight) return;
-      inFlight = true;
-      try {
-        if (document.visibilityState === "visible") {
-          await Promise.allSettled(marketplaces.map(async (marketplace) => {
-            const data = await listDesigns(marketplace);
-            if (cancelled || !Array.isArray(data?.designs)) return;
-            setMarketplaceDesigns(marketplace, (current) => mergeUploadStatuses(current, data.designs));
-          }));
+    let needsFullList = isList;
+    setListSyncFailed(false);
+    const tick = () => {
+      if (cancelled || document.visibilityState !== "visible") return;
+      if (inFlight) return inFlight;
+      window.clearTimeout(timer);
+      inFlight = Promise.allSettled(marketplaces.map(async (marketplace) => {
+        try {
+          const data = await listDesigns(marketplace);
+          if (cancelled) return;
+          if (!Array.isArray(data?.designs)) throw new Error("Invalid design list");
+          const full = needsFullList && !editorDirtyStateRef.current[marketplace];
+          const fresh = data.designs;
+          for (const [key, item] of Object.entries(pendingStatusesRef.current)) {
+            if (item.platform !== marketplace) continue;
+            const row = fresh.find((design) => String(design.id || design.design_id) === item.id);
+            if (row?.status === item.status) {
+              uploadStatusFailedSyncRef.current.delete(key);
+              clearPendingStatus(key, item);
+            }
+          }
+          setMarketplaceDesigns(marketplace, (current) => {
+            if (!full) return mergeUploadStatuses(current, fresh);
+            const drafts = current.filter(isLocalDraftDesign);
+            return drafts.length ? mergeDesignCollections(fresh, drafts, marketplace, { prepend: true }) : fresh;
+          });
+          if (full) {
+            hasLoadedDesigns.current = true;
+            needsFullList = false;
+            setListSyncFailed(false);
+          }
+        } catch {
+          if (!cancelled && isList) {
+            needsFullList = true;
+            setListSyncFailed(true);
+          }
         }
-      } finally {
-        inFlight = false;
+      })).finally(() => {
+        inFlight = null;
         if (!cancelled) timer = window.setTimeout(tick, 3000);
-      }
+      });
+      return inFlight;
     };
     const checkNow = () => {
-      if (document.visibilityState !== "visible" || inFlight) return;
-      window.clearTimeout(timer);
-      void tick();
+      if (document.visibilityState !== "visible") return;
+      needsFullList = isList;
+      return tick();
     };
+    retryListRef.current = checkNow;
     void tick();
     window.addEventListener("focus", checkNow);
+    window.addEventListener("pageshow", checkNow);
     document.addEventListener("visibilitychange", checkNow);
     return () => {
       cancelled = true;
+      retryListRef.current = null;
       window.clearTimeout(timer);
       window.removeEventListener("focus", checkNow);
+      window.removeEventListener("pageshow", checkNow);
       document.removeEventListener("visibilitychange", checkNow);
     };
-  }, [activeRoute, isAuthenticated, userId, setMarketplaceDesigns]);
+  }, [activeRoute, activeTab, editorPlatform, isAuthenticated, userId, setMarketplaceDesigns]);
 
   // Read the extension's local queue frequently while an upload is active. This is a
   // local browser message (not backend polling), so rows can update promptly without
@@ -1199,6 +1293,7 @@ function WorkspaceApp({ theme, setTheme }) {
         }
         redbubbleStatusReconciledRef.current.add(eventKey);
         uploadStatusFailedSyncRef.current.delete(eventKey);
+        clearPendingStatus(eventKey);
         updateDesignRow("redbubble", cleanDesignId, "uploaded", "");
         void refreshDesigns({
           force: true,
@@ -1215,14 +1310,16 @@ function WorkspaceApp({ theme, setTheme }) {
         if (persisted?.status === "uploaded" && normalizeUploadPlatform(persisted.marketplace) === "redbubble") {
           redbubbleStatusReconciledRef.current.add(eventKey);
           uploadStatusFailedSyncRef.current.delete(eventKey);
+          clearPendingStatus(eventKey);
           updateDesignRow("redbubble", cleanDesignId, "uploaded", "");
           return;
         }
         uploadStatusFailedSyncRef.current.add(eventKey);
+        queueStatusRetry("redbubble", cleanDesignId, "uploaded");
         console.error("[PodPilot][Redbubble] website status reconciliation failed", error?.message || error);
         setDashboardToast({
           type: "error",
-          message: "Redbubble upload succeeded, but its dashboard status could not be saved. Please try Refresh.",
+          message: "Redbubble upload succeeded, but its dashboard status could not be saved. Use Retry in Designs.",
         });
       } finally {
         redbubbleStatusReconcileInFlightRef.current.delete(eventKey);
@@ -1268,6 +1365,7 @@ function WorkspaceApp({ theme, setTheme }) {
             const sync = extensionState.statusSyncEvents?.[key];
             if (sync?.backend_state === "success" && normalizeExtensionUploadStatus(sync.status) === "uploaded") {
               redbubbleStatusReconciledRef.current.add(key);
+              clearPendingStatus(key);
               uploadStatusFailedSyncRef.current.delete(key);
             } else if (!uploadStatusFailedSyncRef.current.has(key)) {
               void reconcileConfirmedRedbubbleUpload(designId);
@@ -1289,6 +1387,7 @@ function WorkspaceApp({ theme, setTheme }) {
           updateDesignRow(platform, designId, event.status, event.error_message || "");
           if (event.backend_state === "success") {
             uploadStatusFailedSyncRef.current.delete(eventKey);
+            clearPendingStatus(eventKey);
             console.info("[PodPilot Upload Status] backend update success");
           } else if (event.backend_state === "failed") {
             uploadStatusFailedSyncRef.current.add(eventKey);
@@ -1297,9 +1396,10 @@ function WorkspaceApp({ theme, setTheme }) {
             if (platform === "redbubble" && normalizeExtensionUploadStatus(event.status) === "uploaded") {
               void reconcileConfirmedRedbubbleUpload(designId);
             } else {
+              queueStatusRetry(platform, designId, event.status, event.error_message);
               setDashboardToast({
                 type: "error",
-                message: event.backend_error || "Upload status changed, but it could not be saved. Please try Refresh.",
+                message: event.backend_error || "Upload status changed, but it could not be saved. Use Retry in Designs.",
               });
             }
           }
@@ -2207,8 +2307,9 @@ function WorkspaceApp({ theme, setTheme }) {
                     force: true,
                     marketplaces: ["redbubble"],
                     dedupe: false,
-                    reason: "manual-refresh",
+                    reason: "design-mutation",
                   })}
+                  syncNotice={syncNotice("redbubble")}
                   editorMode={editorPlatform === "redbubble"}
                   editorKind={editorKinds.redbubble}
                   selectedDesignIndex={rbEditorIndex}
@@ -2298,8 +2399,9 @@ function WorkspaceApp({ theme, setTheme }) {
                       onUploadImagesClick={() => teepublicLocked ? handleLockedPaidFeature() : setShowImagesPanel((c) => !c)}
                       onImagesUploaded={() => refreshAfterUpload("teepublic", "images-uploaded")}
                       onDesignsCopied={handleDesignsCopied}
-                      onRefreshFromBackend={() => refreshDesigns({ force: true, marketplaces: ["teepublic"], reason: "manual-refresh" })}
+                      onRefreshFromBackend={() => refreshDesigns({ force: true, marketplaces: ["teepublic"], reason: "design-mutation" })}
                       onEditDesign={(index, designId) => handleOpenEditor("teepublic", "design", index, designId)}
+                      syncNotice={syncNotice("teepublic")}
                       editorMode={editorPlatform === "teepublic"}
                       editorKind={editorKinds.teepublic}
                       onEditorOpen={(kind) => handleOpenEditor("teepublic", kind)}

@@ -136,21 +136,6 @@
   align-items: center;
   gap: 8px;
 }
-/* Anchor the hint below the whole action group, inside the clipped card. */
-.marketplace-manager .manager-refresh-action { position: static; }
-.marketplace-manager .manager-refresh-tooltip {
-  top: calc(100% + 8px);
-  bottom: auto;
-  left: auto;
-  right: 0;
-  max-width: min(260px, 100%);
-  white-space: normal;
-  line-height: 1.5;
-  transform: translateY(-4px);
-}
-.marketplace-manager .manager-refresh-action:is(:hover, :focus-within) .manager-refresh-tooltip {
-  transform: translateY(0);
-}
 .marketplace-manager .manager-toolbar { box-shadow: none; border-color: var(--border-soft); }
 .marketplace-manager .manager-table td { padding-block: 12px; }
 .marketplace-manager .manager-table th { padding-block: 10px; }
