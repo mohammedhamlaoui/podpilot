@@ -403,3 +403,11 @@
 .pricing-page .pricing-feature-info [hidden] { display: none; }
 
 .pricing-page .pricing-feature-info > svg { width: 16px; height: 16px; margin: 0; color: inherit; }
+
+.pricing-page .pricing-hero-inner h1 {
+  font-size: clamp(24px, 6.6vw, 58px);
+  line-height: 1.09;
+  text-wrap: balance;
+}
+.pricing-page .monthly-gift { display: inline-block; vertical-align: -0.15em; margin-left: 6px; color: #7c3aed; }
+[data-theme="dark"] .pricing-page .monthly-gift { color: #c4a4ff; }

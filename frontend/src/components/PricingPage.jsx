@@ -254,7 +254,7 @@ function useLiveOffer(path) {
     const refresh = () => fetch(base + path, {signal:controller.signal,cache:"no-store"})
       .then(response => response.ok ? response.json() : null)
       .then(result => { if (!controller.signal.aborted) setData(result); })
-      .catch(() => {});
+      .catch(() => { if (!controller.signal.aborted) setData(null); });
     refresh();
     const timer = window.setInterval(refresh, 60000);
     window.addEventListener("focus",refresh);
@@ -311,7 +311,27 @@ function PricingOffer() {
 }
 
 export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
-  const introOffers = useLiveOffer("/api/billing/intro-offers");
+  const offers = useLiveOffer("/api/billing/intro-offers");
+  const [expiryTick, refreshExpiry] = useState(0);
+  const now = Date.now();
+  const introOffers = {};
+  let nextExpiry = Infinity;
+  for (const { planId } of pricingPlans) {
+    const offer = offers?.[planId];
+    const end = Date.parse(offer?.ends_at);
+    if (end > now && typeof offer.version === "string" && offer.version.trim() &&
+        Number.isInteger(offer.cents) && offer.cents > 0 &&
+        offer.cents < Math.round(SUBSCRIPTION_PRICES[planId].monthly * 100)) {
+      introOffers[planId] = offer;
+      nextExpiry = Math.min(nextExpiry, end);
+    }
+  }
+  useEffect(() => {
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = window.setTimeout(() => refreshExpiry(value => value + 1),
+      Math.min(2147483647, Math.max(0, nextExpiry - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [nextExpiry, expiryTick]);
   const [billingInterval, setBillingInterval] = useState("annual");
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
@@ -455,8 +475,8 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
       {/* Hero Header Section */}
       <section className="pricing-hero">
         <div className="pricing-hero-inner">
-          <h1>PodPilot <span>pricing</span></h1>
-          <p>Upload to Redbubble, TeePublic, or both.</p>
+          <h1>Spend less time uploading.<br /><span>Make more time for art.</span></h1>
+          <p>Choose a plan to automate uploads to Redbubble, TeePublic, or both.</p>
         </div>
       </section>
 
@@ -471,7 +491,9 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                 aria-pressed={billingInterval === "monthly"}
                 onClick={() => setBillingInterval("monthly")}
               >
-                Monthly{Object.values(introOffers || {}).some(item => Date.parse(item.ends_at)>Date.now()) ? " · Offer" : ""}
+                Monthly{Number.isFinite(nextExpiry) && (
+                  <Gift className="monthly-gift" size={16} role="img" aria-label="First-month discount for new subscribers" />
+                )}
               </button>
               <button
                 type="button"
@@ -487,8 +509,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
           <div className="landing-pricing-grid" id="top-plans">
             {pricingPlans.map((plan) => {
               const isAnnual = billingInterval === "annual";
-              const candidate = introOffers?.[plan.planId];
-              const intro = !isAnnual && candidate && Date.parse(candidate.ends_at)>Date.now() ? candidate : null;
+              const intro = isAnnual ? null : introOffers[plan.planId];
               const priceText = intro ? formatUsd(intro.cents/100) : isAnnual
                 ? formatUsd(SUBSCRIPTION_PRICES[plan.planId].annual / 12)
                 : formatUsd(SUBSCRIPTION_PRICES[plan.planId].monthly);
