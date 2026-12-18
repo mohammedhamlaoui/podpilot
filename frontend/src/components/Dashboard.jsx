@@ -2,7 +2,7 @@ import ThemeToggle from "./ThemeToggle";
 import { CHROME_WEB_STORE_URL } from "../config";
 import PlatformIndependenceNotice from "./PlatformIndependenceNotice";
 import UploadedDesignCleanup from "./UploadedDesignCleanup";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../api/client";
 import PlanChange from "./PlanChange";
 import { formatUsd } from "../config/commercial";
@@ -13,6 +13,43 @@ import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
 import { dashboardPlanAction } from "../lib/dashboardPlanAction";
 
 
+
+const previewAccounts = {
+  redbubble: "4f87ff4ab8e6da64e4bf0a132b12d6824f3e3bfe91a5127c40c9b7da7669d176",
+  teepublic: "2ddb631f35c3e6bfd939ef703e06282e73fe577c24131fd9d5b898a8f8aa5d44",
+};
+
+function TrialUpgradePreview({ userId, plan }) {
+  const [allowed, setAllowed] = useState(false);
+  const dialog = useRef(null);
+  useEffect(() => {
+    if (!userId || !crypto.subtle) return;
+    let active = true;
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(userId)).then(bytes => {
+      const digest = Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, "0")).join("");
+      if (active) setAllowed(digest === previewAccounts[plan]);
+    });
+    return () => { active = false; };
+  }, [userId, plan]);
+  if (!allowed) return null;
+  return <>
+    <button className="pp-solo-upgrade" type="button" onClick={() => dialog.current.showModal()}>
+      <Crown size={18} aria-hidden="true" />
+      <span>Upgrade to Both for only <strong>$0.50</strong></span>
+      <b>Review upgrade <ArrowUpRight size={16} aria-hidden="true" /></b>
+    </button>
+    <dialog ref={dialog} className="pp-change" aria-labelledby="preview-title">
+      <h2 id="preview-title">Review your plan change</h2>
+      <p>Redbubble + TeePublic &middot; Monthly</p>
+      <dl>
+        <div><dt>Upgrade today</dt><dd>$0.50</dd></div>
+        <div><dt>Then monthly</dt><dd>$10.99</dd></div>
+      </dl>
+      <p>Preview only. You won’t be charged and your plan won’t change.</p>
+      <button type="button" className="primary-button" onClick={() => dialog.current.close()}>Close preview</button>
+    </dialog>
+  </>;
+}
 
 function SoloUpgrade({ cycle, platform }) {
   const target = useMemo(() => ({ plan: "all_platforms", cycle }), [cycle]);
@@ -176,6 +213,9 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
         </div>
       </div>
 
+      {(subscriptionSummary?.status || subscriptionSummary?.subscription_status) === "trialing" &&
+        ["redbubble", "teepublic"].includes(subscriptionSummary.plan) &&
+        <TrialUpgradePreview key={userId + subscriptionSummary.plan} userId={userId} plan={subscriptionSummary.plan} />}
       {!isWorkspaceLocked && action.href.endsWith("#all-platforms") &&
         ["redbubble", "teepublic"].includes(subscriptionSummary?.plan) &&
         (subscriptionSummary.status || subscriptionSummary.subscription_status) === "active" &&
