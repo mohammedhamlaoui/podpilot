@@ -41,3 +41,19 @@
 .auth-refresh .auth-brand { display: flex; width: fit-content; margin: 0 auto 16px; font-size: 21px; }
 .auth-refresh .auth-brand img { filter: drop-shadow(0 4px 8px #7c3aed26); }
 [data-theme="dark"] .auth-refresh .auth-copy p { color: #bfb3ce; }
+
+.auth-refresh .auth-confirm { text-align: center; overflow-wrap: anywhere; width: 100%; }
+.auth-confirm .confirm-symbol {
+  display: grid; place-items: center; width: 64px; height: 64px;
+  margin: 22px auto 18px; border-radius: 22px; background: #8653ee18; color: #7940d6;
+}
+.auth-confirm h1 { font-size: clamp(24px, 5vw, 29px); line-height: 1.15; letter-spacing: -.04em; margin: 0 0 12px; color: #251c31; }
+.auth-confirm p { color: #665971; font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
+.auth-confirm strong { color: #512496; }
+.auth-confirm .auth-submit { margin-top: 16px; text-decoration: none; width: 100%; }
+.confirm-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.confirm-links button { border: none; background: transparent; padding: 8px 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: #6930bd; }
+.confirm-links button:hover { text-decoration: underline; }
+[data-theme="dark"] .auth-confirm h1 { color: #faf6ff; }
+[data-theme="dark"] .auth-confirm p { color: #d3c7e1; }
+[data-theme="dark"] .auth-confirm :is(strong, .confirm-symbol, button:not(.auth-submit)) { color: #caaaff; }

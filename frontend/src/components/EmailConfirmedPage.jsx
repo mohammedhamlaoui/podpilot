@@ -1,67 +1,41 @@
+import { ArrowRight, CircleCheck, Link2Off, Mail, LoaderCircle } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import podpilotLogo from "../assets/podpilot-logo.svg";
+import "../auth-refresh.css";
 
-/**
- * Public landing target for Supabase email-confirmation links.
- * Supabase exchanges the token in the URL automatically (detectSessionInUrl),
- * so by the time this component mounts the user is already either signed in
- * or simply confirmed and asked to log in. We don't trigger any auth calls
- * here — we just show a friendly success state and route them onward.
- */
+// Capture error flags before the auth client cleans up the callback URL.
+const linkError = typeof window !== "undefined" &&
+  [window.location.search, window.location.hash.slice(1)].some(part => {
+    const params = new URLSearchParams(part);
+    return params.has("error") || params.has("error_code") || params.has("error_description");
+  });
+
 export default function EmailConfirmedPage() {
-  const auth = useAuth();
-  const isAuthenticated = Boolean(auth?.user);
-  const target = isAuthenticated ? "/dashboard" : "/login";
-
-  function handleContinue(event) {
-    event.preventDefault();
-    window.location.href = target;
-  }
+  const { user, loading } = useAuth();
+  const verified = Boolean(user?.email_confirmed_at);
+  const name = user?.user_metadata?.display_name || user?.user_metadata?.full_name;
+  const greeting = typeof name === "string" && name.trim() ? "Welcome, " + name.trim() + "!" : "Welcome to PodPilot!";
+  const [Icon, title, copy] = loading
+    ? [LoaderCircle, "Checking your email link…", "This should only take a moment."]
+    : linkError
+      ? [Link2Off, "This link didn’t work", "It may have expired or already been used. Try signing in. If your email still needs confirmation, you can request a new link."]
+      : verified
+        ? [CircleCheck, "Email confirmed", greeting + " Your workspace is ready."]
+        : [Mail, "Sign in to continue", "We couldn’t verify your email in this browser. Sign in to check your account or request a new confirmation link."];
 
   return (
-    <main className="login-page auth-shell">
-      <div className="auth-backdrop" aria-hidden="true" />
-
-      <div className="auth-card-wrap">
-        <div className="auth-logo-badge auth-logo-animated" aria-hidden="true">
-          <img src={podpilotLogo} alt="" />
-        </div>
-
-        <section className="login-card auth-card" aria-label="Email confirmed">
-          <div className="auth-reset-success">
-            <div className="auth-confirmed-icon" aria-hidden="true">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="36"
-                height="36"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
-
-            <div className="auth-copy">
-              <h2>Email confirmed</h2>
-              <p>
-                Your email has been confirmed successfully. You can close this
-                page and return to login.
-              </p>
-            </div>
-
-            <a
-              href={auth.loading ? undefined : target}
-              className="auth-submit"
-              onClick={auth.loading ? undefined : handleContinue}
-              style={{ textDecoration: "none" }}
-            >
-              {auth.loading ? "Checking session…" : isAuthenticated ? "Go to dashboard" : "Go to login"}
+    <main className="login-page auth-shell auth-refresh">
+      <div className="auth-layout">
+        <section className="login-card auth-card auth-confirm" aria-live="polite">
+          <a className="auth-brand auth-wordmark" href="/"><img src={podpilotLogo} alt="" />PodPilot</a>
+          <div className="confirm-symbol"><Icon size={30} aria-hidden="true" /></div>
+          <h1>{title}</h1>
+          <p>{linkError && user && !loading ? "This link may have expired or already been used. You’re still signed in to your current account." : copy}</p>
+          {!loading && (
+            <a className="auth-submit" href={user ? "/dashboard" : "/login"}>
+              {user ? "Go to dashboard" : "Go to sign in"} <ArrowRight size={17} aria-hidden="true" />
             </a>
-          </div>
+          )}
         </section>
       </div>
     </main>

@@ -10,7 +10,7 @@ import {
 import googleLogo from "../assets/google-g.svg";
 import podpilotLogo from "../assets/podpilot-logo.svg";
 import Icon from "./Icon";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MailOpen } from "lucide-react";
 import "../auth-refresh.css";
 import GuestChallenge from "./GuestChallenge";
 import { API_BASE_URL, checkEmail } from "../api/client";
@@ -264,12 +264,11 @@ export default function LoginPage() {
 
         const signup = await signUpWithPassword({ email: cleanEmail, password });
         if (signup?.user?.identities?.length) recordDoctorSignup();
-        setSuccess(AUTH_MESSAGES.signupSuccess);
-        setNeedsConfirmation(true);
-        pushToast("success", AUTH_MESSAGES.signupSuccess);
-        setMode("signin");
-        setPassword("");
-        setConfirmPassword("");
+        if (!signup?.session) {
+          switchMode("signin");
+          setEmail(cleanEmail);
+          setNeedsConfirmation(true);
+        }
       } else {
         await signInWithPassword({ email: cleanEmail, password });
         localStorage.setItem(
@@ -280,7 +279,9 @@ export default function LoginPage() {
     } catch (nextError) {
       const message = getAuthErrorMessage(nextError, isSignUp ? "Signup failed." : "Email login failed.");
       if (isEmailNotConfirmedError(nextError)) {
+        setPassword("");
         setNeedsConfirmation(true);
+        return;
       }
       setError(message);
       pushToast("error", message);
@@ -336,13 +337,15 @@ export default function LoginPage() {
       return;
     }
 
+    setError("");
+    setSuccess("");
     setResendLoading(true);
 
     try {
       if (!await verifyChallenge()) return;
       await resendConfirmationEmail({ email: cleanEmail });
       setSuccess(AUTH_MESSAGES.resendSuccess);
-      pushToast("success", AUTH_MESSAGES.resendSuccess);
+
     } catch (nextError) {
       const message = getAuthErrorMessage(nextError, "Could not resend confirmation email.");
       setError(message);
@@ -381,12 +384,30 @@ export default function LoginPage() {
 
         <section
           className="login-card auth-card"
-          aria-label={isForgot ? "Reset password" : isSignUp ? "Create account" : "Sign in"}
+          aria-label={needsConfirmation ? "Confirm your email" : isForgot ? "Reset password" : isSignUp ? "Create account" : "Sign in"}
         >
         <a className="auth-brand auth-wordmark" href="/"><img src={podpilotLogo} alt="" /><span>PodPilot</span></a>
 
         {/* ── Forgot password panel ──────────────────────────────────────── */}
-        {isForgot ? (
+        {needsConfirmation ? (
+          <div className="auth-confirm">
+            <div className="confirm-symbol"><MailOpen size={30} aria-hidden="true" /></div>
+            <h1>Check your inbox</h1>
+            <p>Open the confirmation link we sent to<br /><strong>{email.trim()}</strong></p>
+            <p>Can’t find it? Check your spam folder or request a new link.</p>
+            {widget}
+            {error && <div role="alert" className="login-alert login-alert-error">{error}</div>}
+            {success && <div role="status" className="login-alert login-alert-success">{success}</div>}
+            <button type="button" className="auth-submit" onClick={handleResendConfirmation}
+              disabled={formDisabled || waiting || !email.trim()}>
+              {resendLoading ? "Sending…" : "Resend confirmation email"}
+            </button>
+            <div className="confirm-links">
+              <button type="button" disabled={resendLoading} onClick={() => switchMode("signup")}>Edit email</button>
+              <button type="button" disabled={resendLoading} onClick={() => switchMode("signin")}>Back to sign in</button>
+            </div>
+          </div>
+        ) : isForgot ? (
           <>
             <div className="auth-copy">
               <h2>Reset your password</h2>
@@ -602,21 +623,6 @@ export default function LoginPage() {
               {success && <div className="login-alert login-alert-success">{success}</div>}
 
               {widget}
-              {needsConfirmation && (
-                <div className="auth-confirmation-tools">
-                  <span className="auth-help">Need another confirmation email?</span>
-                  <button
-                    type="button"
-                    className="auth-resend"
-                    onClick={handleResendConfirmation}
-                    disabled={formDisabled || waiting || !email.trim()}
-                  >
-                    {resendLoading && <ButtonSpinner />}
-                    {resendLoading ? "Sending..." : "Resend confirmation email"}
-                  </button>
-                </div>
-              )}
-
               {showSignInInstead && (
                 <div className="auth-confirmation-tools">
                   <span className="auth-help">Want to access your existing account?</span>
