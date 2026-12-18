@@ -1,3 +1,4 @@
+import { checkoutPath, readSelection } from "../lib/checkoutReturn";
 import { offerTotals } from "../lib/offerTotals";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { ArrowLeft, CheckCircle2, ShieldCheck, Check, Sparkles, Mail, HelpCircle, Settings2 } from "lucide-react";
@@ -331,9 +332,9 @@ function OfferCheckoutPage({ theme, setTheme }) {
 
   useEffect(() => {
     if (authLoading || isAuthenticated) return;
-    if (reward || intro) sessionStorage.setItem("ppPendingReward", JSON.stringify({ plan, token: reward || intro, intro: Boolean(intro), until: Date.now()+1800000 }));
-    window.location.replace("/login");
-  }, [authLoading, isAuthenticated, reward, plan, intro]);
+    const selection = readSelection();
+    window.location.replace(selection ? checkoutPath("/login", selection) : "/login");
+  }, [authLoading, isAuthenticated]);
 
   const aiCreditPackInfo = AI_CREDIT_PACKS_INFO[credits] || AI_CREDIT_PACKS_INFO[1000];
   const planInfo = isAiCreditsCheckout ? aiCreditPackInfo : (PLANS_INFO[plan] || PLANS_INFO["all-platforms"]);
@@ -555,6 +556,8 @@ function OfferCheckoutPage({ theme, setTheme }) {
     setQuote(null);
     setInlineAttempt((attempt) => attempt + 1);
   };
+
+  if (authLoading || !isAuthenticated) return null;
 
   return (
     <main className="landing-page checkout-page-main">

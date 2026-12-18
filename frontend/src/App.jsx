@@ -1,3 +1,4 @@
+import { rememberSignIn, readSelection, checkoutPath, takeGoogle, signupSelection, clearSignup } from "./lib/checkoutReturn";
 import ThemeToggle, { SiteTheme } from "./components/ThemeToggle";
 import { recordFirstImport } from "./lib/doctorEvents";
 import { readConsent } from "./lib/consent";
@@ -1739,23 +1740,25 @@ function WorkspaceApp({ theme, setTheme }) {
   }, [isAuthenticated, userId, refreshSubscriptionAfterCheckout]);
 
   useEffect(() => {
-    if (isAuthenticated && window.location.pathname !== "/checkout") {
-      const raw = sessionStorage.getItem("ppPendingReward");
-      if (raw) {
-        sessionStorage.removeItem("ppPendingReward");
-        try {
-          const pending = JSON.parse(raw);
-          if (pending.until > Date.now() && pending.token && ["teepublic","redbubble","all-platforms"].includes(pending.plan)) {
-            window.location.replace("/checkout?plan="+pending.plan+"&billing=monthly"+(pending.intro ? "&intro=" : "#reward=")+encodeURIComponent(pending.token));
-            return;
-          }
-        } catch { /* Ignore stale browser state. */ }
-      }
+    if (!isAuthenticated || authLoading || isPasswordRecovery) return;
+    rememberSignIn();
+    const path = window.location.pathname;
+    const login = path === "/login" || path === "/signup";
+    const waiting = window.history.state?.waitingForConfirmation;
+    const confirming = new URLSearchParams(window.location.search).has("confirmed");
+    const selection = login && !waiting
+      ? readSelection() || (confirming && signupSelection(userId))
+      : path === "/dashboard" ? takeGoogle() : null;
+    if (selection) {
+      clearSignup(userId);
+      window.location.replace(checkoutPath("/checkout", selection));
+      return;
     }
-    if (isAuthenticated && ["/login", "/signup"].includes(window.location.pathname)) {
-      window.history.replaceState(null, "", "/dashboard" + window.location.search + window.location.hash);
+    if (login) {
+      if (waiting) window.location.replace("/dashboard");
+      else window.history.replaceState(null, "", "/dashboard" + window.location.search + window.location.hash);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, authLoading, userId, isPasswordRecovery]);
 
   function handleImportComplete(persistedDesigns) {
     const marketplace = activeRoute === "teepublic" ? "teepublic" : "redbubble";
@@ -2076,6 +2079,10 @@ function WorkspaceApp({ theme, setTheme }) {
 
   if (isPasswordRecovery) {
     return <ResetPasswordPage onBackToSignIn={() => { setIsPasswordRecovery(false); window.history.replaceState(null, "", "/dashboard"); }} />;
+  }
+
+  if (isAuthenticated && ["/login", "/signup"].includes(window.location.pathname) && readSelection()) {
+    return <WorkspaceLoading />;
   }
 
   if (window.location.pathname === "/email-confirmed") {

@@ -1,3 +1,4 @@
+import { readSelection, checkoutPath, rememberSignup, rememberGoogle, selectionLabel } from "../lib/checkoutReturn";
 import { recordDoctorSignup } from "../lib/doctorEvents";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
@@ -74,6 +75,7 @@ export default function LoginPage() {
     resendConfirmationEmail,
     sendPasswordReset
   } = useAuth();
+  const selection = typeof window !== "undefined" ? readSelection() : null;
   const [mode, setMode] = useState(() => (
     window.location.pathname === "/signup" ? "signup" : "signin"
   )); // "signin" | "signup" | "forgot"
@@ -175,6 +177,9 @@ export default function LoginPage() {
   function switchMode(nextMode) {
     setChallengeError("");
     setToken("");
+    if (window.history.state?.waitingForConfirmation) {
+      window.history.replaceState(null, "", window.location.href);
+    }
     setMode(nextMode);
     resetMessages();
     setPassword("");
@@ -183,9 +188,9 @@ export default function LoginPage() {
     setOffers(false);
     setForgotSent(false);
     if (nextMode === "signup" && window.location.pathname !== "/signup") {
-      window.history.pushState(null, "", "/signup");
+      window.history.pushState(null, "", checkoutPath("/signup", selection));
     } else if (nextMode === "signin" && window.location.pathname !== "/login") {
-      window.history.pushState(null, "", "/login");
+      window.history.pushState(null, "", checkoutPath("/login", selection));
     }
   }
 
@@ -194,8 +199,10 @@ export default function LoginPage() {
     setGoogleLoading(true);
 
     try {
+      rememberGoogle(selection);
       await signInWithGoogle();
     } catch (nextError) {
+      rememberGoogle(null);
       const message = getAuthErrorMessage(nextError, AUTH_MESSAGES.googleError);
       setError(message);
       pushToast("error", message);
@@ -267,13 +274,18 @@ export default function LoginPage() {
         const signup = await signUpWithPassword({ email: cleanEmail, password, offers });
         if (signup?.user?.identities?.length) recordDoctorSignup();
         if (!signup?.session) {
+          rememberSignup(signup?.user?.id, selection);
           switchMode("signin");
+          if (selection && signup?.user?.id) {
+            // The email callback owns checkout when both tabs receive SIGNED_IN.
+            window.history.replaceState({ waitingForConfirmation: true }, "", window.location.href);
+          }
           setEmail(cleanEmail);
           setNeedsConfirmation(true);
         }
       } else {
         await signInWithPassword({ email: cleanEmail, password });
-        localStorage.setItem(
+        if (!selection) localStorage.setItem(
           "rb-dashboard-toast",
           JSON.stringify({ type: "success", message: AUTH_MESSAGES.loginSuccess })
         );
@@ -396,6 +408,7 @@ export default function LoginPage() {
             <div className="confirm-symbol"><MailOpen size={30} aria-hidden="true" /></div>
             <h1>Check your inbox</h1>
             <p>Open the confirmation link we sent to<br /><strong>{email.trim()}</strong></p>
+            {selection && <p>{selectionLabel(selection)} · Continue to checkout after confirmation.</p>}
             <p>Can’t find it? Check your spam folder or request a new link.</p>
             {widget}
             {error && <div role="alert" className="login-alert login-alert-error">{error}</div>}
@@ -479,7 +492,7 @@ export default function LoginPage() {
           <>
             <div className="auth-copy">
               <h2>{heading}</h2>
-              <p>{subheading}</p>
+              <p>{selection ? `${selectionLabel(selection)} · ${isSignUp ? "Create your account" : "Sign in"} to continue to checkout.` : subheading}</p>
             </div>
 
             <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
@@ -651,7 +664,7 @@ export default function LoginPage() {
 
               <button type="submit" className="auth-submit" disabled={formDisabled || waiting}>
                 {isSubmitting && <ButtonSpinner />}
-                {isSubmitting ? "Please wait..." : isSignUp ? "Create Account" : "Enter Dashboard"}
+                {isSubmitting ? "Please wait..." : isSignUp ? "Create Account" : selection ? "Continue to checkout" : "Enter Dashboard"}
                 {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
               </button>
             </form>

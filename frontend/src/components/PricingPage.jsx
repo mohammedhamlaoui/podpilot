@@ -1,3 +1,4 @@
+import { planDestination } from "../lib/checkoutReturn";
 import { pageTrail } from "../utils/pageTrail";
 import { useEffect, useState } from "react";
 import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, TrendingUp, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole } from "lucide-react";
@@ -264,7 +265,7 @@ function useLiveOffer(path) {
   return data;
 }
 
-function PricingOffer() {
+function PricingOffer({ signedIn }) {
   const offer = useLiveOffer("/api/billing/combined-promo")?.offer;
   const [seconds, setSeconds] = useState(0);
   const offerCode = offer?.code;
@@ -298,7 +299,7 @@ function PricingOffer() {
         ))}
       </time>
       <span className="pricing-offer-code">Redbubble + TeePublic Annual · Code <code>{offerCode}</code></span>
-      <a className="pricing-offer-badge" href={`/checkout?plan=all-platforms&billing=annual&promo=${encodeURIComponent(offerCode)}`}>
+      <a className="pricing-offer-badge" href={planDestination(signedIn, { plan: "all-platforms", billing: "annual", promo: offerCode })}>
         <span className="pricing-offer-limited">Limited time</span>
         <span className="pricing-offer-label">
           <Gift size={16} aria-hidden="true" />
@@ -416,7 +417,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
     
     // Use the public slug for the All Platforms checkout URL.
     const urlPlan = planId === "all_platforms" ? "all-platforms" : planId;
-    window.location.href = `/checkout?plan=${urlPlan}&billing=${billingInterval}${intro ? "&intro="+encodeURIComponent(intro.version) : ""}`;
+    window.location.assign(planDestination(isAuthenticated, { plan: urlPlan, billing: billingInterval, intro: intro?.version }));
   }
 
   async function handleBuyAiCredits(packId) {
@@ -471,7 +472,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
         guestCtaLabel="View plans"
       />
 
-      <PricingOffer />
+      <PricingOffer signedIn={isAuthenticated} />
 
       {/* Hero Header Section */}
       <section className="pricing-hero">
@@ -574,7 +575,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                       type="button"
                       className={`landing-btn landing-btn-${plan.featured ? "primary" : "secondary"} pricing-plan-cta`}
                       onClick={() => handleStartCheckout(plan.planId, intro)}
-                      disabled={disabled || isLoading}
+                      disabled={auth?.loading || disabled || isLoading}
                       aria-busy={isLoading || undefined}
                       title={!paddleReady ? "Checkout temporarily unavailable" : undefined}
                     >

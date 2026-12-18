@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { checkoutPath, signupSelection, clearSignup } from "../lib/checkoutReturn";
 import { ArrowRight, CircleCheck, Link2Off, Mail, LoaderCircle } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import podpilotLogo from "../assets/podpilot-logo.svg";
@@ -13,6 +15,13 @@ const linkError = typeof window !== "undefined" &&
 export default function EmailConfirmedPage() {
   const { user, loading } = useAuth();
   const verified = Boolean(user?.email_confirmed_at);
+  useEffect(() => {
+    if (loading || linkError || !verified) return;
+    const selection = signupSelection(user.id);
+    if (!selection) return;
+    clearSignup(user.id);
+    window.location.replace(checkoutPath("/checkout", selection));
+  }, [loading, verified, user?.id]);
   const name = user?.user_metadata?.display_name || user?.user_metadata?.full_name;
   const greeting = typeof name === "string" && name.trim() ? "Welcome, " + name.trim() + "!" : "Welcome to PodPilot!";
   const [Icon, title, copy] = loading
@@ -32,7 +41,7 @@ export default function EmailConfirmedPage() {
           <h1>{title}</h1>
           <p>{linkError && user && !loading ? "This link may have expired or already been used. You’re still signed in to your current account." : copy}</p>
           {!loading && (
-            <a className="auth-submit" href={user ? "/dashboard" : "/login"}>
+            <a className="auth-submit" href={user ? "/dashboard" : linkError ? "/login" : "/login?confirmed=1"}>
               {user ? "Go to dashboard" : "Go to sign in"} <ArrowRight size={17} aria-hidden="true" />
             </a>
           )}
