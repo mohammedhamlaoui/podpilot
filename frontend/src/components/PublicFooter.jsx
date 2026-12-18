@@ -26,6 +26,7 @@ export default function PublicFooter() {
           <a href="/ai-listing-generator" className="landing-footer-link">AI Listing Generator</a>
           <a href="/listing-doctor" className="landing-footer-link">Free Listing SEO Checker</a>
           <a href="/blog" className="landing-footer-link">PodPilot Blog</a>
+            <a href="/compare/best-print-on-demand-automation-tools" className="landing-footer-link">Compare POD automation tools</a>
           <a href="/affiliate-program" className="landing-footer-link">Affiliate Program</a>
         </div>
         

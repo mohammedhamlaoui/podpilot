@@ -1,3 +1,5 @@
+import ToolGuide from "./components/ToolGuide";
+import { guidePaths } from "./content/toolGuides";
 import { rememberSignIn, readSelection, checkoutPath, takeGoogle, signupSelection, clearSignup } from "./lib/checkoutReturn";
 import ThemeToggle, { SiteTheme } from "./components/ThemeToggle";
 import { recordFirstImport } from "./lib/doctorEvents";
@@ -530,6 +532,7 @@ function isValidRoute(pathname) {
     "extension-installed"
   ];
   
+  if (guidePaths.includes(pathname)) return true;
   if (first === "compare") {
     return segments.length === 2 && segments[1] === "podpilot-vs-merchghost-vs-merchtitans";
   }
@@ -637,6 +640,7 @@ function WorkspaceApp({ theme, setTheme }) {
       "/refund-policy",
       "/security",
       ...COMPARISON_ROUTES,
+      ...guidePaths,
     ];
     const publicPathPrefixes = ["/blog"];
     const privateRoutes = ["tutorials", "dashboard", "redbubble", "teepublic", "billing", "subscription", "affiliate", "profile", "admin", "admin-affiliates"];
@@ -1505,6 +1509,7 @@ function WorkspaceApp({ theme, setTheme }) {
       window.location.pathname === "/help-center" ||
       window.location.pathname === "/help" ||
       window.location.pathname === "/security" ||
+      guidePaths.includes(window.location.pathname) ||
       COMPARISON_ROUTES.includes(window.location.pathname) ||
       window.location.pathname === "/email-confirmed" ||
       window.location.pathname === "/login" ||
@@ -2096,6 +2101,10 @@ function WorkspaceApp({ theme, setTheme }) {
   if (window.location.pathname === "/listing-doctor") return <ListingDoctor />;
   if (window.location.pathname === "/pricing") {
     return <PricingPage theme={theme} setTheme={setTheme} subscriptionSummary={subscriptionSummary} />;
+  }
+
+  if (guidePaths.includes(window.location.pathname)) {
+    return <ToolGuide guidePath={window.location.pathname} theme={theme} setTheme={setTheme} />;
   }
 
   if (COMPARISON_ROUTES.includes(window.location.pathname)) {

@@ -1,3 +1,5 @@
+import ToolGuide from "./components/ToolGuide";
+import { guidePaths } from "./content/toolGuides";
 import LandingPage from "./components/LandingPage";
 import React from "react";
 import { renderToString } from "react-dom/server";
@@ -84,6 +86,7 @@ export function render(pathname) {
 }
 
 const publicPages = {
+  ...Object.fromEntries(guidePaths.map(path => [path, ToolGuide])),
   "/": LandingPage,
   "/pricing": PricingPage,
   "/help": HelpCenterPage,
@@ -114,7 +117,7 @@ export function snapshot(pathname) {
   const markup = renderToString(
     <SeoSnapshotContext.Provider value={(value) => { metadata = value; }}>
       <AuthProvider>
-        <Component theme="light" setTheme={() => {}} slug={slug} canonicalPath={aliases[pathname] ? pathname : undefined} />
+        <Component guidePath={pathname} theme="light" setTheme={() => {}} slug={slug} canonicalPath={aliases[pathname] ? pathname : undefined} />
       </AuthProvider>
     </SeoSnapshotContext.Provider>,
   );

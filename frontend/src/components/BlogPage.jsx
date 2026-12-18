@@ -139,6 +139,7 @@ function BlogIndex({ theme, setTheme }) {
             Find buyers, improve your listings and prepare your designs for Redbubble and TeePublic.
           </p>
           <div className="blog-hero-links" aria-label="Popular PodPilot SEO guides">
+            <a href="/compare/best-print-on-demand-automation-tools">Compare POD automation tools</a>
             <a href="/listing-doctor">Check your listing SEO free</a>
             <a href="/redbubble-automation-tool">Redbubble upload automation</a>
             <a href="/teepublic-automation-tool">TeePublic upload automation</a>
