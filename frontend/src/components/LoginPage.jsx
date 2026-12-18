@@ -80,6 +80,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [offers, setOffers] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -179,6 +180,7 @@ export default function LoginPage() {
     setPassword("");
     setConfirmPassword("");
     setAgreeTerms(false);
+    setOffers(false);
     setForgotSent(false);
     if (nextMode === "signup" && window.location.pathname !== "/signup") {
       window.history.pushState(null, "", "/signup");
@@ -262,7 +264,7 @@ export default function LoginPage() {
           return;
         }
 
-        const signup = await signUpWithPassword({ email: cleanEmail, password });
+        const signup = await signUpWithPassword({ email: cleanEmail, password, offers });
         if (signup?.user?.identities?.length) recordDoctorSignup();
         if (!signup?.session) {
           switchMode("signin");
@@ -584,6 +586,16 @@ export default function LoginPage() {
                     <span>
                       I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
                     </span>
+                  </label>
+                </div>
+              )}
+
+              {isSignUp && (
+                <div className="auth-row auth-terms-checkbox-row">
+                  <label className="auth-check">
+                    <input type="checkbox" checked={offers} disabled={formDisabled}
+                      onChange={event => setOffers(event.target.checked)} />
+                    <span>Email me PodPilot offers and product news (optional). Unsubscribe anytime in Profile.</span>
                   </label>
                 </div>
               )}

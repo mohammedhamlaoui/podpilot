@@ -1,3 +1,4 @@
+import { emailPreference, wantsOffers } from "../lib/emailPreference";
 import { useState, useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "./Icon";
@@ -94,6 +95,21 @@ function ProfilePage({ onSignOut }) {
     setToastType(type);
     setToastMessage(message);
   };
+
+  async function changeOffers(enabled) {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: emailPreference(user.email, enabled, "profile"),
+      });
+      if (error) throw error;
+      showToast(enabled ? "Promotional emails enabled." : "You’ve unsubscribed from promotional emails.");
+    } catch {
+      showToast("Couldn’t update your email preference. Please try again.", "error");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const handleNameSubmit = async (event) => {
     event.preventDefault();
@@ -273,6 +289,13 @@ function ProfilePage({ onSignOut }) {
           <div className="profile-card-header"><Icon name="user" className="profile-card-icon" /><div><h3>Account details</h3><p>Your identity and activity</p></div></div>
           <div className="account-detail-list">
             <div className="account-detail-row"><span>Email address</span><strong>{user?.email}</strong></div>
+            {isVerified && (
+              <label className="account-detail-row">
+                <span>PodPilot offers and product news by email</span>
+                <input type="checkbox" checked={wantsOffers(user)} disabled={loading}
+                  onChange={event => changeOffers(event.target.checked)} />
+              </label>
+            )}
             <div className="account-detail-row"><span>Member since</span><strong>{formatDate(user?.created_at)}</strong></div>
             <div className="account-detail-row"><span>Last sign in</span><strong>{formatDate(user?.last_sign_in_at)}</strong></div>
             <div className="account-detail-row"><span>Account ID</span><button type="button" className="account-text-action" onClick={handleCopyAccountId}>Copy ID <Icon name="copy" /></button></div>

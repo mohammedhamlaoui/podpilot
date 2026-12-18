@@ -8,6 +8,7 @@ const termsSections = [
     title: "1. Agreement to Terms",
     body: [
       "These Terms of Service govern your access to and use of PodPilot, including our website, dashboard web application, and associated browser extension.",
+      "We use your email address to manage your account and send essential service messages. If you opt in at signup or in Profile, PodPilot may also email you offers and product news. You can unsubscribe in Profile at any time without affecting your account or paid plan.",
       "By registering an account, subscribing to a plan, or using the PodPilot browser extension, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not access or use the services.",
     ],
   },
@@ -92,7 +93,7 @@ export default function TermsOfServicePage() {
             <span>Legal Agreement</span>
           </div>
           <h1>Terms of Service</h1>
-          <p>Effective Date: November 2026</p>
+          <p>Effective Date: December 18, 2026</p>
           <div className="privacy-note" style={{ background: "rgba(124,58,237,0.05)", border: "1px solid rgba(124,58,237,0.15)", borderRadius: "8px", padding: "1rem", display: "flex", gap: "0.5rem", alignItems: "center", marginTop: "1rem" }}>
             <FileText size={18} strokeWidth={2.2} style={{ color: "#7C3AED" }} />
             <span style={{ fontSize: "0.9rem" }}>Please read these terms carefully before automating print-on-demand listings with PodPilot.</span>

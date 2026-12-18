@@ -14,10 +14,11 @@ const policySections = [
   {
     title: "2. Information We Collect",
     body: [
-      "We collect only the information necessary to provide, secure, and maintain the PodPilot services. This includes:",
+      "We collect information to operate PodPilot and record your communication preferences. This includes:",
     ],
     bullets: [
       "Account Credentials: Account email address and basic profile identifiers.",
+      "Email preferences: We save your choice, email address, date, source and the version of the consent wording with your account.",
       "Design Metadata: Design titles, descriptions, tags, and product platform settings.",
       "Print-On-Demand Assets: Design images you upload to the dashboard for scheduling.",
       "Billing & Payment Status: Subscription status, plan tier, and subscription lifecycle events processed via Paddle. We never collect or store full credit card numbers.",
@@ -29,9 +30,10 @@ const policySections = [
   {
     title: "3. How We Use Your Information",
     body: [
-      "Your personal data is processed exclusively for functional product workflows. We use your data to:",
+      "We use your information for the following purposes:",
     ],
     bullets: [
+      "Send account confirmation, security and service emails. With your consent, we may also send PodPilot offers and product news to your verified email address. You can withdraw consent at any time in Profile or by contacting support@podpilot.space.",
       "Authenticate your session and grant secure access to your private workspace.",
       "Process upload workflows and organize active design queues.",
       "Manage subscription tiers, plan limits, and verify payment access.",
@@ -98,7 +100,7 @@ export default function PrivacyPolicyPage() {
             <span>Legal Policy</span>
           </div>
           <h1>Privacy Policy</h1>
-          <p>Effective Date: November 2026</p>
+          <p>Effective Date: December 18, 2026</p>
           <div className="privacy-note" style={{ background: "rgba(124,58,237,0.05)", border: "1px solid rgba(124,58,237,0.15)", borderRadius: "8px", padding: "1rem", display: "flex", gap: "0.5rem", alignItems: "center", marginTop: "1rem" }}>
             <FileText size={18} strokeWidth={2.2} style={{ color: "#7C3AED" }} />
             <span style={{ fontSize: "0.9rem" }}>This Privacy Policy outlines how your print-on-demand assets and personal credentials are protected.</span>

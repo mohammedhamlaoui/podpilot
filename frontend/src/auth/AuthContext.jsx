@@ -1,3 +1,4 @@
+import { emailPreference } from "../lib/emailPreference";
 import useLoginPresence from "./useLoginPresence";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
@@ -99,7 +100,7 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
-  const signUpWithPassword = useCallback(async ({ email, password }) => {
+  const signUpWithPassword = useCallback(async ({ email, password, offers = false }) => {
     if (!supabase) {
       throw new Error("Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
     }
@@ -108,6 +109,7 @@ export function AuthProvider({ children }) {
       email,
       password,
       options: {
+        data: emailPreference(email, offers, "signup"),
         emailRedirectTo: `${window.location.origin}/email-confirmed`
       }
     });
