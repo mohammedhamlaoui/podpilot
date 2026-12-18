@@ -1,5 +1,12 @@
 """Preview and confirm a change to an existing Paddle subscription."""
+from contextlib import closing
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
 import re
+import sqlite3
 import secrets
 import threading
 import time
@@ -7,8 +14,8 @@ import time
 import httpx
 from fastapi import HTTPException
 
-# The API runs one worker. A restart invalidates outstanding previews.
-_pending = {}
+logger = logging.getLogger(__name__)
+QUOTE_DB = Path(os.getenv("RECOVERY_DB", "/var/lib/podpilot-recovery/campaigns.sqlite3")).with_name("plan-quotes.sqlite3")
 _lock = threading.Lock()
 _busy = set()
 
@@ -58,6 +65,50 @@ def _quote(data):
         raise HTTPException(502, "Paddle did not return a complete price preview.") from exc
 
 
+def _store_or_consume(sub, snapshot, confirmation):
+    # Store only a digest. An atomic delete makes confirmation single-use across restarts.
+    token = secrets.token_urlsafe(32) if confirmation is None else confirmation
+    digest = hashlib.sha256(json.dumps([token, snapshot], sort_keys=True).encode()).hexdigest()
+    try:
+        with closing(sqlite3.connect(QUOTE_DB, timeout=3)) as db, db:
+            db.execute("CREATE TABLE IF NOT EXISTS quotes (sub TEXT PRIMARY KEY, digest TEXT, expires REAL)")
+            db.execute("DELETE FROM quotes WHERE expires <= ?", (time.time(),))
+            if confirmation is None:
+                db.execute("INSERT OR REPLACE INTO quotes VALUES (?, ?, ?)", (sub, digest, time.time() + 180))
+                return token
+            if db.execute("DELETE FROM quotes WHERE sub=? AND digest=?", (sub, digest)).rowcount != 1:
+                raise _conflict()
+    except sqlite3.Error as exc:
+        logger.exception("Plan quote storage unavailable")
+        raise HTTPException(503, "Unable to verify your quote. Please try again later.") from exc
+
+
+def _sync_verified(current):
+    # Use the same ownership and event ordering rules as subscription webhooks.
+    from app.api.paddle_webhook import _handle_subscription_event
+    _handle_subscription_event("subscription.updated", current,
+                               event_id="reconcile_" + secrets.token_hex(16),
+                               occurred_at=current["updated_at"])
+
+
+def _recover(client, path, row, target):
+    # The write may have succeeded. Never repeat it on an ambiguous response.
+    for delay in (0, 1, 2):
+        if delay:
+            time.sleep(delay)
+        try:
+            current = _request(client, "GET", path, timeout=3)
+            _check(current, row, target)
+        except HTTPException:
+            continue
+        try:
+            _sync_verified(current)
+        except Exception:
+            logger.exception("Plan sync failed after provider confirmation, awaiting webhook")
+        return {"updated": True}
+    raise HTTPException(502, "Change not verified. Check Billing before trying again.")
+
+
 def change(client, row, user_id, target, confirmation=None):
     sub = row.get("paddle_subscription_id") or ""
     old = row.get("paddle_price_id")
@@ -76,20 +127,15 @@ def change(client, row, user_id, target, confirmation=None):
         preview = _request(client, "PATCH", path + "/preview", json=body)
         quote = _quote(preview)
         snapshot = (user_id, sub, old, target, current.get("updated_at"), quote)
-        with _lock:
-            now = time.monotonic()
-            for key, (expires, _) in list(_pending.items()):
-                if expires <= now:
-                    del _pending[key]
-            if confirmation is None:
-                token = secrets.token_urlsafe(32)
-                _pending[sub] = (now + 180, (token, snapshot))
-                return {**quote, "token": token}
-            saved = _pending.get(sub)
-            if not saved or saved[1] != (confirmation, snapshot):
-                raise _conflict()
-            del _pending[sub]
-        result = _request(client, "PATCH", path, json=body)
+        token = _store_or_consume(sub, snapshot, confirmation)
+        if confirmation is None:
+            return {**quote, "token": token}
+        try:
+            result = _request(client, "PATCH", path, json=body)
+        except HTTPException as exc:
+            if exc.status_code != 502:
+                raise
+            return _recover(client, path, row, target)
         _check(result, row, target)
         return {"updated": True}
     finally:

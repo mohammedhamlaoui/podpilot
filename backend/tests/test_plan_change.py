@@ -1,4 +1,8 @@
 import unittest
+import tempfile
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import httpx
@@ -9,6 +13,11 @@ from app.services.plan_change import change
 
 class PlanChangeTest(unittest.TestCase):
     def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        storage = patch("app.services.plan_change.QUOTE_DB", Path(folder.name) / "quotes.sqlite3")
+        storage.start()
+        self.addCleanup(storage.stop)
         self.row = dict(paddle_subscription_id="sub_" + "a"*26, paddle_customer_id="owner",
                         paddle_price_id="old", status="active")
         self.amount = "200"
@@ -52,8 +61,68 @@ class PlanChangeTest(unittest.TestCase):
         self.assertEqual(self.writes, 0)
 
     def test_expired_quote(self):
-        with patch("app.services.plan_change.time.monotonic", return_value=0):
+        with patch("app.services.plan_change.time.time", return_value=0):
             token = change(self.client, self.row, "user", "new")["token"]
-        with patch("app.services.plan_change.time.monotonic", return_value=181):
+        with patch("app.services.plan_change.time.time", return_value=181):
             self.assertRaises(HTTPException, change, self.client, self.row, "user", "new", token)
         self.assertEqual(self.writes, 0)
+
+    @patch("app.services.plan_change._sync_verified")
+    @patch("app.services.plan_change.time.sleep")
+    def test_timeout_reads_back_without_second_write(self, sleep, sync):
+        def delayed(req):
+            response = self.paddle(req)
+            if self.writes and req.method == "PATCH":
+                raise httpx.ReadTimeout("lost response")
+            if self.writes and sleep.called:
+                data = response.json()["data"]
+                data["items"][0]["price"]["id"] = "new"
+                return httpx.Response(200, json={"data":data})
+            return response
+
+        with httpx.Client(base_url="https://example.test", transport=httpx.MockTransport(delayed)) as client:
+            args = (client, self.row, "user", "new")
+            token = change(*args)["token"]
+            self.assertTrue(change(*args, token)["updated"])
+            sync.assert_called_once()
+            self.assertEqual(self.writes, 1)
+
+    @patch("app.services.plan_change._sync_verified")
+    @patch("app.services.plan_change.time.sleep")
+    def test_unresolved_timeout_fails_closed(self, sleep, sync):
+        def lost(req):
+            response = self.paddle(req)
+            if self.writes and req.method == "PATCH":
+                raise httpx.ReadTimeout("lost response")
+            return response
+
+        with httpx.Client(base_url="https://example.test", transport=httpx.MockTransport(lost)) as client:
+            args = (client, self.row, "user", "new")
+            token = change(*args)["token"]
+            with self.assertRaises(HTTPException) as error:
+                change(*args, token)
+            self.assertEqual(error.exception.status_code, 502)
+            self.assertRaises(HTTPException, change, *args, token)
+            sync.assert_not_called()
+            self.assertEqual(self.writes, 1)
+
+    def test_confirm_after_restart(self):
+        from app.services.plan_change import QUOTE_DB
+        script = '''
+import sys
+from pathlib import Path
+from app.services import plan_change
+sys.path.insert(0, "tests")
+from test_plan_change import PlanChangeTest
+case = PlanChangeTest()
+try:
+    case.setUp()
+    plan_change.QUOTE_DB = Path(sys.argv[1])
+    print(plan_change.change(case.client, case.row, "user", "new")["token"])
+finally:
+    case.doCleanups()
+'''
+        token = subprocess.check_output([sys.executable, "-c", script, str(QUOTE_DB)],
+                                        cwd=Path(__file__).resolve().parents[1], text=True).strip()
+        self.assertTrue(change(self.client, self.row, "user", "new", token)["updated"])
+        self.assertEqual(self.writes, 1)
