@@ -1,3 +1,4 @@
+import { pageTrail } from "../utils/pageTrail";
 import { useEffect, useState } from "react";
 import { CloudUpload, Sparkles, Tags, Stethoscope, Copyright, ScanSearch, TrendingUp, Clock3, CheckCircle2, ShieldCheck, ArrowRight, Info, WandSparkles, Gift, LockKeyhole } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -355,7 +356,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
     title: "PodPilot Pricing - Upload Automation for POD Sellers",
     description: "Choose a PodPilot plan for Redbubble and TeePublic upload automation, AI listing drafts, and print-on-demand workflow management.",
     canonical: "/pricing",
-    jsonLd: {
+    jsonLd: [pageTrail("Pricing", "/pricing"), {
       "@context": "https://schema.org",
       "@type": "FAQPage",
       "@id": "https://podpilot.space/pricing#faq",
@@ -367,7 +368,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
           text: faq.answer,
         },
       })),
-    },
+    }],
   });
 
   // Scroll to hash on load and hash change

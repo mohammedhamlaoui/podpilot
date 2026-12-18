@@ -1,3 +1,4 @@
+import { pageTrail } from "../utils/pageTrail";
 import { useMemo, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { LogoMark, LandingButton, UserMenu } from "./LandingPage";
@@ -122,17 +123,18 @@ function BlogIndex({ theme, setTheme }) {
   const featured = getBlogPost("how-to-get-more-sales-on-redbubble");
 
   useSeo({
-    title: "Redbubble and TeePublic Sales, SEO and Upload Guides",
+    title: "PodPilot Blog | Redbubble and TeePublic Guides",
     description: "Find practical Redbubble and TeePublic guides to attract shoppers, improve listing SEO, troubleshoot slow sales and prepare designs for upload.",
     canonical: "/blog",
+    jsonLd: [pageTrail("Blog", "/blog")],
   });
 
   return (
     <BlogShell theme={theme} setTheme={setTheme}>
       <main className="blog-main">
         <section className="blog-hero">
-          <span className="blog-badge">PODPILOT BLOG</span>
-          <h1>Print-on-Demand Sales and SEO Guides</h1>
+          <span className="blog-badge">PRINT-ON-DEMAND GUIDES</span>
+          <h1>PodPilot Blog</h1>
           <p>
             Find buyers, improve your listings and prepare your designs for Redbubble and TeePublic.
           </p>
