@@ -118,7 +118,14 @@ async function createPrerenderedHtml(routeModule, canonicalPath, template) {
   await writeFile(routeOutputPath, html, "utf8");
 }
 
-await viteBuild({ root: frontendRoot });
+await viteBuild({
+  root: frontendRoot,
+  build: {
+    // Let browsers resolve stack traces without embedding original source files.
+    sourcemap: true,
+    rollupOptions: { output: { sourcemapExcludeSources: true } },
+  },
+});
 
 try {
   await viteBuild({
