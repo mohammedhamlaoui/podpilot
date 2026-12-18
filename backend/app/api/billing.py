@@ -758,6 +758,7 @@ def get_checkout_price_id(
     }
 
 class PlanChangeRequest(BaseModel):
+    display_only: bool = False
     plan: str
     cycle: str
     token: Optional[str] = None
@@ -778,4 +779,8 @@ def change_plan(payload: PlanChangeRequest, user: AuthUser = Depends(get_current
     _verify_relaunch_subscription_price(target, payload.plan, payload.cycle)
     headers = {"Authorization": "Bearer " + _normalize_paddle_api_key(config.PADDLE_API_KEY)}
     with httpx.Client(base_url=_paddle_api_base(), headers=headers, timeout=12) as client:
-        return change(client, row, user.id, target, payload.token)
+        solo = row.get("paddle_price_id") in {
+            config.PADDLE_REDBUBBLE_MONTHLY_PRICE_ID, config.PADDLE_TEEPUBLIC_MONTHLY_PRICE_ID}
+        return change(client, row, user.id, target, payload.token,
+                      solo_upgrade=solo and payload.plan == "all_platforms" and payload.cycle == "monthly",
+                      display_only=payload.display_only)

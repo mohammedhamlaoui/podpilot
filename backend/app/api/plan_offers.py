@@ -161,8 +161,11 @@ def checkout(plan, version, user, intent, price):
     if request_paddle("GET","/subscriptions",params={"customer_id":customer["id"]}):
         raise HTTPException(403,"This offer is only available before your first subscription.")
     body = payload(plan,row["cents"],price)
+    both = state("all_platforms")
+    paired = both["cents"] if both["active"] else None
     body.update(customer_id=customer["id"],custom_data={"user_id":uid,"plan_key":plan,
-                "billing_cycle":"monthly","checkout_intent_id":intent["id"],"intro_offer":version})
+                "billing_cycle":"monthly","checkout_intent_id":intent["id"],"intro_offer":version,
+                "intro_both_cents":paired})
     txn = request_paddle("POST","/transactions",json=body)
     check_amount(txn,row["cents"])
     if not txn.get("discount_id") or txn.get("customer_id") != customer["id"]:

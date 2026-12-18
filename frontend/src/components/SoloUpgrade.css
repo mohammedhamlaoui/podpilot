@@ -1,0 +1,29 @@
+.pp-dashboard .pp-solo-upgrade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  width: 100%;
+  border: 1px solid #e6d9fc;
+  border-radius: 14px;
+  background: #f6f1ff;
+  color: #482279;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.pp-solo-upgrade > svg { flex: none; }
+.pp-solo-upgrade b { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.pp-solo-upgrade:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.pp-solo-upgrade:focus-visible { outline: 3px solid #9966ed; outline-offset: 3px; }
+[data-theme="dark"] .pp-dashboard .pp-solo-upgrade {
+  background: #271d39;
+  border-color: #51416c;
+  color: #eadbff;
+}
+@media (max-width: 600px) {
+  .pp-dashboard .pp-solo-upgrade { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .pp-solo-upgrade b { grid-column: 2; margin-left: 0; }
+}

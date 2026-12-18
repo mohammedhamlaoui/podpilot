@@ -2,13 +2,45 @@ import ThemeToggle from "./ThemeToggle";
 import { CHROME_WEB_STORE_URL } from "../config";
 import PlatformIndependenceNotice from "./PlatformIndependenceNotice";
 import UploadedDesignCleanup from "./UploadedDesignCleanup";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import api from "../api/client";
+import PlanChange from "./PlanChange";
+import { formatUsd } from "../config/commercial";
+import "./SoloUpgrade.css";
 import Icon from "./Icon";
 import { Sparkles, Crown, Gem, Puzzle, UserRound, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
 import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
 import { dashboardPlanAction } from "../lib/dashboardPlanAction";
 
 
+
+function SoloUpgrade({ cycle, platform }) {
+  const target = useMemo(() => ({ plan: "all_platforms", cycle }), [cycle]);
+  const [price, setPrice] = useState(null);
+  const [review, setReview] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      api.post("/api/billing/plan-change", { ...target, display_only: true }, { signal: controller.signal })
+        .then(({ data }) => {
+          if (!controller.signal.aborted && Number.isInteger(data.due) && data.due >= 0) setPrice(data);
+        }).catch(() => setPrice(null));
+    }, 350);
+    const expire = setTimeout(() => setPrice(null), 180000);
+    return () => { controller.abort(); clearTimeout(timer); clearTimeout(expire); };
+  }, [target]);
+
+  return <>
+    {price && <button className="pp-solo-upgrade" type="button" onClick={() => setReview(true)}>
+      <Crown size={18} aria-hidden="true" />
+      <span>Upgrade to Both &middot; Add {platform} for {price.estimated ? "about" : "only"}{" "}
+        <strong>{formatUsd(price.due / 100)}</strong> until your next bill</span>
+      <b>Review upgrade <ArrowUpRight size={16} aria-hidden="true" /></b>
+    </button>}
+    {review && <PlanChange target={target} onClose={() => setReview(false)} />}
+  </>;
+}
 
 function percent(uploaded, total) {
   if (!total || total === 0) return 0;
@@ -143,6 +175,13 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
           </button>
         </div>
       </div>
+
+      {!isWorkspaceLocked && action.href.endsWith("#all-platforms") &&
+        ["redbubble", "teepublic"].includes(subscriptionSummary?.plan) &&
+        (subscriptionSummary.status || subscriptionSummary.subscription_status) === "active" &&
+        <SoloUpgrade key={userId + action.href + subscriptionSummary.plan}
+          platform={subscriptionSummary.plan === "redbubble" ? "TeePublic" : "Redbubble"}
+          cycle={action.href.includes("billing=annual") ? "annual" : "monthly"} />}
 
       <AiCreditsDashboardCard />
 

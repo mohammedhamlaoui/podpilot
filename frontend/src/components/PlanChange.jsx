@@ -47,6 +47,7 @@ export default function PlanChange({ target, onClose }) {
         : error ? <p role="alert">{String(error)}</p>
         : !quote ? <p role="status">Checking your price with Paddle…</p>
         : <>
+          {quote.intro && <p>Your first-month discount applies until {quote.renews}. Both renews at the regular rate.</p>}
           <dl>
             <div><dt>Due now</dt><dd>{money(quote.due)}</dd></div>
             {quote.credit > 0 && <div><dt>Account credit</dt><dd>{money(quote.credit)}</dd></div>}
