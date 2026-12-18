@@ -1,3 +1,4 @@
+import { validateAffiliateCode } from "../api/client";
 import { readSelection, checkoutPath, rememberSignup, rememberGoogle, selectionLabel } from "../lib/checkoutReturn";
 import { recordDoctorSignup } from "../lib/doctorEvents";
 import { useEffect, useMemo, useState } from "react";
@@ -83,6 +84,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [offers, setOffers] = useState(false);
+  const [partner, setPartner] = useState(null);
+  const [confirmPartner, setConfirmPartner] = useState(false);
+  const [refCode] = useState(() => new URLSearchParams(window.location.search).get("ref"));
+  useEffect(() => {
+    if (!refCode || !/^[A-Z0-9]{8,24}$/i.test(refCode)) return;
+    validateAffiliateCode(refCode).then(result => {
+      if (result?.partner_label && result.attribution_token) setPartner(result);
+    }).catch(() => {});
+  }, [refCode]);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -185,6 +195,7 @@ export default function LoginPage() {
     setPassword("");
     setConfirmPassword("");
     setAgreeTerms(false);
+    setConfirmPartner(false);
     setOffers(false);
     setForgotSent(false);
     if (nextMode === "signup" && window.location.pathname !== "/signup") {
@@ -199,9 +210,12 @@ export default function LoginPage() {
     setGoogleLoading(true);
 
     try {
+      if (isSignUp && confirmPartner && partner) sessionStorage.setItem("pp:explicit-ref", partner.attribution_token);
+      else sessionStorage.removeItem("pp:explicit-ref");
       rememberGoogle(selection);
       await signInWithGoogle();
     } catch (nextError) {
+      sessionStorage.removeItem("pp:explicit-ref");
       rememberGoogle(null);
       const message = getAuthErrorMessage(nextError, AUTH_MESSAGES.googleError);
       setError(message);
@@ -271,7 +285,7 @@ export default function LoginPage() {
           return;
         }
 
-        const signup = await signUpWithPassword({ email: cleanEmail, password, offers });
+        const signup = await signUpWithPassword({ email: cleanEmail, password, offers, confirmedPartner: confirmPartner ? partner?.attribution_token : null });
         if (signup?.user?.identities?.length) recordDoctorSignup();
         if (!signup?.session) {
           rememberSignup(signup?.user?.id, selection);
@@ -587,6 +601,16 @@ export default function LoginPage() {
                 </label>
               )}
 
+              {isSignUp && partner && (
+                <div className="auth-row auth-terms-checkbox-row">
+                  <label className="auth-check">
+                    <input type="checkbox" checked={confirmPartner} disabled={formDisabled}
+                      onChange={event => setConfirmPartner(event.target.checked)} />
+                    <span><strong>Referred by {partner.partner_label}</strong> (optional)<br />
+                      Credit this partner for my signup and purchases, even without marketing cookies.</span>
+                  </label>
+                </div>
+              )}
               {isSignUp && (
                 <div className="auth-row auth-terms-checkbox-row">
                   <label className="auth-check">

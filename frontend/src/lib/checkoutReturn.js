@@ -29,6 +29,8 @@ export function checkoutPath(path, selection) {
   if (!selection) return path;
   const { plan, billing, intro, reward, promo } = selection;
   const query = new URLSearchParams({ plan, billing });
+  const ref = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("ref");
+  if (ref && /^\/(signup|login|checkout)$/.test(path) && /^[a-z0-9]{8,24}$/i.test(ref)) query.set("ref", ref);
   if (reward) return path + "?" + query + "#reward=" + encodeURIComponent(reward);
   if (intro) query.set("intro", intro);
   else if (promo) query.set("promo", promo);

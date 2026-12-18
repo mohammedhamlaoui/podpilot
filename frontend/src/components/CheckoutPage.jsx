@@ -346,7 +346,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
     ? "Offer unavailable"
     : checkoutConfigLoading || loadingPaddle ? "Checking offer…" : "See Paddle for your final price";
   const promoApplied = Boolean(checkoutConfig?.transaction_id && !hasDiscount);
-  const allowOfferCode = !isAiCreditsCheckout && plan === "all-platforms" && billing === "annual";
+  const allowOfferCode = !isAiCreditsCheckout;
 
   const selectedPriceId = !checkoutConfigLoading ? checkoutConfig?.selected_price_id || checkoutConfig?.price_id || "" : "";
   const hasValidSelectedPriceId = isValidPaddlePriceId(selectedPriceId);
@@ -628,7 +628,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
                           <span className="checkout-price-amount">{offer.due}</span>
                           <span className="checkout-offer-badge">{checkoutConfig.intro_cents ? "Save "+offer.savings : checkoutConfig.reward_percent+"% off"}</span>
                         </div>
-                        <span className="checkout-price-period">First month · {offer.renewal ? `Then ${offer.renewal}/month` : "Then regular monthly pricing"}</span>
+                        <span className="checkout-price-period">First payment · {offer.renewal ? `Then ${offer.renewal}/${billing === "annual" ? "year" : "month"}` : "Then regular pricing"}</span>
                       </> : <strong>{pendingPrice}</strong>}
                     </div>
                   ) : <>
@@ -650,10 +650,10 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       event.preventDefault();
                       const code = coupon.trim().toUpperCase();
                       if (!code) return;
-                      const query = new URLSearchParams({ plan: "all-platforms", billing: "annual", promo: code });
+                      const query = new URLSearchParams({ plan, billing, promo: code });
                       window.location.assign(`/checkout?${query}`);
                     }}>
-                      <label htmlFor="combined-offer-code">PodPilot offer code</label>
+                      <label htmlFor="combined-offer-code">Promo code {isReward ? "(replaces current offer)" : ""}</label>
                       <input id="combined-offer-code" value={coupon} onChange={(event) => setCoupon(event.target.value)} placeholder="Enter your code" required maxLength={32} />
                       <button type="submit" className="landing-btn landing-btn-primary">Apply</button>
                     </form>
@@ -716,11 +716,11 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       ) : isReward ? (
                         offer ? <>
                           <tr><td>Regular subtotal</td><td className="text-right">{offer.original}</td></tr>
-                          <tr className="checkout-offer-saving"><td>First month discount{checkoutConfig.reward_percent ? " ("+checkoutConfig.reward_percent+"%)" : ""}</td><td className="text-right">−{offer.savings}</td></tr>
+                          <tr className="checkout-offer-saving"><td>First payment discount{checkoutConfig.reward_percent ? " ("+checkoutConfig.reward_percent+"%)" : ""}</td><td className="text-right">−{offer.savings}</td></tr>
                           <tr><td>Tax</td><td className="text-right">{offer.tax}</td></tr>
                           {offer.credit && <tr><td>Credit</td><td className="text-right">−{offer.credit}</td></tr>}
                           <tr className="checkout-summary-due-row"><td>Due today</td><td className="text-right">{offer.due}</td></tr>
-                          {offer.renewal && <tr><td>Monthly renewal</td><td className="text-right">{offer.renewal}</td></tr>}
+                          {offer.renewal && <tr><td>Next renewal</td><td className="text-right">{offer.renewal}</td></tr>}
                         </> : <tr><td colSpan={2}>{pendingPrice}</td></tr>
                       ) : (
                         <>

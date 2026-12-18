@@ -64,7 +64,7 @@ export default function PartnerLinks({accounts}: {accounts: Partner[]}) {
       feedback(url);
     } catch { feedback("manual"); }
   }
-  return <><ExternalLinks /><Panel title="Affiliate account links">
+  return <><ExternalLinks /><PromoCodes /><Panel title="Affiliate account links">
     <div className="partner-links">
       <label>Active partner on this page
         <select value={partner ? code : ""} onChange={e => {select(e.target.value); feedback("");}}>
@@ -141,6 +141,43 @@ function ExternalLinks() {
           <div className="partner-stats">{Object.entries({Clicks:row.clicks,"Unique browsers":row.visitors,Signups:row.signups,Buyers:row.buyers}).map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}</div>
         </section>;
       })}
+    </div>
+  </Panel>;
+}
+
+function PromoCodes() {
+  const endpoint = "/api/admin/partner-promos";
+  const list = useRemote(() => api<{code:string; percent:number; active:number}[]>(endpoint), []);
+  const [code,setCode] = useState("");
+  const [percent,setPercent] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  async function save(pause?: string) {
+    if (pause && !window.confirm("Stop accepting "+pause+" for new checkouts?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(pause ? endpoint+"/"+pause+"/pause" : endpoint,
+        {method:"POST",body:pause ? undefined : JSON.stringify({code,percent:Number(percent)})});
+      if (!pause) {setCode("");setPercent("");}
+      list.retry();
+    } catch (e) {setError(e instanceof Error ? e.message : "Could not update codes.");}
+    finally {setBusy(false);}
+  }
+  return <Panel title="Promo codes">
+    <div className="partner-links">
+      <label>Code<input placeholder="WELCOME20" value={code} maxLength={32} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
+      <label>First payment discount (%)<input type="number" min="1" max="99" placeholder="20" value={percent} onChange={e=>setPercent(e.target.value)}/></label>
+      <div className="partner-url">
+        <button disabled={busy || !/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || !/^[1-9][0-9]?$/.test(percent)} onClick={()=>save()}>Create code</button>
+        <span>All monthly and annual plans. Replaces other offers. Renewals use regular prices.</span>
+      </div>
+      {error && <small role="alert">{error}</small>}
+      {Boolean(list.error) && <button onClick={list.retry}>Retry loading codes</button>}
+      {list.data?.map(item=><div key={item.code} className="partner-url">
+        <strong>{item.code}</strong><span>{item.percent}% off</span>
+        {item.active ? <button disabled={busy} onClick={()=>save(item.code)}>Deactivate</button> : <span>Inactive</span>}
+      </div>)}
     </div>
   </Panel>;
 }

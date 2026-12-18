@@ -28,6 +28,7 @@ def migrate():
 
 
         db.executescript("""
+            CREATE TABLE IF NOT EXISTS owner_promos(code TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 99), active INTEGER NOT NULL DEFAULT 1);
             CREATE TABLE IF NOT EXISTS external_partners(code TEXT PRIMARY KEY, label TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS partner_visits(code TEXT, visitor TEXT, clicks INTEGER DEFAULT 1,
                 PRIMARY KEY(code,visitor));
@@ -142,3 +143,29 @@ def resolve(name: str):
             if code:
                 return f"https://podpilot.space{row[0]}?ref={code}"
     raise HTTPException(404, "Partner link unavailable.")
+
+def promo_sql(statement, *values):
+    with closing(sqlite3.connect(DB)) as db, db:
+        db.row_factory = sqlite3.Row
+        return [dict(row) for row in db.execute(statement, values)]
+
+
+def add_promo(code, percent):
+    from app.core import config
+    if not re.fullmatch("[A-Z0-9][A-Z0-9_-]{2,31}", code) or code == (config.PADDLE_COMBINED_PROMO_CODE or "").upper():
+        raise HTTPException(422, "Choose another code using 3 to 32 letters, numbers, underscores or hyphens.")
+    try:
+        promo_sql("INSERT INTO owner_promos(code,percent) VALUES(?,?)", code, percent)
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(409, "Code already exists.") from exc
+    return {"code":code}
+
+
+def referral_label(code):
+    if external(code):
+        return promo_sql("SELECT label FROM external_partners WHERE code=?",code)[0]["label"]
+    account = affiliate_service._client().table("affiliate_accounts").select("id").eq("referral_code",code).eq("status","active").limit(1).execute().data
+    if not account:
+        raise HTTPException(404, "Partner unavailable.")
+    rows = promo_sql("SELECT slug FROM affiliate_links WHERE affiliate_id=? ORDER BY created_at LIMIT 1", account[0]["id"])
+    return rows[0]["slug"] if rows else code

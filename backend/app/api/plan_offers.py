@@ -173,3 +173,25 @@ def checkout(plan, version, user, intent, price):
     sql("INSERT OR IGNORE INTO intro_checkouts(user_id,version,txn,intent) VALUES(?,?,?,?)",uid,version,txn["id"],intent["id"])
     winner = sql("SELECT txn, intent FROM intro_checkouts WHERE user_id=? AND version=?",uid,version)[0]
     return winner["txn"],row["cents"],winner["intent"]
+
+
+def code_checkout(user, plan, cycle, price, intent, percent, code):
+    account = admin_client().auth.admin.get_user_by_id(user.id).user
+    if not user.email or not account.email_confirmed_at or account.email != user.email:
+        raise HTTPException(403, "Confirm your email before using this code.")
+    customers = request_paddle("GET", "/customers", params={"email": user.email})
+    customer = next((c for c in customers if c["email"].lower() == user.email.lower()), None)
+    if not customer:
+        customer = request_paddle("POST", "/customers", json={"email": user.email})
+    if request_paddle("GET", "/subscriptions", params={"customer_id":customer["id"]}):
+        raise HTTPException(403, "Codes apply to your first subscription payment only.")
+    txn = request_paddle("POST", "/transactions", json={
+        "customer_id":customer["id"], "currency_code":"USD", "items":[{"price_id":price,"quantity":1}],
+        "discount":{"type":"percentage","amount":str(percent),"description":"First payment offer","recur":False},
+        "custom_data":{"user_id":str(user.id),"checkout_intent_id":intent["id"],
+                       "plan_key":plan,"billing_cycle":cycle,"owner_promo":code}})
+    totals = txn["details"]["totals"]
+    if (not txn.get("discount_id") or txn["customer_id"] != customer["id"] or totals["currency_code"] != "USD"
+            or abs(int(totals["discount"])*100 - int(totals["subtotal"])*percent) > 50):
+        raise HTTPException(502, "Could not verify the discounted amount.")
+    return txn["id"]

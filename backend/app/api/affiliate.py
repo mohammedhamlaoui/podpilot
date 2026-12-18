@@ -53,7 +53,9 @@ class AffiliateStatusIn(BaseModel):
 @router.get("/api/affiliate/validate")
 def validate_referral(request: Request, code: str = Query(min_length=1, max_length=32)) -> dict:
     rate_limiter.enforce_ip_limit(request, rate_limiter.AFFILIATE_PUBLIC)
-    return affiliate_service.public_validate(code)
+    from app.services.affiliate_links import referral_label
+    result = affiliate_service.public_validate(code)
+    return {**result, "partner_label": referral_label(result["referral_code"])}
 
 
 @router.post("/api/affiliate/track-click", status_code=202)

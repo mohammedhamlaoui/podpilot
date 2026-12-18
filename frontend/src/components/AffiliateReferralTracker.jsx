@@ -17,6 +17,37 @@ export default function AffiliateReferralTracker() {
   const { user, loading } = useAuth();
   const attributedUserRef = useRef("");
   const [marketing, setMarketing] = useState(() => readConsent()?.marketing === true);
+  // Carry the public code in navigation only. No visitor ID or storage before consent.
+  useEffect(() => {
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (!ref || !/^[a-z0-9]{8,24}$/i.test(ref)) return;
+    const forward = event => {
+      const link = event.target.closest?.("a[href]");
+      if (!link) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin || !/^\/(signup|login|pricing|dashboard|checkout)\/?$/.test(url.pathname)) return;
+      if (!url.searchParams.has("ref")) url.searchParams.set("ref", ref);
+      link.href = url.href;
+    };
+    document.addEventListener("click", forward, true);
+    return () => document.removeEventListener("click", forward, true);
+  }, []);
+
+  useEffect(() => {
+    if (loading || !user?.id) return;
+    let google;
+    try {
+      google = sessionStorage.getItem("pp:explicit-ref");
+      sessionStorage.removeItem("pp:explicit-ref");
+    } catch { /* Optional OAuth handoff */ }
+    const token = google || user.user_metadata?.confirmed_partner;
+    if (Date.now() - Date.parse(user.created_at) > 30 * 86400000) return;
+    if (!token || attributedUserRef.current === user.id) return;
+    attributedUserRef.current = user.id;
+    attributeAffiliateReferral({ attribution_token: token, attribution_source: "explicit_signup" })
+      .then(clearAffiliateAttribution).catch(() => { attributedUserRef.current = ""; });
+  }, [loading, user?.id]);
+
   useEffect(() => {
     const change = (event) => setMarketing(event.detail.marketing);
     window.addEventListener("podpilot:consent-change", change);

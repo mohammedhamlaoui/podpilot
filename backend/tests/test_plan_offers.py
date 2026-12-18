@@ -17,6 +17,44 @@ class PlanOffers(unittest.TestCase):
         recovery.migrate()
         self.owner = SimpleNamespace(user_id="owner")
 
+    def test_owner_codes(self):
+        from app.services import affiliate_links as links
+        from pathlib import Path
+        with patch.object(links,"DB",Path(os.environ["RECOVERY_DB"]).with_name("links.db")):
+            links.migrate()
+            links.add_promo("SALE27",27)
+            self.assertRaises(p.HTTPException, links.add_promo, "SALE27", 20)
+            links.promo_sql("UPDATE owner_promos SET active=0")
+            self.assertFalse(links.promo_sql("SELECT percent FROM owner_promos WHERE active=1"))
+            links.create_external("Ahmed","ahmed","/pricing")
+            code=links.resolve("ahmed").split("ref=")[1]
+            self.assertEqual(links.referral_label(code),"Ahmed")
+            with patch.object(links.affiliate_service,"get_attached_referral",return_value=None), patch.object(links.affiliate_service,"_client") as db:
+                db.return_value.auth.admin.get_user_by_id.return_value.user.created_at=p.now()
+                self.assertTrue(links.attach(code,"new",p.now()-p.timedelta(minutes=1))["attributed"])
+                self.assertFalse(links.attach(code,"old",p.now()+p.timedelta(minutes=1))["attributed"])
+            self.assertEqual(links.promo_sql("SELECT count(*) AS n FROM partner_visits")[0]["n"],0)
+
+    @patch.object(p,"admin_client")
+    @patch.object(p,"request_paddle")
+    def test_percentage_first_payment(self, request, admin):
+        user=SimpleNamespace(id="abc",email="user@example.com",email_confirmed_at=True)
+        admin.return_value.auth.admin.get_user_by_id.return_value.user=user
+        txn=dict(id="txn",customer_id="c",discount_id="d",details={"totals":{"currency_code":"USD","subtotal":"899","discount":"180"}})
+        request.side_effect=[[dict(id="c",email=user.email)],[],txn]
+        self.assertEqual(p.code_checkout(user,"redbubble","monthly","price",{"id":"i"},20,"SALE20"),"txn")
+        discount=request.call_args.kwargs["json"]["discount"]
+        self.assertEqual(discount["amount"],"20")
+        self.assertFalse(discount["recur"])
+
+    def test_block_stacking(self):
+        from app.api import billing as b
+        with patch.object(b,"_require_checkout_enabled"), patch.object(b.rate_limiter,"enforce_user_limit"), patch.object(b.subscription_service,"get_user_subscription",return_value=None):
+            for offer in [{"intro":"v1"},{"reward":"reward"}]:
+                body=b.CheckoutRequest(plan_key="redbubble",billing_cycle="monthly",promo_code="SALE20",**offer)
+                with self.assertRaises(p.HTTPException):
+                    b.get_checkout_price_id(body,None,SimpleNamespace(id="test"))
+
     def change(self, row, action):
         return p.edit(row["plan"],p.Edit(action=action,version=row["version"],days=4,cents=299),self.owner)
 

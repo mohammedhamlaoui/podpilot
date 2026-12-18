@@ -442,6 +442,27 @@ class PartnerAlias(BaseModel):
     destination: affiliate_links.Destination
 
 
+class OwnerPromo(BaseModel):
+    code: str = Field(max_length=32)
+    percent: int = Field(ge=1, le=99)
+
+
+@router.get("/partner-promos")
+def owner_promos(_owner: AdminPrincipal = Depends(require_owner)):
+    return affiliate_links.promo_sql("SELECT * FROM owner_promos ORDER BY rowid DESC")
+
+
+@router.post("/partner-promos")
+def add_owner_promo(body: OwnerPromo, _owner: AdminPrincipal = Depends(require_owner)):
+    return affiliate_links.add_promo(body.code.strip().upper(), body.percent)
+
+
+@router.post("/partner-promos/{code}/pause")
+def pause_promo(code: str, _owner: AdminPrincipal = Depends(require_owner)):
+    affiliate_links.promo_sql("UPDATE owner_promos SET active=0 WHERE code=?", code)
+    return {"paused": True}
+
+
 class ExternalPartner(PartnerAlias):
     label: str = Field(min_length=1, max_length=80)
 

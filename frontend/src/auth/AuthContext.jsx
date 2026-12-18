@@ -100,7 +100,7 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
-  const signUpWithPassword = useCallback(async ({ email, password, offers = false }) => {
+  const signUpWithPassword = useCallback(async ({ email, password, offers = false, confirmedPartner = null }) => {
     if (!supabase) {
       throw new Error("Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
     }
@@ -109,7 +109,7 @@ export function AuthProvider({ children }) {
       email,
       password,
       options: {
-        data: emailPreference(email, offers, "signup"),
+        data: { ...emailPreference(email, offers, "signup"), ...(confirmedPartner ? {confirmed_partner: confirmedPartner} : {}) },
         emailRedirectTo: `${window.location.origin}/email-confirmed`
       }
     });
