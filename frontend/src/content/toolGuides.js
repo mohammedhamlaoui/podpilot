@@ -5,13 +5,6 @@ const both = formatUsd(SUBSCRIPTION_PRICES.all_platforms.monthly);
 const extra = formatUsd(SUBSCRIPTION_PRICES.all_platforms.monthly - SUBSCRIPTION_PRICES.redbubble.monthly);
 
 export const guideHome = "/compare/best-print-on-demand-automation-tools";
-export const sources = {
-  PodPilot: "/pricing",
-  MerchGhost: "https://merchghost.com/",
-  "Merch Titans": "https://merchtitans.com/",
-  "Flying Upload": "https://flyingupload.com/en-teepublic-automation/",
-};
-
 export const guides = {
   [guideHome]: {
     label: "POD automation tools",
@@ -41,7 +34,6 @@ export const guides = {
     ],
     tip: "How much does a second shop cost?",
     example: `If you start with Redbubble and later open a TeePublic shop, moving to PodPilot’s combined plan adds ${extra} a month at standard rates. If your next shop is Amazon Merch, PodPilot won’t cover that upload.`,
-    reference: "https://merchghost.com/pricing",
   },
   "/compare/podpilot-vs-merch-titans": {
     label: "PodPilot vs Merch Titans",

@@ -34,6 +34,8 @@ with sync_playwright() as pw:
     for path in links:
         doc = BeautifulSoup(target(path).read_bytes(), "html.parser")
         assert doc.select_one("link[rel=canonical]")["href"] == base + path
+        assert [a["href"] for a in doc.select(".tool-guide dl a")] == ["/pricing"]
+        assert not doc.select('.tool-guide a[href^="http"], .tool-guide a[href^="//"]')
         graph = json.loads(doc.select_one("#seo-jsonld-dynamic").string)["@graph"]
         assert graph[0]["itemListElement"][-1]["item"] == base + path
         assert {a["href"] for a in doc.select(".guide-links a")} == set(links) - {path}

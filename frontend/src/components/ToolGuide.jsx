@@ -1,7 +1,7 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
-import { guideHome, guides, guidePaths, sources } from "../content/toolGuides";
+import { guideHome, guides, guidePaths } from "../content/toolGuides";
 import { useSeo } from "../utils/useSeo";
 import "../tool-guides.css";
 
@@ -41,7 +41,7 @@ export default function ToolGuide({ theme, setTheme, guidePath }) {
         <dl>
           {guide.options.map(([name, fit, detail]) => (
             <div key={name}>
-              <dt><a href={sources[name]}>{name}{name !== "PodPilot" && <ArrowUpRight aria-hidden="true" size={15} />}</a></dt>
+              <dt>{name === "PodPilot" ? <a href="/pricing">{name}</a> : <strong>{name}</strong>}</dt>
               <dd><strong>{fit}</strong>{detail}</dd>
             </div>
           ))}
@@ -50,7 +50,7 @@ export default function ToolGuide({ theme, setTheme, guidePath }) {
           <h2>{guide.tip}</h2>
           <p>{guide.example}</p>
         </section>
-        <small>By PodPilot · Based on the linked product pages, reviewed December 18, 2026. Prices are standard monthly rates in USD before promotions. {guide.reference && <a href={guide.reference}>Check MerchGhost pricing</a>}</small>
+        <small>By PodPilot · Based on public product information, reviewed December 18, 2026. Prices are standard monthly rates in USD before promotions.</small>
         <h2>Compare more upload tools</h2>
         <div className="guide-links">
           {guidePaths.filter(path => path !== guidePath).map(path => (
