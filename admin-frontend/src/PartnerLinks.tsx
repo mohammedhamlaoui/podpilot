@@ -64,7 +64,7 @@ export default function PartnerLinks({accounts}: {accounts: Partner[]}) {
       feedback(url);
     } catch { feedback("manual"); }
   }
-  return <Panel title="Partner link generator">
+  return <><ExternalLinks /><Panel title="Affiliate account links">
     <div className="partner-links">
       <label>Active partner on this page
         <select value={partner ? code : ""} onChange={e => {select(e.target.value); feedback("");}}>
@@ -92,8 +92,55 @@ export default function PartnerLinks({accounts}: {accounts: Partner[]}) {
           "Buyers": partner.paid_customers, "Signup to paid": signups && Number.isFinite(buyers) ? (100*buyers/signups).toFixed(1)+"%" : null})
           .map(([label, value]) => <div key={label}>{label}<strong>{String(value ?? "N/A")}</strong></div>)}
       </div>}
-      <small>Each partner needs an active affiliate account. All destinations share one referral code and totals.
+      <small>This section is for active affiliates. All destinations share one referral code and totals.
         Visitors are counted by browser ID. Buyers count once across eligible payments. Gross sales exclude reversed commissions and do not deduct fees.</small>
+    </div>
+  </Panel></>;
+}
+
+type External = {label:string; slug:string; visitors:number; clicks:number; signups:number; buyers:number};
+function ExternalLinks() {
+  const endpoint = "/api/admin/affiliates/external-links";
+  const links = useRemote(() => api<External[]>(endpoint), []);
+  const [label, setLabel] = useState("");
+  const [slug, setSlug] = useState("");
+  const [destination, setDestination] = useState("/");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function create() {
+    setBusy(true);
+    try {
+      await api(endpoint, {method: "POST", body: JSON.stringify({label, slug, destination})});
+      setNotice("Created /r/" + slug);
+      setSlug(""); setLabel(""); links.retry();
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Could not create link."); }
+    finally { setBusy(false); }
+  }
+  return <Panel title="Partner links without an account">
+    <div className="partner-links">
+      <label>Partner name<input value={label} maxLength={80} placeholder="Ahmed" onChange={e=>setLabel(e.target.value)} /></label>
+      <label>Landing page<select value={destination} onChange={e=>setDestination(e.target.value)}>
+        <option value="/">Home</option><option value="/pricing">Pricing</option>
+        <option value="/redbubble-upload-automation">Redbubble</option>
+        <option value="/teepublic-upload-automation">TeePublic</option>
+      </select></label>
+      <div className="partner-url"><span>podpilot.space/r/</span>
+        <input aria-label="Custom link name" placeholder="ahmed" value={slug} maxLength={40} onChange={e=>setSlug(e.target.value.toLowerCase())}/>
+        <button disabled={busy || !label.trim() || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)} onClick={create}>{busy ? "Creating..." : "Create link"}</button>
+      </div>
+      <small>Use 3 to 40 letters, numbers or internal hyphens. Links are permanent. Tracking requires marketing consent. Buyers include completed subscription payments before refunds. No automatic commission.</small>
+      <small role="status">{notice}</small>
+      <div className="partner-url"><button onClick={links.retry}>{links.loading ? "Loading..." : "Refresh stats"}</button>
+      {Boolean(links.error) && <span>Could not load links. Try again.</span>}</div>
+      {links.data?.map(row => {
+        const url = "https://podpilot.space/r/" + row.slug;
+        return <section className="custom-links" key={row.slug}>
+          <div className="partner-url"><strong>{row.label}</strong><input aria-label="Partner URL" value={url} readOnly onFocus={e=>e.target.select()}/>
+            <button onClick={async()=>{try {await navigator.clipboard.writeText(url);setNotice("Copied /r/"+row.slug);} catch {setNotice("Select the URL and copy manually.");}}}>Copy link</button>
+          </div>
+          <div className="partner-stats">{Object.entries({Clicks:row.clicks,"Unique browsers":row.visitors,Signups:row.signups,Buyers:row.buyers}).map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}</div>
+        </section>;
+      })}
     </div>
   </Panel>;
 }

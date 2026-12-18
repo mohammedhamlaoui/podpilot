@@ -58,6 +58,29 @@ def auth_user(role=None, **metadata):
 
 
 class PartnerLinkTests(unittest.TestCase):
+    def test_external_link(self):
+        import tempfile
+        from datetime import datetime, timezone
+        from app.services import affiliate_links as links
+        with tempfile.TemporaryDirectory() as tmp, patch.object(links, "DB", Path(tmp)/"test.db"), patch.object(links.affiliate_service, "_client") as client:
+            links.migrate()
+            links.create_external("Partner", "sample", "/pricing")
+            url = links.resolve("sample")
+            code = url.split("?ref=")[1]
+            self.assertTrue(links.external(code))
+            client.assert_not_called()
+            for _ in range(2):
+                links.visit(code, "browser1")
+            now = datetime.now(timezone.utc)
+            client.return_value.auth.admin.get_user_by_id.return_value.user.created_at = now
+            with patch.object(links.affiliate_service, "get_attached_referral", return_value=None):
+                self.assertTrue(links.attach(code, "u", now)["attributed"])
+                self.assertFalse(links.attach(code, "u", now)["attributed"])
+            q = client.return_value.table.return_value.select.return_value.in_.return_value.eq.return_value
+            q.not_.is_.return_value.gt.return_value.order.return_value.range.return_value.execute.return_value.data = [{"customer_user_id":"u"}]*2
+            row = links.external_report()[0]
+            self.assertEqual([row[k] for k in ("clicks","visitors","signups","buyers")], [2,1,1,1])
+
     def test_custom_path(self):
         from app.services import affiliate_links as links
         self.assertEqual(links.slug_key("Ahmed-01"), "ahmed-01")

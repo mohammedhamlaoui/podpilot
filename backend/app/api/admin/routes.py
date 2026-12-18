@@ -442,6 +442,22 @@ class PartnerAlias(BaseModel):
     destination: affiliate_links.Destination
 
 
+class ExternalPartner(PartnerAlias):
+    label: str = Field(min_length=1, max_length=80)
+
+
+@router.get("/affiliates/external-links")
+def external_links(_owner: AdminPrincipal = Depends(require_owner)):
+    affiliate_links.migrate()
+    return affiliate_links.external_report()
+
+
+@router.post("/affiliates/external-links")
+def add_external_link(body: ExternalPartner, _owner: AdminPrincipal = Depends(require_owner)):
+    affiliate_links.migrate()
+    return affiliate_links.create_external(body.label, body.slug, body.destination)
+
+
 @router.get("/affiliates/{partner}/links")
 def partner_links(partner: UUID, _owner: AdminPrincipal = Depends(require_owner)):
     return affiliate_links.list_links(str(partner))

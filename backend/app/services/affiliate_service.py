@@ -146,6 +146,10 @@ def public_validate(code: str) -> dict[str, Any]:
     normalized = normalize_referral_code(code)
     if not normalized:
         raise HTTPException(status_code=404, detail="Referral code not found.")
+    from app.services import affiliate_links
+    if affiliate_links.external(normalized):
+        return {"valid": True, "referral_code": normalized, "attribution_token": create_attribution_token(normalized),
+                "expires_in_seconds": ATTRIBUTION_SECONDS}
     response = (
         _client().table("affiliate_accounts").select("referral_code")
         .eq("referral_code", normalized).eq("status", "active").limit(1).execute()
@@ -166,6 +170,9 @@ def track_click(*, code: str, visitor_id: str, landing_path: str, referrer: Any,
     visitor = str(visitor_id or "").strip()[:128]
     if not normalized or len(visitor) < 8:
         raise HTTPException(status_code=400, detail="Invalid click data.")
+    from app.services import affiliate_links
+    if affiliate_links.external(normalized):
+        return affiliate_links.visit(normalized, visitor)
     account = _one(
         _client().table("affiliate_accounts").select("id,referral_code")
         .eq("referral_code", normalized).eq("status", "active").limit(1).execute()
@@ -218,6 +225,9 @@ def _settings_complete(account: dict[str, Any]) -> bool:
 
 def attribute(user_id: str, token: str, source: str) -> dict[str, Any]:
     code, first_visit = decode_attribution_token(token)
+    from app.services import affiliate_links
+    if affiliate_links.external(code):
+        return affiliate_links.attach(code, user_id, first_visit)
     try:
         referral = _one(_client().rpc("affiliate_attribute", {
             "p_referred_user_id": user_id,
