@@ -1,3 +1,4 @@
+import PlanChange from "./PlanChange";
 import { planDestination } from "../lib/checkoutReturn";
 import { pageTrail } from "../utils/pageTrail";
 import { useEffect, useState } from "react";
@@ -158,7 +159,7 @@ const faqs = [
   { question: "Can I cancel anytime?", answer: "Yes. You can manage cancellation in your Paddle billing portal. Cancellation stops future renewal charges; current paid access continues until the period ends." },
   { question: "Does cancellation request a refund?", answer: "No. Cancellation and a refund request are separate actions. See the Refund Policy or contact support for a refund request." },
   { question: "What payment methods are supported?", answer: "Available payment methods are shown by Paddle at checkout and can vary by location and device." },
-  { question: "Can I change plans?", answer: "Contact support if you want to change plan or billing cycle. We will confirm the available change and any billing effect before it takes effect." },
+  { question: "Can I change plans?", answer: "Sign in, choose a plan and billing cycle, then review the amount due and your next bill before confirming. This option is available for eligible active Paddle subscriptions." },
   { question: "Are AI credits limited?", answer: "Redbubble and TeePublic plans each include 50 AI credits per day. The combined plan includes 100 per day. Optional one-time AI listing credit packs are sold separately." },
   { question: "What is the 7-day money-back guarantee?", answer: "For a first subscription purchase, request a refund within 7 days (168 hours) of the successful payment. Read the Refund Policy for the request process. This voluntary guarantee does not limit mandatory consumer rights." },
   { question: "How do I request a refund?", answer: "Email support@podpilot.space with your account email and Paddle receipt or contact Paddle buyer support. A cancellation alone does not submit a refund request." },
@@ -313,12 +314,16 @@ function PricingOffer({ signedIn }) {
 }
 
 export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
+  const [change, setChange] = useState(null);
+  const [subscription, setSubscription] = useState(subscriptionSummary || null);
+  const existing = subscription?.has_active_subscription || ["active", "past_due", "paused", "trialing"].includes(subscription?.status);
+  const canChange = subscription?.status === "active" && !subscription.cancel_at_period_end;
   const offers = useLiveOffer("/api/billing/intro-offers");
   const [expiryTick, refreshExpiry] = useState(0);
   const now = Date.now();
   const introOffers = {};
   let nextExpiry = Infinity;
-  for (const { planId } of pricingPlans) {
+  for (const { planId } of existing ? [] : pricingPlans) {
     const offer = offers?.[planId];
     const end = Date.parse(offer?.ends_at);
     if (end > now && typeof offer.version === "string" && offer.version.trim() &&
@@ -334,11 +339,13 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
       Math.min(2147483647, Math.max(0, nextExpiry - Date.now())));
     return () => window.clearTimeout(timer);
   }, [nextExpiry, expiryTick]);
-  const [billingInterval, setBillingInterval] = useState("annual");
+  const [billingInterval, setBillingInterval] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("billing") === "monthly"
+      ? "monthly" : "annual"
+  );
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
-  const [subscription, setSubscription] = useState(subscriptionSummary || null);
 
   useEffect(() => {
     if (subscriptionSummary) {
@@ -400,7 +407,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
         if (isMounted) setSubscription(value);
       })
       .catch((error) => {
-        console.warn("[PricingPage] fetch subscription failed:", error);
+        if (isMounted) setCheckoutNotice({ type: "error", message: "Could not check your subscription. Refresh this page to try again." });
       });
     return () => {
       isMounted = false;
@@ -472,7 +479,8 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
         guestCtaLabel="View plans"
       />
 
-      <PricingOffer signedIn={isAuthenticated} />
+      {!existing && <PricingOffer signedIn={isAuthenticated} />}
+      {change && <PlanChange target={change} onClose={() => setChange(null)} />}
 
       {/* Hero Header Section */}
       <section className="pricing-hero">
@@ -520,11 +528,8 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
               const isConfigured = paddleReady;
 
               const isLoading = checkoutPlan === plan.planId;
-              const isCurrentPlan = subscription?.has_active_subscription && (
-                subscription.plan?.toLowerCase() === plan.planId?.toLowerCase() ||
-                (subscription.plan?.toLowerCase() === "all_platforms" && plan.planId?.toLowerCase() === "all_platforms")
-              );
-
+              const isCurrentPlan = existing && subscription.plan?.replace("-", "_") === plan.planId &&
+                (subscription.billing_cycle === billingInterval || (isAnnual && subscription.billing_cycle === "yearly"));
               const disabled = (Boolean(checkoutPlan) && !isLoading) || !isConfigured;
 
               const yearlyTotal = formatUsd(SUBSCRIPTION_PRICES[plan.planId].annual);
@@ -533,7 +538,7 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                 : intro ? "Start for "+priceText : (isAnnual ? `Subscribe - ${yearlyTotal}/year` : "Subscribe now");
 
               return (
-                <article className={`landing-pricing-card${plan.featured ? " is-featured" : ""}`} key={plan.name}>
+                <article id={plan.planId === "all_platforms" ? "all-platforms" : undefined} className={`landing-pricing-card${plan.featured ? " is-featured" : ""}`} key={plan.name}>
                   {plan.featured && <span className="pricing-popular-banner">Most popular <WandSparkles size={15} aria-hidden="true" /></span>}
                   <div className="landing-pricing-card-head">
                     <div>
@@ -561,7 +566,9 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                       {yearlyTotal}/year total
                     </div>
                   )}
-                  {isCurrentPlan ? (
+                  {existing && !canChange ? (
+                    <a className="landing-btn landing-btn-secondary pricing-plan-cta" href="/billing">Manage billing</a>
+                  ) : isCurrentPlan ? (
                     <button
                       type="button"
                       className="landing-btn landing-btn-current-plan pricing-plan-cta"
@@ -570,12 +577,17 @@ export default function PricingPage({ theme, setTheme, subscriptionSummary }) {
                       <Icon name="check" style={{ marginRight: "8px" }} />
                       <span>Your Current Plan</span>
                     </button>
+                  ) : canChange ? (
+                    <button type="button" className="landing-btn landing-btn-primary pricing-plan-cta"
+                      onClick={() => setChange({ plan: plan.planId, cycle: billingInterval })}>
+                      Review change <ArrowRight size={17} aria-hidden="true" />
+                    </button>
                   ) : (
                     <button
                       type="button"
                       className={`landing-btn landing-btn-${plan.featured ? "primary" : "secondary"} pricing-plan-cta`}
                       onClick={() => handleStartCheckout(plan.planId, intro)}
-                      disabled={auth?.loading || disabled || isLoading}
+                      disabled={auth?.loading || (isAuthenticated && !subscription) || disabled || isLoading}
                       aria-busy={isLoading || undefined}
                       title={!paddleReady ? "Checkout temporarily unavailable" : undefined}
                     >

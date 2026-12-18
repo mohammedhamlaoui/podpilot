@@ -756,3 +756,26 @@ def get_checkout_price_id(
         **({"transaction_id": transaction_id} if transaction_id else {}),
         "affiliate_code": (attached_referral or {}).get("referral_code"),
     }
+
+class PlanChangeRequest(BaseModel):
+    plan: str
+    cycle: str
+    token: Optional[str] = None
+
+
+@router.post("/api/billing/plan-change")
+def change_plan(payload: PlanChangeRequest, user: AuthUser = Depends(get_current_user)) -> dict:
+    from app.services.plan_change import change
+
+    _require_checkout_enabled(user.id)
+    rate_limiter.enforce_user_limit(user.id, rate_limiter.CHECKOUT)
+    target = _resolve_subscription_price_id(plan=payload.plan, cycle=payload.cycle)
+    if not target:
+        raise HTTPException(400, "Invalid plan or billing interval.")
+    row = subscription_service.get_user_subscription(user.id) or {}
+    if not row.get("paddle_subscription_id") or not row.get("paddle_customer_id"):
+        raise HTTPException(409, "No linked Paddle subscription. Check your plan in Billing.")
+    _verify_relaunch_subscription_price(target, payload.plan, payload.cycle)
+    headers = {"Authorization": "Bearer " + _normalize_paddle_api_key(config.PADDLE_API_KEY)}
+    with httpx.Client(base_url=_paddle_api_base(), headers=headers, timeout=12) as client:
+        return change(client, row, user.id, target, payload.token)

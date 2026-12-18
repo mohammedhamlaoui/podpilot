@@ -722,3 +722,34 @@ dialog.pp-listing-result {
   .rb-editor-body .tp-preview { position:static; width:100%; max-width:360px; }
   .pp-main .redbubble-edit-page .edit-actions { padding:16px 0 60px; }
 }
+
+.pp-dashboard .pp-plan-action {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 9px;
+  color: #fff; background: linear-gradient(110deg, #c54506, #d51f25);
+  box-shadow: 0 3px 8px #40152320; font-size: 14px; font-weight: 700;
+  text-decoration: none; white-space: nowrap;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.pp-dashboard .pp-plan-action--annual { background: linear-gradient(110deg, #8040de, #5b21b6); }
+.pp-dashboard .pp-plan-action--gold { background: linear-gradient(110deg, #ffe09a, #efb737); color: #402600; }
+.pp-dashboard .pp-plan-action--renew { background: linear-gradient(110deg, #c24808, #ac3500); }
+.pp-dashboard .pp-plan-action:hover { transform: translateY(-1px); box-shadow: 0 5px 13px #32153536; }
+.pp-dashboard .pp-plan-action:focus-visible { outline: 3px solid #9862ee; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .pp-dashboard .pp-plan-action:hover { transform: none; transition: none; }
+}
+.pricing-page #all-platforms { scroll-margin-top: 120px; }
+dialog.pp-change {
+  margin: auto; width: min(440px, 92vw); max-height: 90dvh; overflow: auto;
+  padding: clamp(20px, 4vw, 32px); text-align: left; border-radius: 22px;
+  border: 1px solid var(--pp-border, #ddd); background: var(--pp-card, white); color: var(--pp-text, #22182f);
+  box-shadow: 0 20px 70px #10072044;
+}
+.pp-change::backdrop { background: #10082399; }
+.pp-change h2 { font-size: 23px; letter-spacing: -.04em; }
+.pp-change p { margin: 12px 0; font-size: 14px; line-height: 1.55; }
+.pp-change dl { padding: 14px 0; margin: 16px 0; border-block: 1px solid var(--pp-border, #ddd); }
+.pp-change dl div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; font-size: 14px; }
+.pp-change dd { margin: 0; font-weight: 700; }
+.pp-change :is(button,a) { width: 100%; margin-top: 10px; text-align: center; display: flex; justify-content: center; }

@@ -4,9 +4,9 @@ import PlatformIndependenceNotice from "./PlatformIndependenceNotice";
 import UploadedDesignCleanup from "./UploadedDesignCleanup";
 import { useMemo } from "react";
 import Icon from "./Icon";
-import { Sparkles, CreditCard, Puzzle, UserRound, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
+import { Sparkles, Crown, Gem, Puzzle, UserRound, Layers3, CircleCheck, Clock3, CircleAlert, ArrowUpRight } from "lucide-react";
 import AiCreditsDashboardCard from "./AiCreditsDashboardCard";
-import { getPricingUrl } from "../lib/subscriptionAccess";
+import { dashboardPlanAction } from "../lib/dashboardPlanAction";
 
 
 
@@ -75,7 +75,8 @@ function AiCreditsHeaderPill({ summary }) {
 }
 
 export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleDesigns, teepublicDesigns, onNavigate, isLoading = false, isRefreshing = false, platformAccess, subscriptionSummary = null, isWorkspaceLocked = false }) {
-  const pricingUrl = getPricingUrl();
+  const action = dashboardPlanAction(subscriptionSummary);
+  const PlanIcon = action.tone === "gold" ? Gem : Crown;
   const canUseRedbubble = Boolean(platformAccess?.redbubble);
   const canUseTeePublic = Boolean(platformAccess?.teepublic);
   const lockedTitle = "Choose a plan to use this feature";
@@ -116,14 +117,9 @@ export default function Dashboard({ userId, onUploadedDesignsDeleted, redbubbleD
           <AiCreditsHeaderPill summary={subscriptionSummary} />
           <PlatformIndependenceNotice key={userId} userId={userId} />
 
-          <a
-            href={pricingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pp-header-btn"
-          >
-            <CreditCard className="ui-icon" strokeWidth={1.8} aria-hidden="true" />
-            <span>Pricing Plans</span>
+          <a href={action.href} className={`pp-plan-action pp-plan-action--${action.tone}`}>
+            <PlanIcon size={19} aria-hidden="true" />
+            <span>{action.label}</span>
           </a>
 
           <a
