@@ -220,3 +220,10 @@ def admin_affiliate_commissions(
         date_from=date_from, date_to=date_to,
     )
     return {**data, "commissions": data["items"]}
+
+
+@router.get("/api/affiliate/links/{slug}", include_in_schema=False)
+def partner_redirect(slug: str):
+    from fastapi.responses import RedirectResponse
+    from app.services.affiliate_links import resolve
+    return RedirectResponse(resolve(slug), status_code=302, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})

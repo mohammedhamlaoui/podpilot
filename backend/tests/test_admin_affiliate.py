@@ -57,6 +57,43 @@ def auth_user(role=None, **metadata):
     )
 
 
+class PartnerLinkTests(unittest.TestCase):
+    def test_custom_path(self):
+        from app.services import affiliate_links as links
+        self.assertEqual(links.slug_key("Ahmed-01"), "ahmed-01")
+        for invalid in ("a", "foo/", "x?ref=123", "-abc", "aa b"):
+            self.assertRaises(links.HTTPException, links.slug_key, invalid)
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, patch.object(links, "DB", Path(tmp)/"test.db"), patch.object(links.affiliate_service, "_client") as client:
+            links.migrate()
+            links.create("partner", "Ahmed", "/pricing")
+            self.assertEqual(links.list_links("partner")[0]["slug"], "ahmed")
+            with self.assertRaises(links.HTTPException) as result:
+                links.create("other", "ahmed", "/")
+            self.assertEqual(result.exception.status_code, 409)
+            account = {"status": "active", "referral_code": "ABCDEFGH"}
+            client.return_value.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = [account]
+            self.assertEqual(links.resolve("ahmed"), "https://podpilot.space/pricing?ref=ABCDEFGH")
+            account["status"] = "suspended"
+            self.assertRaises(links.HTTPException, links.resolve, "ahmed")
+
+    def test_repeat_visits_renewal_and_reversal(self):
+        rows = {
+            "affiliate_clicks": [dict(affiliate_id="a", anonymous_visitor_id=v) for v in ("1", "1", "2")],
+            "affiliate_referrals": [dict(affiliate_id="a", referred_user_id=u) for u in ("x", "y")],
+            "affiliate_commissions": [
+                dict(affiliate_id="a", referred_user_id=u, gross_amount=amount, status=status, commission_amount=2)
+                for u, amount, status in [("x", 4.99, "available"), ("x", 8.99, "pending"), ("y", 8.99, "reversed")]
+            ],
+        }
+        with patch.object(admin_affiliate_service, "_related", side_effect=lambda table, *_: rows.get(table, [])):
+            metrics = admin_affiliate_service._metrics_by_affiliate(["a", "b"])
+        public = admin_affiliate_service._public_metrics(metrics["a"])
+        self.assertEqual((public["clicks"], public["unique_visitors"], public["signups"]), (3, 2, 2))
+        self.assertEqual((public["paid_customers"], public["gross_sales"], public["total_earned"]), (1, 13.98, 4))
+        self.assertEqual(admin_affiliate_service._public_metrics(metrics["b"])["gross_sales"], 0)
+
+
 class AdminAuthorizationTests(unittest.TestCase):
     def test_non_admin_receives_403(self):
         with self.assertRaises(HTTPException) as raised:

@@ -7,6 +7,8 @@ from the browser.
 from __future__ import annotations
 
 import hashlib
+from uuid import UUID
+from app.services import affiliate_links
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
@@ -433,6 +435,21 @@ def admin_ai_usage(
     _owner: AdminPrincipal = Depends(require_capability("ai.read")),
 ) -> dict[str, Any]:
     return admin_data_service.list_ai_usage(page=page, page_size=page_size, provider=provider, status=status, user_id=user_id)
+
+
+class PartnerAlias(BaseModel):
+    slug: str = Field(max_length=40)
+    destination: affiliate_links.Destination
+
+
+@router.get("/affiliates/{partner}/links")
+def partner_links(partner: UUID, _owner: AdminPrincipal = Depends(require_owner)):
+    return affiliate_links.list_links(str(partner))
+
+
+@router.post("/affiliates/{partner}/links")
+def add_partner_link(partner: UUID, body: PartnerAlias, _owner: AdminPrincipal = Depends(require_owner)):
+    return affiliate_links.create(str(partner), body.slug, body.destination)
 
 
 @router.get("/affiliates/overview")

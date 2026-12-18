@@ -2,3 +2,4 @@ https://www.podpilot.space/* https://podpilot.space/:splat 301
 /redbubble-upload-automation /blog/redbubble-upload-automation 301
 /teepublic-upload-automation /blog/teepublic-upload-automation 301
 /blog/ai-listing-generator-for-print-on-demand /ai-listing-generator 301
+/r/:slug https://api.podpilot.space/api/affiliate/links/:slug 302

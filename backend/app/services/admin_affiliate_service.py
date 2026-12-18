@@ -181,12 +181,20 @@ def _account_payout_method(account: dict[str, Any]) -> dict[str, Any]:
 def _related(table: str, columns: str, affiliate_ids: list[str]) -> list[dict[str, Any]]:
     if not affiliate_ids:
         return []
-    return _rows(_client().table(table).select(columns).in_("affiliate_id", affiliate_ids).execute())
+    rows = []
+    while True:
+        batch = _rows(_client().table(table).select(columns).in_("affiliate_id", affiliate_ids)
+                      .order("id").range(len(rows), len(rows) + 499).execute())
+        rows.extend(batch)
+        if len(batch) < 500:
+            return rows
 
 
 def _metrics_by_affiliate(affiliate_ids: list[str]) -> dict[str, dict[str, Any]]:
     metrics: dict[str, dict[str, Any]] = {
         affiliate_id: {
+            "visitors": set(),
+            "sales_cents": 0,
             "clicks": 0,
             "signups": 0,
             "paid_users": set(),
@@ -199,13 +207,15 @@ def _metrics_by_affiliate(affiliate_ids: list[str]) -> dict[str, dict[str, Any]]
         }
         for affiliate_id in affiliate_ids
     }
-    for row in _related("affiliate_clicks", "affiliate_id", affiliate_ids):
+    for row in _related("affiliate_clicks", "affiliate_id,anonymous_visitor_id", affiliate_ids):
         if row.get("affiliate_id") in metrics:
             metrics[row["affiliate_id"]]["clicks"] += 1
+            if row.get("anonymous_visitor_id"):
+                metrics[row["affiliate_id"]]["visitors"].add(row["anonymous_visitor_id"])
     for row in _related("affiliate_referrals", "affiliate_id,referred_user_id", affiliate_ids):
         if row.get("affiliate_id") in metrics:
             metrics[row["affiliate_id"]]["signups"] += 1
-    for row in _related("affiliate_commissions", "affiliate_id,referred_user_id,commission_amount,status", affiliate_ids):
+    for row in _related("affiliate_commissions", "affiliate_id,referred_user_id,commission_amount,gross_amount,status", affiliate_ids):
         affiliate_id = row.get("affiliate_id")
         if affiliate_id not in metrics:
             continue
@@ -216,6 +226,7 @@ def _metrics_by_affiliate(affiliate_ids: list[str]) -> dict[str, dict[str, Any]]
         elif status == "available":
             metrics[affiliate_id]["available_gross"] += amount
         if status != "reversed":
+            metrics[affiliate_id]["sales_cents"] += round(_money(row.get("gross_amount")) * 100)
             metrics[affiliate_id]["total_earned"] += amount
             if row.get("referred_user_id"):
                 metrics[affiliate_id]["paid_users"].add(row["referred_user_id"])
@@ -239,6 +250,8 @@ def _public_metrics(raw: dict[str, Any]) -> dict[str, Any]:
     clicks = int(raw["clicks"])
     signups = int(raw["signups"])
     return {
+        "unique_visitors": len(raw.get("visitors", set())),
+        "gross_sales": raw.get("sales_cents", 0) / 100,
         "clicks": clicks,
         "signups": signups,
         "paid_customers": len(raw["paid_users"]),
