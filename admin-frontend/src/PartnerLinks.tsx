@@ -64,7 +64,8 @@ export default function PartnerLinks({accounts}: {accounts: Partner[]}) {
       feedback(url);
     } catch { feedback("manual"); }
   }
-  return <><ExternalLinks /><PromoCodes /><Panel title="Affiliate account links">
+  const [revision,refresh] = useState(0);
+  return <><ExternalLinks onCreated={()=>refresh(v=>v+1)} /><PromoCodes key={revision} /><Panel title="Affiliate account links">
     <div className="partner-links">
       <label>Active partner on this page
         <select value={partner ? code : ""} onChange={e => {select(e.target.value); feedback("");}}>
@@ -99,7 +100,7 @@ export default function PartnerLinks({accounts}: {accounts: Partner[]}) {
 }
 
 type External = {label:string; slug:string; visitors:number; clicks:number; signups:number; buyers:number};
-function ExternalLinks() {
+function ExternalLinks({onCreated}:{onCreated:()=>void}) {
   const endpoint = "/api/admin/affiliates/external-links";
   const links = useRemote(() => api<External[]>(endpoint), []);
   const [label, setLabel] = useState("");
@@ -112,7 +113,7 @@ function ExternalLinks() {
     try {
       await api(endpoint, {method: "POST", body: JSON.stringify({label, slug, destination})});
       setNotice("Created /r/" + slug);
-      setSlug(""); setLabel(""); links.retry();
+      setSlug(""); setLabel(""); links.retry(); onCreated();
     } catch (e) { setNotice(e instanceof Error ? e.message : "Could not create link."); }
     finally { setBusy(false); }
   }
@@ -145,9 +146,20 @@ function ExternalLinks() {
   </Panel>;
 }
 
+type Promo = {code:string; percent:number; active:number; partner:string|null; sales:number};
 function PromoCodes() {
+  const [partner,setPartner] = useState("");
+  const [editing,setEditing] = useState(false);
+  const options = useRemote(() => api<{id:string;label:string}[]>("/api/admin/partner-promos/options"), []);
+  function start(item?: Promo) {
+    setCode(item?.code ?? "");
+    setPartner(item?.partner ?? "");
+    setPercent(item ? String(item.percent) : "");
+    setEditing(Boolean(item));
+    setError("");
+  }
   const endpoint = "/api/admin/partner-promos";
-  const list = useRemote(() => api<{code:string; percent:number; active:number}[]>(endpoint), []);
+  const list = useRemote(() => api<Promo[]>(endpoint), []);
   const [code,setCode] = useState("");
   const [percent,setPercent] = useState("");
   const [busy,setBusy] = useState(false);
@@ -157,25 +169,36 @@ function PromoCodes() {
     setBusy(true);
     setError("");
     try {
-      await api(pause ? endpoint+"/"+pause+"/pause" : endpoint,
-        {method:"POST",body:pause ? undefined : JSON.stringify({code,percent:Number(percent)})});
-      if (!pause) {setCode("");setPercent("");}
+      await api(pause ? endpoint+"/"+pause+"/pause" : editing ? endpoint+"/edit" : endpoint,
+        {method:"POST",body:pause ? undefined : JSON.stringify({code,percent:Number(percent),partner:partner || null})});
+      if (!pause || pause === code) start();
       list.retry();
     } catch (e) {setError(e instanceof Error ? e.message : "Could not update codes.");}
     finally {setBusy(false);}
   }
   return <Panel title="Promo codes">
     <div className="partner-links">
-      <label>Code<input placeholder="WELCOME20" value={code} maxLength={32} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
+      <label>Code<input id="promo-edit" disabled={editing} placeholder="WELCOME20" value={code} maxLength={32} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
+      <label>Linked partner (optional)
+        <select value={partner} onChange={e=>setPartner(e.target.value)}>
+          <option value="">No partner</option>
+          {options.data?.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
+        </select>
+      </label>
+      {Boolean(options.error) && <button onClick={options.retry}>Reload partners</button>}
       <label>First payment discount (%)<input type="number" min="1" max="99" placeholder="20" value={percent} onChange={e=>setPercent(e.target.value)}/></label>
       <div className="partner-url">
-        <button disabled={busy || !/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || !/^[1-9][0-9]?$/.test(percent)} onClick={()=>save()}>Create code</button>
-        <span>All monthly and annual plans. Replaces other offers. Renewals use regular prices.</span>
+        <button disabled={busy || !/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || !/^[1-9][0-9]?$/.test(percent)} onClick={()=>save()}>{editing ? "Save changes" : "Create code"}</button>
+        {editing && <button disabled={busy} onClick={()=>start()}>Cancel</button>}
+        <span>First payment only. The linked partner takes priority over a referral link. Changes apply to new checkouts.</span>
       </div>
       {error && <small role="alert">{error}</small>}
       {Boolean(list.error) && <button onClick={list.retry}>Retry loading codes</button>}
       {list.data?.map(item=><div key={item.code} className="partner-url">
         <strong>{item.code}</strong><span>{item.percent}% off</span>
+        <span>{item.partner ? options.data?.find(p=>p.id===item.partner)?.label || "Linked partner" : "No partner"}</span>
+        <span>{item.sales} sales</span>
+        {item.active === 1 && <button disabled={busy} onClick={()=>{start(item);document.getElementById("promo-edit")?.scrollIntoView({block:"center"});}}>Edit</button>}
         {item.active ? <button disabled={busy} onClick={()=>save(item.code)}>Deactivate</button> : <span>Inactive</span>}
       </div>)}
     </div>

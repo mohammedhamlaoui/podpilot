@@ -687,7 +687,7 @@ def get_checkout_price_id(
     if promo_code and promo_code.upper() != (config.PADDLE_COMBINED_PROMO_CODE or "").upper():
         from app.services.affiliate_links import promo_sql
         from app.api.recovery import first_month
-        rows = promo_sql("SELECT percent FROM owner_promos WHERE code=? AND active=1", promo_code.upper())
+        rows = promo_sql("SELECT percent,partner FROM owner_promos WHERE code=? AND active=1", promo_code.upper())
         if not rows or not first_month(str(user.id)):
             raise HTTPException(400, "Invalid code or first payment already used.")
         percent = rows[0]["percent"]
@@ -742,7 +742,8 @@ def get_checkout_price_id(
     transaction_id = None
     if percent:
         from app.api.plan_offers import code_checkout
-        transaction_id = code_checkout(user, plan, cycle, resolved_id, intent, percent, promo_code.upper())
+        partner = rows[0]["partner"]
+        transaction_id, promo_totals = code_checkout(user, plan, cycle, resolved_id, intent, percent, promo_code.upper(), partner)
     elif promo_code:
         transaction_id = _create_combined_promo_transaction(intent, user, resolved_id)
     if payload.intro:
@@ -765,7 +766,7 @@ def get_checkout_price_id(
         "checkout_intent_status": intent.get("status") or "opened",
         "idempotency_key": intent.get("idempotency_key"),
         "reused_checkout_intent": reused,
-        **({"reward_percent": percent} if percent else {}),
+        **({"reward_percent": percent, "applied_code": promo_code.upper(), "promo_totals": promo_totals} if percent else {}),
         **({"intro_cents": intro_cents} if payload.intro else {}),
         **({"transaction_id": transaction_id} if transaction_id else {}),
         "affiliate_code": (attached_referral or {}).get("referral_code"),

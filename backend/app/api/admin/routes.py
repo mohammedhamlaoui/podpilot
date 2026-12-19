@@ -443,18 +443,29 @@ class PartnerAlias(BaseModel):
 
 
 class OwnerPromo(BaseModel):
+    partner: Optional[str] = Field(default=None, max_length=64)
     code: str = Field(max_length=32)
     percent: int = Field(ge=1, le=99)
 
 
 @router.get("/partner-promos")
 def owner_promos(_owner: AdminPrincipal = Depends(require_owner)):
-    return affiliate_links.promo_sql("SELECT * FROM owner_promos ORDER BY rowid DESC")
+    return affiliate_links.promo_sql("SELECT p.*, (SELECT count(*) FROM promo_orders o WHERE o.promo=p.code AND paid=1) AS sales FROM owner_promos p ORDER BY p.rowid DESC")
 
 
 @router.post("/partner-promos")
 def add_owner_promo(body: OwnerPromo, _owner: AdminPrincipal = Depends(require_owner)):
-    return affiliate_links.add_promo(body.code.strip().upper(), body.percent)
+    return affiliate_links.add_promo(body.code.strip().upper(), body.percent, body.partner)
+
+
+@router.get("/partner-promos/options")
+def promo_partners(_owner: AdminPrincipal = Depends(require_owner)):
+    return affiliate_links.partner_options()
+
+
+@router.post("/partner-promos/edit")
+def update_promo(body: OwnerPromo, _owner: AdminPrincipal = Depends(require_owner)):
+    return affiliate_links.edit_promo(body.code.strip().upper(), body.percent, body.partner)
 
 
 @router.post("/partner-promos/{code}/pause")

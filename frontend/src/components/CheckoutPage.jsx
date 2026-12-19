@@ -284,7 +284,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const [params, setParams] = useState(readCheckoutParams);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
-  const [coupon, setCoupon] = useState("");
+  const [coupon, setCoupon] = useState(() => new URLSearchParams(location.search).get("promo") || "");
   const [loadingPaddle, setLoadingPaddle] = useState(false);
   const [paddleLoadError, setPaddleLoadError] = useState(false);
   const [paddleErrorMessage, setPaddleErrorMessage] = useState("");
@@ -341,7 +341,11 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const billingInfo = isAiCreditsCheckout ? aiCreditPackInfo : (planInfo[billing] || planInfo.annual);
   const hasDiscount = Boolean(checkoutConfig?.reward_percent || checkoutConfig?.intro_cents);
   const isReward = Boolean(reward || intro || hasDiscount);
-  const offer = hasDiscount && quote?.transactionId === checkoutConfig.transaction_id ? quote : null;
+  const totals = checkoutConfig?.promo_totals;
+  const usd = cents => "$" + (cents / 100).toFixed(2);
+  const offer = hasDiscount && quote?.transactionId === checkoutConfig.transaction_id ? quote :
+    totals ? {original:usd(totals.subtotal), savings:usd(totals.discount), tax:usd(totals.tax),
+              due:usd(totals.grand_total), renewal:null} : null;
   const pendingPrice = checkoutConfigError || paddleLoadError
     ? "Offer unavailable"
     : checkoutConfigLoading || loadingPaddle ? "Checking offer…" : "See Paddle for your final price";
@@ -653,10 +657,19 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       const query = new URLSearchParams({ plan, billing, promo: code });
                       window.location.assign(`/checkout?${query}`);
                     }}>
-                      <label htmlFor="combined-offer-code">Promo code {isReward ? "(replaces current offer)" : ""}</label>
+                      <label htmlFor="combined-offer-code">Promo code {isReward && !checkoutConfig?.applied_code ? "(replaces current offer)" : ""}</label>
                       <input id="combined-offer-code" value={coupon} onChange={(event) => setCoupon(event.target.value)} placeholder="Enter your code" required maxLength={32} />
                       <button type="submit" className="landing-btn landing-btn-primary">Apply</button>
                     </form>
+                  )}
+                  {checkoutConfig?.applied_code && offer && (
+                    <div className="checkout-offer-applied" role="status">
+                      <CheckCircle2 size={21} aria-hidden="true" />
+                      <div><strong>{checkoutConfig.applied_code} applied &middot; {checkoutConfig.reward_percent}% off</strong>
+                        <br />You save {offer.savings} on your first payment. Due today: {offer.due}.
+                        <br /><a href={`/checkout?${new URLSearchParams({plan,billing})}`}>Remove code</a>
+                      </div>
+                    </div>
                   )}
                   {promoApplied && <div className="checkout-offer-applied"><Sparkles size={21} aria-hidden="true" /><div><strong>Bonus year applied</strong><br />$109.90 before taxes today. Year 2 is free. Regular annual billing resumes in year 3.</div></div>}
                   {!isReward && <p className="checkout-billing-note">

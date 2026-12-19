@@ -730,6 +730,9 @@ def _handle_transaction_event(event_id: str, event_type: str, data: dict[str, An
             and currency == "USD"
         ):
             completed_at = _parse_event_datetime(data.get("billed_at") or data.get("updated_at") or data.get("created_at"))
+            from app.services.affiliate_links import apply_paid_promo
+            if apply_paid_promo(transaction_id, user_id, paddle_subscription_id, completed_at):
+                return
             commission = affiliate_service.create_commission_for_transaction(
                 user_id=user_id,
                 transaction_id=transaction_id,

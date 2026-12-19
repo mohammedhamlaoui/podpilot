@@ -17,6 +17,36 @@ class PlanOffers(unittest.TestCase):
         recovery.migrate()
         self.owner = SimpleNamespace(user_id="owner")
 
+    def test_paid_code_beats_link(self):
+        from app.services import affiliate_links as links
+        from pathlib import Path
+        with patch.object(links,"DB",Path(os.environ["RECOVERY_DB"]).with_name("links.db")), patch.object(links.affiliate_service, "_client") as db:
+            links.migrate()
+            links.migrate()
+            codes=[]
+            for name in ("ahmed","youssef"):
+                links.create_external(name,name,"/")
+                codes.append(links.resolve(name).split("=")[-1])
+            links.add_promo("SALE27",27,codes[1])
+            links.promo_sql("INSERT INTO partner_signups VALUES(?,?)","u",codes[0])
+            links.promo_sql("INSERT INTO promo_orders(txn,user_id,promo,partner,percent) VALUES(?,?,?,?,?)","txn","u","SALE27",codes[1],27)
+            links.edit_promo("SALE27",30,codes[0])
+            self.assertEqual(links.promo_sql("SELECT percent FROM owner_promos")[0]["percent"],30)
+            self.assertEqual(links.promo_sql("SELECT percent FROM promo_orders")[0]["percent"],27)
+            q=db.return_value.table.return_value.select.return_value.in_.return_value.eq.return_value
+            q.not_.is_.return_value.gt.return_value.order.return_value.range.return_value.execute.return_value.data = [{"customer_user_id":"u"}]
+            for _ in range(2):
+                self.assertTrue(links.apply_paid_promo("txn","u","sub",p.now()))
+            self.assertTrue(links.apply_paid_promo("renewal","u","sub",p.now()))
+            self.assertFalse(links.apply_paid_promo("other","u","other-sub",p.now()))
+            report={r["label"]:r for r in links.external_report()}
+            self.assertEqual(report["ahmed"]["signups"],1)
+            self.assertEqual(report["ahmed"]["buyers"],0)
+            self.assertEqual(report["youssef"]["buyers"],1)
+            links.promo_sql("INSERT INTO promo_orders(txn,user_id,promo,partner,percent) VALUES(?,?,?,?,?)","txn2","v","SALE27",codes[1],27)
+            self.assertTrue(links.apply_paid_promo("txn2","v","sub2",p.now()))
+            self.assertEqual(sum(r["buyers"] for r in links.external_report()),2)
+
     def test_owner_codes(self):
         from app.services import affiliate_links as links
         from pathlib import Path
@@ -40,9 +70,12 @@ class PlanOffers(unittest.TestCase):
     def test_percentage_first_payment(self, request, admin):
         user=SimpleNamespace(id="abc",email="user@example.com",email_confirmed_at=True)
         admin.return_value.auth.admin.get_user_by_id.return_value.user=user
-        txn=dict(id="txn",customer_id="c",discount_id="d",details={"totals":{"currency_code":"USD","subtotal":"899","discount":"180"}})
+        txn=dict(id="txn",customer_id="c",discount_id="d",details={"totals":{"currency_code":"USD","subtotal":"899","discount":"180","tax":"0","grand_total":"719"}})
         request.side_effect=[[dict(id="c",email=user.email)],[],txn]
-        self.assertEqual(p.code_checkout(user,"redbubble","monthly","price",{"id":"i"},20,"SALE20"),"txn")
+        with patch("app.services.affiliate_links.promo_sql") as sql:
+            tid, totals = p.code_checkout(user,"redbubble","monthly","price",{"id":"i"},20,"SALE20")
+            self.assertEqual((tid,totals["grand_total"]),("txn",719))
+            sql.assert_called_once()
         discount=request.call_args.kwargs["json"]["discount"]
         self.assertEqual(discount["amount"],"20")
         self.assertFalse(discount["recur"])

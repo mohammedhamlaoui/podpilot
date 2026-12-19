@@ -29,11 +29,19 @@ def migrate():
 
         db.executescript("""
             CREATE TABLE IF NOT EXISTS owner_promos(code TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 99), active INTEGER NOT NULL DEFAULT 1);
+            CREATE TABLE IF NOT EXISTS promo_orders(
+                txn TEXT PRIMARY KEY, user_id TEXT NOT NULL, promo TEXT NOT NULL, partner TEXT,
+                percent INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, subscription TEXT);
+            CREATE INDEX IF NOT EXISTS promo_paid ON promo_orders(user_id,paid);
             CREATE TABLE IF NOT EXISTS external_partners(code TEXT PRIMARY KEY, label TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS partner_visits(code TEXT, visitor TEXT, clicks INTEGER DEFAULT 1,
                 PRIMARY KEY(code,visitor));
             CREATE TABLE IF NOT EXISTS partner_signups(user_id TEXT PRIMARY KEY, code TEXT NOT NULL);
         """)
+
+
+        if "partner" not in {r[1] for r in db.execute("PRAGMA table_info(owner_promos)")}:
+            db.execute("ALTER TABLE owner_promos ADD COLUMN partner TEXT")
 
 
 def create_external(label, name, destination):
@@ -100,7 +108,11 @@ def external_report():
             if len(batch) < 500:
                 break
             offset += len(batch)
-    buyers = Counter(users[uid] for uid in paid)
+    # A paid promo owns the conversion even when signup used a different link.
+    overrides = {r["user_id"]:r["partner"] for r in promo_sql(
+        "SELECT user_id,partner FROM promo_orders WHERE paid=1 AND partner IS NOT NULL ORDER BY rowid")}
+    buyers = Counter(users[uid] for uid in paid if uid not in overrides)
+    buyers.update(overrides.values())
     for row in rows:
         code = row.pop("code")
         row.update(signups=signups[code], buyers=buyers[code])
@@ -150,12 +162,13 @@ def promo_sql(statement, *values):
         return [dict(row) for row in db.execute(statement, values)]
 
 
-def add_promo(code, percent):
+def add_promo(code, percent, partner=None):
     from app.core import config
     if not re.fullmatch("[A-Z0-9][A-Z0-9_-]{2,31}", code) or code == (config.PADDLE_COMBINED_PROMO_CODE or "").upper():
         raise HTTPException(422, "Choose another code using 3 to 32 letters, numbers, underscores or hyphens.")
+    validate_partner(partner)
     try:
-        promo_sql("INSERT INTO owner_promos(code,percent) VALUES(?,?)", code, percent)
+        promo_sql("INSERT INTO owner_promos(code,percent,partner) VALUES(?,?,?)", code, percent, partner)
     except sqlite3.IntegrityError as exc:
         raise HTTPException(409, "Code already exists.") from exc
     return {"code":code}
@@ -169,3 +182,51 @@ def referral_label(code):
         raise HTTPException(404, "Partner unavailable.")
     rows = promo_sql("SELECT slug FROM affiliate_links WHERE affiliate_id=? ORDER BY created_at LIMIT 1", account[0]["id"])
     return rows[0]["slug"] if rows else code
+
+
+def partner_options():
+    options = promo_sql('''SELECT p.code AS id, p.label || ' /r/' || l.slug AS label
+                           FROM external_partners p JOIN affiliate_links l ON l.affiliate_id=p.code''')
+    accounts = affiliate_service._client().table("affiliate_accounts").select("id,referral_code").eq("status","active").execute().data
+    return options + [{"id": a["id"], "label": "Affiliate / " + a["referral_code"]} for a in accounts]
+
+
+def validate_partner(partner):
+    if partner is not None and not any(p["id"] == partner for p in partner_options()):
+        raise HTTPException(422, "Choose an active partner.")
+
+
+def edit_promo(code, percent, partner):
+    validate_partner(partner)
+    if not promo_sql("UPDATE owner_promos SET percent=?,partner=? WHERE code=? AND active=1 RETURNING code",
+                     percent, partner, code):
+        raise HTTPException(404, "Active code not found.")
+    return {"code":code}
+
+
+def apply_paid_promo(transaction_id, user_id, subscription, completed_at):
+    # Read the server-created transaction snapshot, never a browser-supplied partner.
+    rows = promo_sql("SELECT * FROM promo_orders WHERE txn=? AND user_id=?",transaction_id,str(user_id))
+    if not rows:
+        if not subscription:
+            return False
+        return bool(promo_sql("SELECT 1 FROM promo_orders WHERE user_id=? AND subscription=? AND paid=1 AND partner LIKE 'EXTL%'",
+                              str(user_id),subscription))
+    order = rows[0]
+    partner = order["partner"]
+    manual = bool(partner and partner.startswith("EXTL"))
+    if order["paid"]:
+        return manual
+    if partner and not manual:
+        db = affiliate_service._client()
+        accounts = db.table("affiliate_accounts").select("user_id,referral_code,status").eq("id",partner).execute().data
+        if not accounts or accounts[0]["status"] != "active" or accounts[0]["user_id"] == str(user_id):
+            return True
+        stamp = completed_at.isoformat()
+        db.table("affiliate_referrals").upsert({
+            "affiliate_id":partner, "referred_user_id":str(user_id),
+            "referral_code":accounts[0]["referral_code"],"first_visit_at":stamp,
+            "attributed_at":stamp,"attribution_source":"promo_code"
+        }, on_conflict="referred_user_id").execute()
+    promo_sql("UPDATE promo_orders SET paid=1,subscription=? WHERE txn=? AND paid=0",subscription,transaction_id)
+    return manual

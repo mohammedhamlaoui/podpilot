@@ -175,7 +175,7 @@ def checkout(plan, version, user, intent, price):
     return winner["txn"],row["cents"],winner["intent"]
 
 
-def code_checkout(user, plan, cycle, price, intent, percent, code):
+def code_checkout(user, plan, cycle, price, intent, percent, code, partner=None):
     account = admin_client().auth.admin.get_user_by_id(user.id).user
     if not user.email or not account.email_confirmed_at or account.email != user.email:
         raise HTTPException(403, "Confirm your email before using this code.")
@@ -194,4 +194,7 @@ def code_checkout(user, plan, cycle, price, intent, percent, code):
     if (not txn.get("discount_id") or txn["customer_id"] != customer["id"] or totals["currency_code"] != "USD"
             or abs(int(totals["discount"])*100 - int(totals["subtotal"])*percent) > 50):
         raise HTTPException(502, "Could not verify the discounted amount.")
-    return txn["id"]
+    from app.services.affiliate_links import promo_sql
+    promo_sql("INSERT INTO promo_orders(txn,user_id,promo,partner,percent) VALUES(?,?,?,?,?)",
+              txn["id"],str(user.id),code,partner,percent)
+    return txn["id"], {k:int(totals[k]) for k in ("subtotal","discount","tax","grand_total")}
