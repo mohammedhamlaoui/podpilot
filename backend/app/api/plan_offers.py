@@ -60,6 +60,8 @@ def request_paddle(method, path, **kwargs):
     try:
         result = httpx.request(method, billing._paddle_api_base()+path, timeout=12,
                                headers={"Authorization":"Bearer "+key}, **kwargs)
+        if result.status_code == 400 and result.json().get("error", {}).get("code") == "transaction_balance_less_than_charge_limit":
+            raise HTTPException(422, "This offer brings the total below Paddle's minimum payment. Try another code or plan.")
         result.raise_for_status()
         return result.json()["data"]
     except (httpx.HTTPError, KeyError, ValueError):
@@ -176,6 +178,10 @@ def checkout(plan, version, user, intent, price):
 
 
 def code_checkout(user, plan, cycle, price, intent, percent, code, partner=None):
+    base = BASE[plan] * (10 if cycle == "annual" else 1)
+    due = (base * (100 - percent) + 49) // 100
+    if due < 70:
+        raise HTTPException(422, f"{percent}% off leaves ${due/100:.2f} before tax. Paddle requires at least $0.70. Try another code or select annual billing.")
     account = admin_client().auth.admin.get_user_by_id(user.id).user
     if not user.email or not account.email_confirmed_at or account.email != user.email:
         raise HTTPException(403, "Confirm your email before using this code.")

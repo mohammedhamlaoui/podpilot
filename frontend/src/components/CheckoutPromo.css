@@ -1,0 +1,10 @@
+.pp-promo {margin: 18px 0; display:flex; flex-wrap:wrap; gap:12px 20px}
+.pp-promo .pp-code-link {border:0; background:none; padding:4px 0; font:inherit; font-weight:600; color:inherit; text-decoration:underline; text-underline-offset:4px; cursor:pointer}
+.pp-promo form {flex:1 0 100%; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center}
+.pp-promo label,.pp-promo small {grid-column:1/-1; font-size:14px}
+.pp-promo input {min-width:0; padding:12px; font:inherit; color:inherit; background:transparent; border:1px solid #9487b6; border-radius:10px}
+.pp-promo input[aria-invalid=true] {border-color:#dc3545}
+.pp-promo small {color:#b42331}
+[data-theme=dark] .pp-promo small {color:#ff979f}
+.pp-promo button:disabled {opacity:.65;cursor:default}
+.pp-was {display:block; font-size:18px; margin-bottom:4px; color:inherit}

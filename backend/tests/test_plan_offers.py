@@ -117,6 +117,13 @@ class PlanOffers(unittest.TestCase):
         with self.assertRaises(p.HTTPException):
             p.validate("redbubble",live["version"],None)
 
+    def test_paddle_minimum(self):
+        for plan, percent, amount in [("all_platforms",99,"0.11"),("all_platforms",94,"0.66"),("redbubble",93,"0.63")]:
+            with self.assertRaises(p.HTTPException) as error:
+                p.code_checkout(None,plan,"monthly","price",{},percent,"TEST")
+            self.assertEqual(error.exception.status_code,422)
+            self.assertIn(amount,error.exception.detail)
+
     def test_price(self):
         with self.assertRaises(p.HTTPException):
             p.verify("redbubble",900)

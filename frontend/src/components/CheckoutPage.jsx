@@ -1,3 +1,4 @@
+import "./CheckoutPromo.css";
 import { checkoutPath, readSelection } from "../lib/checkoutReturn";
 import { offerTotals } from "../lib/offerTotals";
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -284,6 +285,11 @@ function OfferCheckoutPage({ theme, setTheme }) {
   const [params, setParams] = useState(readCheckoutParams);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const [promoOpen, setPromoOpen] = useState(() => new URLSearchParams(location.search).has("promo"));
+  const [promoError, setPromoError] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const promoRequest = useRef(0);
+  const originalOffer = useRef(null);
   const [coupon, setCoupon] = useState(() => new URLSearchParams(location.search).get("promo") || "");
   const [loadingPaddle, setLoadingPaddle] = useState(false);
   const [paddleLoadError, setPaddleLoadError] = useState(false);
@@ -350,6 +356,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
     ? "Offer unavailable"
     : checkoutConfigLoading || loadingPaddle ? "Checking offer…" : "See Paddle for your final price";
   const promoApplied = Boolean(checkoutConfig?.transaction_id && !hasDiscount);
+  const appliedCode = checkoutConfig?.applied_code || (promoApplied ? "Bonus year" : "");
   const allowOfferCode = !isAiCreditsCheckout;
 
   const selectedPriceId = !checkoutConfigLoading ? checkoutConfig?.selected_price_id || checkoutConfig?.price_id || "" : "";
@@ -386,13 +393,22 @@ function OfferCheckoutPage({ theme, setTheme }) {
         setCheckoutConfigError("");
         setHasExistingSubscription(false);
         setPortalError("");
-        const data = isAiCreditsCheckout
+        let data;
+        const initialCode = !isAiCreditsCheckout && !reward && !intro && promoCode;
+        try {
+          data = isAiCreditsCheckout
           ? await getCheckoutConfig({
               intent_type: "ai_credits",
               credit_pack_id: creditPackId || aiCreditPackInfo.id,
             })
           : await getCheckoutConfig(plan, billing, reward ? {reward} : intro ? {intro} : promoCode ? { promo_code: promoCode } : {});
+        } catch (error) {
+          if (!initialCode || !active || error?.response?.status === 409) throw error;
+          setPromoError(promoMessage(error));
+          data = await getCheckoutConfig(plan, billing);
+        }
         if (active) {
+          originalOffer.current = data?.applied_code || (initialCode && data?.transaction_id) ? null : data;
           setCheckoutConfig(data || null);
           setCheckoutConfigLoading(false);
         }
@@ -410,9 +426,50 @@ function OfferCheckoutPage({ theme, setTheme }) {
     const timer = window.setTimeout(loadCheckoutConfig, 0);
     return () => {
       window.clearTimeout(timer);
+      promoRequest.current++;
       active = false;
     };
   }, [aiCreditPackInfo.id, billing, creditPackId, customerUserId, isAiCreditsCheckout, plan, reward, intro]);
+
+  function promoMessage(error) {
+    const detail = error?.response?.data?.detail;
+    if (typeof detail === "string" && error.response.status < 500) return detail;
+    return "Could not verify this code. Please try again.";
+  }
+
+  async function changePromo(remove = false) {
+    if (promoBusy || checkoutConfigLoading || checkoutSuccess) return;
+    const code = coupon.trim().toUpperCase();
+    if (!remove && !code) return;
+    const request = ++promoRequest.current;
+    setPromoBusy(true);
+    setPromoError("");
+    try {
+      // Keep the existing frame and price mounted while the server validates the replacement.
+      const next = remove && originalOffer.current ? originalOffer.current :
+        await getCheckoutConfig(plan, billing, remove ? {} : { promo_code: code });
+      if (request !== promoRequest.current) return;
+      if (!next?.checkout_intent_id || (!remove && !next.transaction_id)) throw new Error();
+      await closePaddleCheckout();
+      if (request !== promoRequest.current) return;
+      setQuote(null);
+      setCheckoutConfig(next);
+      setCheckoutConfigError("");
+      setCoupon("");
+      setPromoOpen(false);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("promo");
+      if (!remove && !intro && !reward) url.searchParams.set("promo", code);
+      window.history.replaceState(window.history.state, "", url);
+    } catch (error) {
+      if (request === promoRequest.current) {
+        setPromoError(promoMessage(error));
+        setPromoOpen(true);
+      }
+    } finally {
+      if (request === promoRequest.current) setPromoBusy(false);
+    }
+  }
 
   async function handleManageSubscription() {
     if (openingPortal) return;
@@ -525,6 +582,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
         mode: "inline",
         frameTarget: "paddle-checkout-frame",
         onCheckoutComplete: () => {
+          promoRequest.current++;
           setCheckoutSuccess(true);
         },
         onCheckoutClosed: () => {
@@ -628,6 +686,7 @@ function OfferCheckoutPage({ theme, setTheme }) {
                   {isReward ? (
                     <div aria-live="polite">
                       {offer ? <>
+                        {checkoutConfig.applied_code && <del className="pp-was">{offer.original}</del>}
                         <div className="checkout-offer-heading">
                           <span className="checkout-price-amount">{offer.due}</span>
                           <span className="checkout-offer-badge">{checkoutConfig.intro_cents ? "Save "+offer.savings : checkoutConfig.reward_percent+"% off"}</span>
@@ -649,30 +708,37 @@ function OfferCheckoutPage({ theme, setTheme }) {
                       <span>{checkoutConfigError}</span>
                     </div>
                   )}
-                  {allowOfferCode && !promoApplied && (
-                    <form className="checkout-offer-code" onSubmit={(event) => {
-                      event.preventDefault();
-                      const code = coupon.trim().toUpperCase();
-                      if (!code) return;
-                      const query = new URLSearchParams({ plan, billing, promo: code });
-                      window.location.assign(`/checkout?${query}`);
-                    }}>
-                      <label htmlFor="combined-offer-code">Promo code {isReward && !checkoutConfig?.applied_code ? "(replaces current offer)" : ""}</label>
-                      <input id="combined-offer-code" value={coupon} onChange={(event) => setCoupon(event.target.value)} placeholder="Enter your code" required maxLength={32} />
-                      <button type="submit" className="landing-btn landing-btn-primary">Apply</button>
-                    </form>
+                  {allowOfferCode && !hasExistingSubscription && (
+                    <div className="pp-promo">
+                      <button type="button" className="pp-code-link" aria-expanded={promoOpen}
+                        onClick={() => setPromoOpen(!promoOpen)}>
+                        {appliedCode ? "Use a different code" : "Have a promo code?"}
+                      </button>
+                      {appliedCode && <button className="pp-code-link" type="button" disabled={promoBusy}
+                        onClick={() => changePromo(true)}>Remove code</button>}
+                      {promoOpen && <form onSubmit={event => {event.preventDefault(); changePromo();}}>
+                        <label htmlFor="combined-offer-code">Promo code{isReward ? " (replaces current offer)" : ""}</label>
+                        <input id="combined-offer-code" value={coupon} disabled={promoBusy}
+                          aria-invalid={Boolean(promoError)} aria-describedby={promoError ? "promo-error" : undefined}
+                          onChange={event => {setCoupon(event.target.value); setPromoError("");}}
+                          placeholder="Enter your code" required maxLength={32} />
+                        <button className="landing-btn landing-btn-primary" type="submit"
+                          disabled={promoBusy || !coupon.trim() || checkoutConfigLoading}>{promoBusy ? "Checking..." : "Apply"}</button>
+                        {promoError && <small id="promo-error" role="alert">{promoError}</small>}
+                      </form>}
+                    </div>
                   )}
                   {checkoutConfig?.applied_code && offer && (
                     <div className="checkout-offer-applied" role="status">
                       <CheckCircle2 size={21} aria-hidden="true" />
                       <div><strong>{checkoutConfig.applied_code} applied &middot; {checkoutConfig.reward_percent}% off</strong>
                         <br />You save {offer.savings} on your first payment. Due today: {offer.due}.
-                        <br /><a href={`/checkout?${new URLSearchParams({plan,billing})}`}>Remove code</a>
+
                       </div>
                     </div>
                   )}
                   {promoApplied && <div className="checkout-offer-applied"><Sparkles size={21} aria-hidden="true" /><div><strong>Bonus year applied</strong><br />$109.90 before taxes today. Year 2 is free. Regular annual billing resumes in year 3.</div></div>}
-                  {!isReward && <p className="checkout-billing-note">
+                  {!isReward && !checkoutConfigError && <p className="checkout-billing-note">
                     {checkoutConfigLoading
                       ? ""
                       : isAiCreditsCheckout

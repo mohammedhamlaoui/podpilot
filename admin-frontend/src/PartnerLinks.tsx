@@ -192,10 +192,13 @@ function PromoCodes() {
         {editing && <button disabled={busy} onClick={()=>start()}>Cancel</button>}
         <span>First payment only. The linked partner takes priority over a referral link. Changes apply to new checkouts.</span>
       </div>
+      {Number(percent) > 92 && <small role="alert" style={{color:"var(--warning)"}}>
+        Paddle requires at least $0.70. {Number(percent) > 93 ? "This discount only works on annual plans." : "This discount excludes monthly solo plans."} Use 92% or less for all plans.
+      </small>}
       {error && <small role="alert">{error}</small>}
       {Boolean(list.error) && <button onClick={list.retry}>Retry loading codes</button>}
       {list.data?.map(item=><div key={item.code} className="partner-url">
-        <strong>{item.code}</strong><span>{item.percent}% off</span>
+        <strong>{item.code}</strong><span>{item.percent}% off{item.percent > 93 ? " (annual only)" : item.percent === 93 ? " (excludes monthly solo)" : ""}</span>
         <span>{item.partner ? options.data?.find(p=>p.id===item.partner)?.label || "Linked partner" : "No partner"}</span>
         <span>{item.sales} sales</span>
         {item.active === 1 && <button disabled={busy} onClick={()=>{start(item);document.getElementById("promo-edit")?.scrollIntoView({block:"center"});}}>Edit</button>}

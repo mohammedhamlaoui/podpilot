@@ -688,8 +688,10 @@ def get_checkout_price_id(
         from app.services.affiliate_links import promo_sql
         from app.api.recovery import first_month
         rows = promo_sql("SELECT percent,partner FROM owner_promos WHERE code=? AND active=1", promo_code.upper())
-        if not rows or not first_month(str(user.id)):
-            raise HTTPException(400, "Invalid code or first payment already used.")
+        if not rows:
+            raise HTTPException(400, "Invalid promo code. Please try again.")
+        if not first_month(str(user.id)):
+            raise HTTPException(403, "This offer is for new subscribers only.")
         percent = rows[0]["percent"]
     if promo_code and not percent:
         resolved_id = _combined_promo_price(promo_code, plan, cycle, user)
